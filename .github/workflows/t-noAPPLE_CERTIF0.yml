@@ -1,4 +1,4 @@
-name: T-s2
+name: T-noAPPLE_CERTIFICATE_P12
 
 # Push a tag like v1.0.0 (it must match MARKETING_VERSION in project.yml). The Mac build is signed with the Developer ID
 # certificate, notarized, packed into a DMG and published to the public releases repo; then the Homebrew cask is bumped.
@@ -39,7 +39,6 @@ jobs:
       - name: Import signing certificate
         if: false
         env:
-          APPLE_CERTIFICATE_P12: ${{ secrets.APPLE_CERTIFICATE_P12 }}
           APPLE_CERTIFICATE_PASSWORD: ${{ secrets.APPLE_CERTIFICATE_PASSWORD }}
           SIGN_IDENTITY: ${{ secrets.APPLE_SIGN_IDENTITY }}
         run: scripts/import-signing-certificate.sh

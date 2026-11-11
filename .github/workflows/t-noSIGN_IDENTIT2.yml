@@ -1,4 +1,4 @@
-name: T-s7
+name: T-noSIGN_IDENTITY
 
 # Push a tag like v1.0.0 (it must match MARKETING_VERSION in project.yml). The Mac build is signed with the Developer ID
 # certificate, notarized, packed into a DMG and published to the public releases repo; then the Homebrew cask is bumped.
@@ -38,6 +38,9 @@ jobs:
 
       - name: Import signing certificate
         if: false
+        env:
+          APPLE_CERTIFICATE_P12: ${{ secrets.APPLE_CERTIFICATE_P12 }}
+          APPLE_CERTIFICATE_PASSWORD: ${{ secrets.APPLE_CERTIFICATE_PASSWORD }}
         run: scripts/import-signing-certificate.sh
 
       - name: Prepare notarization key
@@ -73,10 +76,6 @@ jobs:
 
       - name: Bump Homebrew cask
         if: false
-        env:
-          GH_TOKEN: ${{ secrets.NATIVITY_PUBLISH_TOKEN }}
-          VERSION: ${{ steps.build.outputs.version }}
-          SHA: ${{ steps.build.outputs.sha }}
         run: |
           git clone --depth 1 "https://x-access-token:${GH_TOKEN}@github.com/${TAP_REPO}.git" "$RUNNER_TEMP/tap"
           cd "$RUNNER_TEMP/tap"
