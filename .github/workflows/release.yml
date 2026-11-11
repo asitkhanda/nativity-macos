@@ -74,11 +74,23 @@ jobs:
           VERSION: ${{ steps.build.outputs.version }}
           DMG: ${{ steps.build.outputs.dmg }}
         run: |
+          cat > "$RUNNER_TEMP/notes.md" <<NOTES
+          Nativity $VERSION for Mac (macOS 26 or later, Apple Silicon).
+
+          Install with Homebrew:
+
+          \`\`\`
+          brew tap asitkhanda/nativity-tap
+          brew trust asitkhanda/nativity-tap
+          brew install --cask nativity
+          \`\`\`
+
+          Or download the DMG below, open it and drag Nativity to Applications.
+          NOTES
           if gh release view "v$VERSION" --repo "$RELEASES_REPO" >/dev/null 2>&1; then
             gh release upload "v$VERSION" "$DMG" --repo "$RELEASES_REPO" --clobber
           else
-            gh release create "v$VERSION" "$DMG" --repo "$RELEASES_REPO" --title "Nativity $VERSION for Mac" \
-              --notes "Nativity $VERSION for Mac. Install with Homebrew: \`brew install --cask asitkhanda/nativity-tap/nativity\`, or open the DMG."
+            gh release create "v$VERSION" "$DMG" --repo "$RELEASES_REPO" --title "Nativity $VERSION for Mac" --notes-file "$RUNNER_TEMP/notes.md"
           fi
 
       - name: Bump Homebrew cask

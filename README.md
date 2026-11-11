@@ -12,7 +12,7 @@ Debug launch flags work as on iOS (`-demo`, `-exp`, `-seed`, `-offline`, `-lang 
 ## Releases
 
 - **Mac App Store:** `scripts/release-mac.sh appstore` (same app record and bundle ID as the iOS app, as a Universal Purchase).
-- **Homebrew:** push a tag that matches `MARKETING_VERSION` in `project.yml` (`git tag v1.0.0 && git push origin v1.0.0`). `.github/workflows/release.yml` signs with Developer ID, notarizes, builds the DMG, publishes it to the public [nativity-macos-releases](https://github.com/asitkhanda/nativity-macos-releases) repo and bumps the cask in [homebrew-nativity-tap](https://github.com/asitkhanda/homebrew-nativity-tap). `scripts/release-mac.sh direct` does the same build locally.
+- **Homebrew:** run `scripts/bump-version.sh 1.0.1` (it updates `MARKETING_VERSION` and the build number in `project.yml`, commits, tags `v1.0.1` and pushes). `.github/workflows/release.yml` signs with Developer ID, notarizes, builds the DMG, publishes it to the public [nativity-macos-releases](https://github.com/asitkhanda/nativity-macos-releases) repo and bumps the cask in [homebrew-nativity-tap](https://github.com/asitkhanda/homebrew-nativity-tap). `scripts/release-mac.sh direct` does the same build locally.
 
 Repository secrets the workflow needs: `APPLE_CERTIFICATE_P12`, `APPLE_CERTIFICATE_PASSWORD` (Developer ID Application certificate), `APPLE_API_KEY`, `APPLE_API_KEY_ID`, `APPLE_API_ISSUER_ID` (notarization), `NATIVITY_PUBLISH_TOKEN` (a token with contents write on the releases and tap repos), and optionally `APPLE_SIGN_IDENTITY`.
 
