@@ -45,7 +45,7 @@ echo "Building Nativity $VERSION ($BUILD)..."
 xcodebuild -project Nativity.xcodeproj -scheme Nativity -configuration Direct -destination 'platform=macOS' \
   -derivedDataPath "$OUT/dd" build \
   CODE_SIGN_STYLE=Manual CODE_SIGN_IDENTITY="$SIGN_IDENTITY" DEVELOPMENT_TEAM="$TEAM" \
-  MARKETING_VERSION="$VERSION" CURRENT_PROJECT_VERSION="$BUILD" OTHER_CODE_SIGN_FLAGS="--timestamp"
+  MARKETING_VERSION="$VERSION" CURRENT_PROJECT_VERSION="$BUILD" OTHER_CODE_SIGN_FLAGS="--timestamp" CODE_SIGN_INJECT_BASE_ENTITLEMENTS=NO
 APP="$OUT/dd/Build/Products/Direct/Nativity.app"
 codesign --verify --deep --strict --verbose=2 "$APP"
 
