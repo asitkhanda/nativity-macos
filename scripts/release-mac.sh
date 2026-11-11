@@ -8,11 +8,14 @@ mode=${1:?usage: release-mac.sh appstore|direct}
 xcodegen generate
 case $mode in
   appstore)
+    # APP_VERSION / APP_BUILD override the version and build number from project.yml (for example the first App Store release as
+    # APP_VERSION=1.0.0 while Homebrew is already past it).
     # Mac App Store: archives with automatic signing (your Xcode account makes the Apple Distribution and installer certificates)
     # and uploads to App Store Connect. `--export-only` stops after making build-rel/appstore/Nativity.pkg, which uploads nothing.
     rm -rf build-rel/Nativity.xcarchive build-rel/appstore
     xcodebuild -project Nativity.xcodeproj -scheme Nativity -configuration Release -destination 'generic/platform=macOS' \
-      -archivePath build-rel/Nativity.xcarchive -allowProvisioningUpdates archive
+      -archivePath build-rel/Nativity.xcarchive -allowProvisioningUpdates \
+      ${APP_VERSION:+MARKETING_VERSION="$APP_VERSION"} ${APP_BUILD:+CURRENT_PROJECT_VERSION="$APP_BUILD"} archive
     if [[ "${2:-}" == "--export-only" ]]; then
       xcodebuild -exportArchive -archivePath build-rel/Nativity.xcarchive -exportOptionsPlist config/ExportOptions-appstore-export.plist \
         -exportPath build-rel/appstore -allowProvisioningUpdates
