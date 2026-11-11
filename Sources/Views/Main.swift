@@ -237,6 +237,8 @@ struct MainView: View {
                     .frame(maxWidth: .infinity)
                 if rightHanded { panel(width: panelW, bottomInset: geo.safeAreaInsets.bottom, fadeLeading: true) }
             }
+            // The row must fill the whole window, as the panel lays its buttons out from the bottom edge.
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
     }
 
@@ -293,6 +295,8 @@ struct MainView: View {
                 // frame (the safe area is ignored for the whole panel), so the inset is added here explicitly.
                 .padding(.bottom, bottomPad)
             }
+            // Always the panel's full height, so the buttons stay anchored to the bottom whichever visualizer is chosen.
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
             .ignoresSafeArea()
         }
         .frame(width: width)
