@@ -25,6 +25,18 @@ else
   echo "Set NOTARY_PROFILE, or APPLE_API_KEY_PATH, APPLE_API_KEY_ID and APPLE_API_ISSUER_ID."; exit 1
 fi
 
+# Submits a file to Apple and waits. If Apple does not accept it, prints Apple's log of what was wrong and stops.
+notarize() {
+  local out id
+  out="$(xcrun notarytool submit "$1" "${NOTARY[@]}" --wait 2>&1 | tee /dev/stderr)"
+  if ! grep -q "status: Accepted" <<<"$out"; then
+    id="$(awk '/^ *id:/ {print $2; exit}' <<<"$out")"
+    echo "Notarization was not accepted. Apple's log:"
+    xcrun notarytool log "$id" "${NOTARY[@]}" || true
+    exit 1
+  fi
+}
+
 OUT=build-rel
 rm -rf "$OUT/dd" "$OUT/stage" "$OUT/Nativity.zip" "$OUT/Nativity-$VERSION.dmg"
 mkdir -p "$OUT"
@@ -40,7 +52,7 @@ codesign --verify --deep --strict --verbose=2 "$APP"
 if [[ "$SKIP_NOTARIZE" != "1" ]]; then
   echo "Notarizing the app..."
   ditto -c -k --keepParent "$APP" "$OUT/Nativity.zip"
-  xcrun notarytool submit "$OUT/Nativity.zip" "${NOTARY[@]}" --wait
+  notarize "$OUT/Nativity.zip"
   xcrun stapler staple "$APP"
 fi
 
@@ -52,7 +64,7 @@ DMG="$OUT/Nativity-$VERSION.dmg"
 hdiutil create -volname Nativity -srcfolder "$OUT/stage" -ov -format UDZO "$DMG"
 codesign --force --sign "$SIGN_IDENTITY" --timestamp "$DMG"
 if [[ "$SKIP_NOTARIZE" != "1" ]]; then
-  xcrun notarytool submit "$DMG" "${NOTARY[@]}" --wait
+  notarize "$DMG"
   xcrun stapler staple "$DMG"
   spctl -a -t open --context context:primary-signature -vv "$DMG"
 fi
