@@ -220,15 +220,24 @@ struct MainView: View {
         // The panel takes a fifth of the width.
         let panelW = geo.size.width * 0.2
         let rightHanded = settings.data.hand == .right
-        return HStack(spacing: 0) {
-            if !rightHanded { panel(width: panelW, bottomInset: geo.safeAreaInsets.bottom, fadeLeading: false) }
-            transcriptColumn(status: true)
-                .padding(.bottom, 24)
-                .frame(maxWidth: 900)
-                .frame(maxWidth: .infinity)
-            if rightHanded { panel(width: panelW, bottomInset: geo.safeAreaInsets.bottom, fadeLeading: true) }
+        return ZStack(alignment: .bottom) {
+            Color.nvBg.ignoresSafeArea()
+            #if os(macOS)
+            // The thin gradient runs left to right along the bottom of the window, as it does on a phone, not up the side panel.
+            if settings.visualizer == .thin {
+                ThinGlow(level: simulate ? { MicOrb.fakeVoice(Date.timeIntervalSinceReferenceDate) } : { [tr] in tr.level }, active: listening, cornerRadius: 26)
+                    .ignoresSafeArea()
+            }
+            #endif
+            HStack(spacing: 0) {
+                if !rightHanded { panel(width: panelW, bottomInset: geo.safeAreaInsets.bottom, fadeLeading: false) }
+                transcriptColumn(status: true)
+                    .padding(.bottom, 24)
+                    .frame(maxWidth: 900)
+                    .frame(maxWidth: .infinity)
+                if rightHanded { panel(width: panelW, bottomInset: geo.safeAreaInsets.bottom, fadeLeading: true) }
+            }
         }
-        .background(Color.nvBg.ignoresSafeArea())
     }
 
     /// The status line, with the diagnostics readout under it when that is switched on.
@@ -262,7 +271,10 @@ struct MainView: View {
             let full = pg.size.height + pg.safeAreaInsets.top + pg.safeAreaInsets.bottom
             ZStack(alignment: .bottom) {
                 if settings.visualizer == .thin {
+                    // On a Mac the thin glow runs along the window's whole bottom edge instead (see splitLayout).
+                    #if !os(macOS)
                     thinGlow.ignoresSafeArea()
+                    #endif
                 } else {
                     StageGlow(p: listening ? 1 : 0, trace: tr.trace, theme: settings.theme, simulate: simulate, vertical: true, waveLeading: fadeLeading, glowH: full, oy: full - bottomPad - 42)
                         .animation(stageTiming, value: listening)
