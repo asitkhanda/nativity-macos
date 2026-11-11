@@ -1,4 +1,4 @@
-name: T-a
+name: T-s3
 
 # Push a tag like v1.0.0 (it must match MARKETING_VERSION in project.yml). The Mac build is signed with the Developer ID
 # certificate, notarized, packed into a DMG and published to the public releases repo; then the Homebrew cask is bumped.
@@ -42,6 +42,8 @@ jobs:
 
       - name: Prepare notarization key
         if: false
+        env:
+          APPLE_API_KEY: ${{ secrets.APPLE_API_KEY }}
         run: |
           KEY_PATH="$RUNNER_TEMP/AuthKey.p8"
           printf '%s\n' "$APPLE_API_KEY" > "$KEY_PATH"
