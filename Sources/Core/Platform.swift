@@ -270,3 +270,14 @@ struct PlatformList<Content: View>: View {
         #endif
     }
 }
+
+extension View {
+    /// On a Mac, glass buttons need a visible surface of their own: clear glass on a white window all but disappears.
+    @ViewBuilder func macSurface<S: InsettableShape>(_ shape: S) -> some View {
+        #if os(macOS)
+        background(Color.nvControl, in: shape).overlay(shape.strokeBorder(Color.nvLine, lineWidth: 1))
+        #else
+        self
+        #endif
+    }
+}

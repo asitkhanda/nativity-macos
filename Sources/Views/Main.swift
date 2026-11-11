@@ -223,10 +223,17 @@ struct MainView: View {
         return ZStack(alignment: .bottom) {
             Color.nvBg.ignoresSafeArea()
             #if os(macOS)
-            // The thin gradient runs left to right along the bottom of the window, as it does on a phone, not up the side panel.
             if settings.visualizer == .thin {
-                ThinGlow(level: simulate ? { MicOrb.fakeVoice(Date.timeIntervalSinceReferenceDate) } : { [tr] in tr.level }, active: listening, cornerRadius: 26)
-                    .ignoresSafeArea()
+                // Like the colourful glow, it sits on the edge the mic panel is on and rises toward the transcript, so with the
+                // panel on the right it runs along the right edge and grows leftward. The phone's bottom-edge glow, turned a quarter.
+                GeometryReader { g in
+                    ThinGlow(level: simulate ? { MicOrb.fakeVoice(Date.timeIntervalSinceReferenceDate) } : { [tr] in tr.level }, active: listening, cornerRadius: 26)
+                        .frame(width: g.size.height, height: g.size.width)
+                        .rotationEffect(.degrees(rightHanded ? -90 : 90))
+                        .frame(width: g.size.width, height: g.size.height)
+                }
+                .ignoresSafeArea()
+                .allowsHitTesting(false)
             }
             #endif
             HStack(spacing: 0) {
@@ -321,6 +328,7 @@ struct MainView: View {
     private var settingsButton: some View {
         Button { path.append(.settings) } label: {
             KIcon(icon: .settings, size: 40).frame(width: 64, height: 64)
+                .macSurface(.circle)
         }
         .buttonStyle(KubaiPressStyle())
         .glassEffect(.regular.interactive(), in: .circle)
@@ -330,6 +338,7 @@ struct MainView: View {
     private var clearButton: some View {
         Button { showClear = true } label: {
             KIcon(icon: .trash, size: 40).frame(width: 64, height: 64)
+                .macSurface(.circle)
         }
         .buttonStyle(KubaiPressStyle())
         .glassEffect(.regular.interactive(), in: .circle)

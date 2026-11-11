@@ -400,6 +400,7 @@ struct MicOrb: View, Animatable {
                             }
                         }
                 }
+                .macSurface(RoundedRectangle(cornerRadius: 42 - 14 * q))
                 .glassEffect(.clear.interactive(), in: .rect(cornerRadius: 42 - 14 * q))
                 .frame(width: 116, height: 84)
             .contentShape(.rect)
