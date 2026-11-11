@@ -1,0 +1,711 @@
+{
+ "accurate": {
+  "repo": "yashwork-byte/indic-conformer-600m-int8-onnx",
+  "files": [
+   {
+    "name": "encoder.onnx",
+    "url": "https://huggingface.co/yashwork-byte/indic-conformer-600m-int8-onnx/resolve/9c590ef62f537c30de47df62e525539938549f13/assets/encoder.onnx",
+    "size": 652623111,
+    "sha256": "2c6804fa6bc7c8b7326f0aefa78fd26699412032d882a898542f95a51b52dfa0"
+   },
+   {
+    "name": "ctc_decoder.onnx",
+    "url": "https://huggingface.co/yashwork-byte/indic-conformer-600m-int8-onnx/resolve/9c590ef62f537c30de47df62e525539938549f13/assets/ctc_decoder.onnx",
+    "size": 23095918,
+    "sha256": "9b79abea81daf271e77fcc0e24c9fb76f79e50323d771e1bb6049c972c18f6ea"
+   },
+   {
+    "name": "vocab.json",
+    "url": "https://huggingface.co/yashwork-byte/indic-conformer-600m-int8-onnx/resolve/9c590ef62f537c30de47df62e525539938549f13/assets/vocab.json",
+    "size": 96743,
+    "sha256": "eda380b3ba4507cb0850b6d0666298babe07eaf3f299b2d08f91db4b491a59bf"
+   },
+   {
+    "name": "language_masks.json",
+    "url": "https://huggingface.co/yashwork-byte/indic-conformer-600m-int8-onnx/resolve/9c590ef62f537c30de47df62e525539938549f13/assets/language_masks.json",
+    "size": 862011,
+    "sha256": "de02a9384ef897b7f97cd416d7f27238e0cb9bf252c56e4a34db562eccf75a63"
+   }
+  ],
+  "commit": "9c590ef62f537c30de47df62e525539938549f13"
+ },
+ "quick": {
+  "bn": {
+   "repo": "OpenVoiceOS/ai4bharat-indicconformer-bn-onnx",
+   "commit": "46053d8f1c1b1ed12eb1b34f3f7ccf8512fb08b1",
+   "files": [
+    {
+     "name": "model.int8.onnx",
+     "url": "https://huggingface.co/OpenVoiceOS/ai4bharat-indicconformer-bn-onnx/resolve/46053d8f1c1b1ed12eb1b34f3f7ccf8512fb08b1/model.int8.onnx",
+     "size": 137677313,
+     "sha256": "800f1dd216bc85ebd0ab9b18f35e83d34665b61f24db382683a68616922bf753"
+    },
+    {
+     "name": "vocab.txt",
+     "url": "https://huggingface.co/OpenVoiceOS/ai4bharat-indicconformer-bn-onnx/resolve/46053d8f1c1b1ed12eb1b34f3f7ccf8512fb08b1/vocab.txt",
+     "size": 2727,
+     "sha256": "0d9b40979a36302b1e673fe45d90c81bc3f0a82882988b32ae004b866e30290a"
+    }
+   ]
+  },
+  "brx": {
+   "repo": "OpenVoiceOS/ai4bharat-indicconformer-brx-onnx",
+   "commit": "ed5d8a38181a37ef021bf4c14635c07b1c1bb5ac",
+   "files": [
+    {
+     "name": "model.int8.onnx",
+     "url": "https://huggingface.co/OpenVoiceOS/ai4bharat-indicconformer-brx-onnx/resolve/ed5d8a38181a37ef021bf4c14635c07b1c1bb5ac/model.int8.onnx",
+     "size": 137677313,
+     "sha256": "b166debfdbfc5a29f5bd83ad4a2ae9e8649f96b2a9b9bac743614be7cdf60be2"
+    },
+    {
+     "name": "vocab.txt",
+     "url": "https://huggingface.co/OpenVoiceOS/ai4bharat-indicconformer-brx-onnx/resolve/ed5d8a38181a37ef021bf4c14635c07b1c1bb5ac/vocab.txt",
+     "size": 2859,
+     "sha256": "25b526d41c3fabf569dc88d3393ceb4422219d9d736ae038026d19c30bf82c57"
+    }
+   ]
+  },
+  "doi": {
+   "repo": "OpenVoiceOS/ai4bharat-indicconformer-doi-onnx",
+   "commit": "c2ebc38efc6653569a6152a72fd2b8493929e192",
+   "files": [
+    {
+     "name": "model.int8.onnx",
+     "url": "https://huggingface.co/OpenVoiceOS/ai4bharat-indicconformer-doi-onnx/resolve/c2ebc38efc6653569a6152a72fd2b8493929e192/model.int8.onnx",
+     "size": 137677313,
+     "sha256": "146887308ad673dc07080151384d1ecbb6fd6ada862491bf054066b37cabe28a"
+    },
+    {
+     "name": "vocab.txt",
+     "url": "https://huggingface.co/OpenVoiceOS/ai4bharat-indicconformer-doi-onnx/resolve/c2ebc38efc6653569a6152a72fd2b8493929e192/vocab.txt",
+     "size": 2787,
+     "sha256": "6f004681e82ffee9e75fe35e110f702cd077c56479fdb3db57de5393ab0e9ff0"
+    }
+   ]
+  },
+  "gu": {
+   "repo": "OpenVoiceOS/ai4bharat-indicconformer-gu-onnx",
+   "commit": "2042e7df6f2cbcffc4c1046b2122da77ad5d8ceb",
+   "files": [
+    {
+     "name": "model.int8.onnx",
+     "url": "https://huggingface.co/OpenVoiceOS/ai4bharat-indicconformer-gu-onnx/resolve/2042e7df6f2cbcffc4c1046b2122da77ad5d8ceb/model.int8.onnx",
+     "size": 137677313,
+     "sha256": "a8e5612fac4960c333ea34b8826a34c94999d5b7655666399505da129e29eec7"
+    },
+    {
+     "name": "vocab.txt",
+     "url": "https://huggingface.co/OpenVoiceOS/ai4bharat-indicconformer-gu-onnx/resolve/2042e7df6f2cbcffc4c1046b2122da77ad5d8ceb/vocab.txt",
+     "size": 2742,
+     "sha256": "9cee681162ec8fad9a5c359f2fb62e8f48b8a59917c3630b007cc84e2d9f5d0d"
+    }
+   ]
+  },
+  "hi": {
+   "repo": "OpenVoiceOS/ai4bharat-indicconformer-hi-onnx",
+   "commit": "8960b8611af5b8c375d442d52907360176410c8b",
+   "files": [
+    {
+     "name": "model.int8.onnx",
+     "url": "https://huggingface.co/OpenVoiceOS/ai4bharat-indicconformer-hi-onnx/resolve/8960b8611af5b8c375d442d52907360176410c8b/model.int8.onnx",
+     "size": 137677313,
+     "sha256": "c2044177b6d44494fe40be755466845a4c7bd1b5a5d1f6a15b33b2b4ba6011cd"
+    },
+    {
+     "name": "vocab.txt",
+     "url": "https://huggingface.co/OpenVoiceOS/ai4bharat-indicconformer-hi-onnx/resolve/8960b8611af5b8c375d442d52907360176410c8b/vocab.txt",
+     "size": 2700,
+     "sha256": "152e58dc9469feb8f74fb006245616ad7cd91b3f7a5ace72ec53f970db10c981"
+    }
+   ]
+  },
+  "kn": {
+   "repo": "OpenVoiceOS/ai4bharat-indicconformer-kn-onnx",
+   "commit": "55b6f618ade2fc7cf8127f1c6778ea069961fb8c",
+   "files": [
+    {
+     "name": "model.int8.onnx",
+     "url": "https://huggingface.co/OpenVoiceOS/ai4bharat-indicconformer-kn-onnx/resolve/55b6f618ade2fc7cf8127f1c6778ea069961fb8c/model.int8.onnx",
+     "size": 137677313,
+     "sha256": "40f8b318a22bb2f1ba943bb7d897369776707b98b746821e914420aa82619813"
+    },
+    {
+     "name": "vocab.txt",
+     "url": "https://huggingface.co/OpenVoiceOS/ai4bharat-indicconformer-kn-onnx/resolve/55b6f618ade2fc7cf8127f1c6778ea069961fb8c/vocab.txt",
+     "size": 2814,
+     "sha256": "824b76f9295353912cc416dbf3c85d111ab397a2813108c7c171e9d75233b4cf"
+    }
+   ]
+  },
+  "kok": {
+   "repo": "OpenVoiceOS/ai4bharat-indicconformer-kok-onnx",
+   "commit": "a7c75f5add005d99ee5d22cb537c6afcbc0edf75",
+   "files": [
+    {
+     "name": "model.int8.onnx",
+     "url": "https://huggingface.co/OpenVoiceOS/ai4bharat-indicconformer-kok-onnx/resolve/a7c75f5add005d99ee5d22cb537c6afcbc0edf75/model.int8.onnx",
+     "size": 137677313,
+     "sha256": "c8502eae976dd1616b43883f154e801d2cb2f9865acc141e038d363d8b09c563"
+    },
+    {
+     "name": "vocab.txt",
+     "url": "https://huggingface.co/OpenVoiceOS/ai4bharat-indicconformer-kok-onnx/resolve/a7c75f5add005d99ee5d22cb537c6afcbc0edf75/vocab.txt",
+     "size": 2709,
+     "sha256": "e10140f1ab3ad290c3628286b1521c6807232bdd37ab75e61283a5d76e9c7d65"
+    }
+   ]
+  },
+  "ks": {
+   "repo": "OpenVoiceOS/ai4bharat-indicconformer-ks-onnx",
+   "commit": "c28e0a4737d0e901c769e83ab9df63a9d2856384",
+   "files": [
+    {
+     "name": "model.int8.onnx",
+     "url": "https://huggingface.co/OpenVoiceOS/ai4bharat-indicconformer-ks-onnx/resolve/c28e0a4737d0e901c769e83ab9df63a9d2856384/model.int8.onnx",
+     "size": 137677313,
+     "sha256": "394a52749b8a0cb48f2339f4ed3b5dcb7502319948363110a373c638803c7875"
+    },
+    {
+     "name": "vocab.txt",
+     "url": "https://huggingface.co/OpenVoiceOS/ai4bharat-indicconformer-ks-onnx/resolve/c28e0a4737d0e901c769e83ab9df63a9d2856384/vocab.txt",
+     "size": 2388,
+     "sha256": "017ccdbd1a89e6208747f5922b7a217fb70180744cc8bcc7b1abc4b575ee424c"
+    }
+   ]
+  },
+  "mai": {
+   "repo": "OpenVoiceOS/ai4bharat-indicconformer-mai-onnx",
+   "commit": "86a6cad8c4dd9286d7bc3abfb2979dee7a1a9c6c",
+   "files": [
+    {
+     "name": "model.int8.onnx",
+     "url": "https://huggingface.co/OpenVoiceOS/ai4bharat-indicconformer-mai-onnx/resolve/86a6cad8c4dd9286d7bc3abfb2979dee7a1a9c6c/model.int8.onnx",
+     "size": 137677313,
+     "sha256": "6280bd170a560d6ffe418e9362d9e4f58e23c871baaf9490eaecfac5bd45615f"
+    },
+    {
+     "name": "vocab.txt",
+     "url": "https://huggingface.co/OpenVoiceOS/ai4bharat-indicconformer-mai-onnx/resolve/86a6cad8c4dd9286d7bc3abfb2979dee7a1a9c6c/vocab.txt",
+     "size": 2655,
+     "sha256": "4e2fa6e9b0cbd22f221463f591bb190cd3901a364ca17a355db46f89a3f46f04"
+    }
+   ]
+  },
+  "ml": {
+   "repo": "OpenVoiceOS/ai4bharat-indicconformer-ml-onnx",
+   "commit": "e3c79c0a33835432119fd27bf7d53a40138a6401",
+   "files": [
+    {
+     "name": "model.int8.onnx",
+     "url": "https://huggingface.co/OpenVoiceOS/ai4bharat-indicconformer-ml-onnx/resolve/e3c79c0a33835432119fd27bf7d53a40138a6401/model.int8.onnx",
+     "size": 137677313,
+     "sha256": "e1d1bfd48ecc92d3731b40f14e4ed68741b7365d42835ae0fab87ea2fdb9a415"
+    },
+    {
+     "name": "vocab.txt",
+     "url": "https://huggingface.co/OpenVoiceOS/ai4bharat-indicconformer-ml-onnx/resolve/e3c79c0a33835432119fd27bf7d53a40138a6401/vocab.txt",
+     "size": 2823,
+     "sha256": "6b025c3055708763a952d21b73556ed02c9abd88cc706ff42e3cb94a984bdb88"
+    }
+   ]
+  },
+  "mni": {
+   "repo": "OpenVoiceOS/ai4bharat-indicconformer-mni-onnx",
+   "commit": "1089298724b5e09c6df4680519ee4da5d15285a4",
+   "files": [
+    {
+     "name": "model.int8.onnx",
+     "url": "https://huggingface.co/OpenVoiceOS/ai4bharat-indicconformer-mni-onnx/resolve/1089298724b5e09c6df4680519ee4da5d15285a4/model.int8.onnx",
+     "size": 137677313,
+     "sha256": "c3fc671652ebef2345611cffa0023cd534d36875e4c68a68709f41f8c3b6b52f"
+    },
+    {
+     "name": "vocab.txt",
+     "url": "https://huggingface.co/OpenVoiceOS/ai4bharat-indicconformer-mni-onnx/resolve/1089298724b5e09c6df4680519ee4da5d15285a4/vocab.txt",
+     "size": 3273,
+     "sha256": "2ca67de051ff13c239520cdb94f2deb45353c8f142e247290779f8b338611fc1"
+    }
+   ]
+  },
+  "mr": {
+   "repo": "OpenVoiceOS/ai4bharat-indicconformer-mr-onnx",
+   "commit": "b738dbf822f12c57ae8d9ea46c9fa9a52f977060",
+   "files": [
+    {
+     "name": "model.int8.onnx",
+     "url": "https://huggingface.co/OpenVoiceOS/ai4bharat-indicconformer-mr-onnx/resolve/b738dbf822f12c57ae8d9ea46c9fa9a52f977060/model.int8.onnx",
+     "size": 137677313,
+     "sha256": "df2d4fb0af1a2b395e6f21f6536c5dfd6510e7db9b567b634f0bc0b412d34c93"
+    },
+    {
+     "name": "vocab.txt",
+     "url": "https://huggingface.co/OpenVoiceOS/ai4bharat-indicconformer-mr-onnx/resolve/b738dbf822f12c57ae8d9ea46c9fa9a52f977060/vocab.txt",
+     "size": 2721,
+     "sha256": "1fa2b1c57360011169a4c47d987b41662ab1187c11fcbfa2af2bd827560b2f65"
+    }
+   ]
+  },
+  "ne": {
+   "repo": "OpenVoiceOS/ai4bharat-indicconformer-ne-onnx",
+   "commit": "5b29dcf7cf27dfc6dbd2e5d2f72583cb9001ddb6",
+   "files": [
+    {
+     "name": "model.int8.onnx",
+     "url": "https://huggingface.co/OpenVoiceOS/ai4bharat-indicconformer-ne-onnx/resolve/5b29dcf7cf27dfc6dbd2e5d2f72583cb9001ddb6/model.int8.onnx",
+     "size": 137677313,
+     "sha256": "d0ebb2298f49af137296169a9b2e7511e0aae62a780649a941ec7e10d2071513"
+    },
+    {
+     "name": "vocab.txt",
+     "url": "https://huggingface.co/OpenVoiceOS/ai4bharat-indicconformer-ne-onnx/resolve/5b29dcf7cf27dfc6dbd2e5d2f72583cb9001ddb6/vocab.txt",
+     "size": 2811,
+     "sha256": "97d1001258ae296946245cc69fc75780273db0b663fc55ccd9a36047ee134ec0"
+    }
+   ]
+  },
+  "or": {
+   "repo": "OpenVoiceOS/ai4bharat-indicconformer-or-onnx",
+   "commit": "d22557deb8610706dcd841b10ff5edeab9ec4b64",
+   "files": [
+    {
+     "name": "model.int8.onnx",
+     "url": "https://huggingface.co/OpenVoiceOS/ai4bharat-indicconformer-or-onnx/resolve/d22557deb8610706dcd841b10ff5edeab9ec4b64/model.int8.onnx",
+     "size": 137677313,
+     "sha256": "175d16b83013d0426883beeb5783808f9b08fa3117827606cac417ec14c0223f"
+    },
+    {
+     "name": "vocab.txt",
+     "url": "https://huggingface.co/OpenVoiceOS/ai4bharat-indicconformer-or-onnx/resolve/d22557deb8610706dcd841b10ff5edeab9ec4b64/vocab.txt",
+     "size": 2757,
+     "sha256": "5d0dd452e34581c34f5636ed1860c2ef086988bc837570e0805045101cef9130"
+    }
+   ]
+  },
+  "pa": {
+   "repo": "OpenVoiceOS/ai4bharat-indicconformer-pa-onnx",
+   "commit": "a02bd2a0b75d41bd26c9f1e6d7e520a8f83f468d",
+   "files": [
+    {
+     "name": "model.int8.onnx",
+     "url": "https://huggingface.co/OpenVoiceOS/ai4bharat-indicconformer-pa-onnx/resolve/a02bd2a0b75d41bd26c9f1e6d7e520a8f83f468d/model.int8.onnx",
+     "size": 137677313,
+     "sha256": "fc4b5b704338d3d83c9d67d7c44824e7d5c05d8e71c36a85de2dcc27a262a89c"
+    },
+    {
+     "name": "vocab.txt",
+     "url": "https://huggingface.co/OpenVoiceOS/ai4bharat-indicconformer-pa-onnx/resolve/a02bd2a0b75d41bd26c9f1e6d7e520a8f83f468d/vocab.txt",
+     "size": 2814,
+     "sha256": "cbb79178191b99c2924da969ae3db3e97213c2da33a6ac7f013dd40f78fd20ce"
+    }
+   ]
+  },
+  "sa": {
+   "repo": "OpenVoiceOS/ai4bharat-indicconformer-sa-onnx",
+   "commit": "954bbd69a518c58642d35279acdd47b771e2453e",
+   "files": [
+    {
+     "name": "model.int8.onnx",
+     "url": "https://huggingface.co/OpenVoiceOS/ai4bharat-indicconformer-sa-onnx/resolve/954bbd69a518c58642d35279acdd47b771e2453e/model.int8.onnx",
+     "size": 137677313,
+     "sha256": "25d111f552f31fd0ea130b190e28cb41e727309aebc1d3e5517e928f9313d03e"
+    },
+    {
+     "name": "vocab.txt",
+     "url": "https://huggingface.co/OpenVoiceOS/ai4bharat-indicconformer-sa-onnx/resolve/954bbd69a518c58642d35279acdd47b771e2453e/vocab.txt",
+     "size": 2625,
+     "sha256": "9ebf64d9aa78cae341690a55ea383b4e35643bdd7fb9d035809f49c89a860c3f"
+    }
+   ]
+  },
+  "sat": {
+   "repo": "OpenVoiceOS/ai4bharat-indicconformer-sat-onnx",
+   "commit": "cabdeaf695731527211b7feffca6b3954327b491",
+   "files": [
+    {
+     "name": "model.int8.onnx",
+     "url": "https://huggingface.co/OpenVoiceOS/ai4bharat-indicconformer-sat-onnx/resolve/cabdeaf695731527211b7feffca6b3954327b491/model.int8.onnx",
+     "size": 137677313,
+     "sha256": "b1956aa8d6603a2a01da88e7707e8d406ef268b8df6c1744eb1c5c16e782fdce"
+    },
+    {
+     "name": "vocab.txt",
+     "url": "https://huggingface.co/OpenVoiceOS/ai4bharat-indicconformer-sat-onnx/resolve/cabdeaf695731527211b7feffca6b3954327b491/vocab.txt",
+     "size": 3132,
+     "sha256": "32e2cc578d16204d6f7508adf74c6c75a0e3352c6adf519e44426c360d29240c"
+    }
+   ]
+  },
+  "sd": {
+   "repo": "OpenVoiceOS/ai4bharat-indicconformer-sd-onnx",
+   "commit": "ed9268df9c3f742f4d75ce0a18f801694610d691",
+   "files": [
+    {
+     "name": "model.int8.onnx",
+     "url": "https://huggingface.co/OpenVoiceOS/ai4bharat-indicconformer-sd-onnx/resolve/ed9268df9c3f742f4d75ce0a18f801694610d691/model.int8.onnx",
+     "size": 137677313,
+     "sha256": "6eecc6279df43cb92ab7ae5a91e3f4c460405843c41c032dfe1876d297995ca5"
+    },
+    {
+     "name": "vocab.txt",
+     "url": "https://huggingface.co/OpenVoiceOS/ai4bharat-indicconformer-sd-onnx/resolve/ed9268df9c3f742f4d75ce0a18f801694610d691/vocab.txt",
+     "size": 2970,
+     "sha256": "57ca3c844e0040c73602708594202d8b73a962f4d241f5654c26080060d3efbd"
+    }
+   ]
+  },
+  "ta": {
+   "repo": "OpenVoiceOS/ai4bharat-indicconformer-ta-onnx",
+   "commit": "10e43940d12106763c3aebe1922b70d37fc0c6fd",
+   "files": [
+    {
+     "name": "model.int8.onnx",
+     "url": "https://huggingface.co/OpenVoiceOS/ai4bharat-indicconformer-ta-onnx/resolve/10e43940d12106763c3aebe1922b70d37fc0c6fd/model.int8.onnx",
+     "size": 137677313,
+     "sha256": "b96af48383b0bd4b31014cddf3810e253c89865776264562a88926bfec339b48"
+    },
+    {
+     "name": "vocab.txt",
+     "url": "https://huggingface.co/OpenVoiceOS/ai4bharat-indicconformer-ta-onnx/resolve/10e43940d12106763c3aebe1922b70d37fc0c6fd/vocab.txt",
+     "size": 3042,
+     "sha256": "f5a7955261f7eb7156521eecaf17a89521a507d2b740a3a60a2e6f6fb9b3ad36"
+    }
+   ]
+  },
+  "te": {
+   "repo": "OpenVoiceOS/ai4bharat-indicconformer-te-onnx",
+   "commit": "d952dec2a1d256a1569cdfc9a9615cba05a1a2e3",
+   "files": [
+    {
+     "name": "model.int8.onnx",
+     "url": "https://huggingface.co/OpenVoiceOS/ai4bharat-indicconformer-te-onnx/resolve/d952dec2a1d256a1569cdfc9a9615cba05a1a2e3/model.int8.onnx",
+     "size": 137677313,
+     "sha256": "d615acecbfcffca3fa04ed8bc62284ba30cf48f90f537d4d0040b1b0e75f0b1c"
+    },
+    {
+     "name": "vocab.txt",
+     "url": "https://huggingface.co/OpenVoiceOS/ai4bharat-indicconformer-te-onnx/resolve/d952dec2a1d256a1569cdfc9a9615cba05a1a2e3/vocab.txt",
+     "size": 2706,
+     "sha256": "dc0b7bbb9eca8d3c8aebf1eb86e3144c90d692b4008cf5a32d46437b942b23ac"
+    }
+   ]
+  },
+  "ur": {
+   "repo": "OpenVoiceOS/ai4bharat-indicconformer-ur-onnx",
+   "commit": "c93610bb4c08642b1e48b6f17b2141d5446898fc",
+   "files": [
+    {
+     "name": "model.int8.onnx",
+     "url": "https://huggingface.co/OpenVoiceOS/ai4bharat-indicconformer-ur-onnx/resolve/c93610bb4c08642b1e48b6f17b2141d5446898fc/model.int8.onnx",
+     "size": 137677313,
+     "sha256": "e4e3ac4b30544c1f2b3531c791d4986341df61f40ea25d93050f135e02f6faac"
+    },
+    {
+     "name": "vocab.txt",
+     "url": "https://huggingface.co/OpenVoiceOS/ai4bharat-indicconformer-ur-onnx/resolve/c93610bb4c08642b1e48b6f17b2141d5446898fc/vocab.txt",
+     "size": 2066,
+     "sha256": "9ff846180aaf3aa1821dd04a4eaee49c08660d83a56a3760e4ae7a08f0ae50dd"
+    }
+   ]
+  }
+ },
+ "mirrors": [
+  "https://nativity-models.asit.space"
+ ],
+ "lite": {
+  "hi": {
+   "repo": "udgamlabs/Shruti",
+   "commit": "0b04196e1df3e32edc233df2ea3385873f2356a6",
+   "files": [
+    {
+     "name": "shruti.cact",
+     "url": "https://huggingface.co/udgamlabs/Shruti/resolve/0b04196e1df3e32edc233df2ea3385873f2356a6/shruti.cact",
+     "size": 29546527,
+     "sha256": "b189e954aaed4a9fd41acbad3ac05e486381e96325b22a4c695b9ea5153d7065"
+    }
+   ]
+  },
+  "mr": {
+   "repo": "udgamlabs/shruti-marathi",
+   "commit": "ed4b6137e4f1d8ea40bd98ae65237da113a58f1c",
+   "files": [
+    {
+     "name": "shruti.cact",
+     "url": "https://huggingface.co/udgamlabs/shruti-marathi/resolve/ed4b6137e4f1d8ea40bd98ae65237da113a58f1c/shruti-marathi.cact",
+     "size": 29659445,
+     "sha256": "f51a92944cc25515e703518cfef5ec9c52bf0db4cf91741530ebdded1df5bb05"
+    }
+   ]
+  },
+  "ta": {
+   "repo": "udgamlabs/shruti-tamil",
+   "commit": "13853fca280d33385f4882de7190b940823ee697",
+   "files": [
+    {
+     "name": "shruti.cact",
+     "url": "https://huggingface.co/udgamlabs/shruti-tamil/resolve/13853fca280d33385f4882de7190b940823ee697/shruti-tamil.cact",
+     "size": 29743335,
+     "sha256": "8202f454350fb9ca2d2115ef5e81332c99de93b7c2f7c06fc9d2457995a4dec8"
+    }
+   ]
+  },
+  "bn": {
+   "repo": "udgamlabs/shruti-bengali",
+   "commit": "84591536b05ef69ee88b7332332c1f2bf2c087e4",
+   "files": [
+    {
+     "name": "shruti.cact",
+     "url": "https://huggingface.co/udgamlabs/shruti-bengali/resolve/84591536b05ef69ee88b7332332c1f2bf2c087e4/shruti-bengali.cact",
+     "size": 29742459,
+     "sha256": "0a423c25f534e2099b43bc4e826018978c44a9f523cea19125686883a2a7c572"
+    }
+   ]
+  },
+  "te": {
+   "repo": "udgamlabs/shruti-telugu",
+   "commit": "a662926c9247fa25b1f9a896d684f0d3d6f2dc29",
+   "files": [
+    {
+     "name": "shruti.cact",
+     "url": "https://huggingface.co/udgamlabs/shruti-telugu/resolve/a662926c9247fa25b1f9a896d684f0d3d6f2dc29/shruti-telugu.cact",
+     "size": 29742633,
+     "sha256": "197166720f32163bc2102ebf9dc0374d51ec9928175649071da92d943cca0d9e"
+    }
+   ]
+  },
+  "gu": {
+   "repo": "udgamlabs/shruti-gujarati",
+   "commit": "4fb7b5ee529250e1ea05a2e7b4faac876763f37d",
+   "files": [
+    {
+     "name": "shruti.cact",
+     "url": "https://huggingface.co/udgamlabs/shruti-gujarati/resolve/4fb7b5ee529250e1ea05a2e7b4faac876763f37d/shruti-gujarati.cact",
+     "size": 29742045,
+     "sha256": "23fd52c8edb36b24383c70b82d6dd21bfa7b070ca1606b15510e75bbf3822e1f"
+    }
+   ]
+  },
+  "or": {
+   "repo": "udgamlabs/shruti-odia",
+   "commit": "3d9214cce99ca06098b2b526525a5d7d532e93b2",
+   "files": [
+    {
+     "name": "shruti.cact",
+     "url": "https://huggingface.co/udgamlabs/shruti-odia/resolve/3d9214cce99ca06098b2b526525a5d7d532e93b2/shruti-odia.cact",
+     "size": 29742249,
+     "sha256": "e2818089abbd521b2224c01eec0d40e926673427d1abb0f78c27ebcfef71541d"
+    }
+   ]
+  },
+  "kn": {
+   "repo": "udgamlabs/shruti-kannada",
+   "commit": "688c44a452511055fd22f91187a16ce146b8e713",
+   "files": [
+    {
+     "name": "shruti.cact",
+     "url": "https://huggingface.co/udgamlabs/shruti-kannada/resolve/688c44a452511055fd22f91187a16ce146b8e713/shruti-kannada.cact",
+     "size": 29742447,
+     "sha256": "492cdfdea934061edfefd14f2bd1e0255468adc8d0f0e3e9c2847cee69d5d5d8"
+    }
+   ]
+  },
+  "ur": {
+   "repo": "udgamlabs/shruti-urdu",
+   "commit": "78a9cda28149d5e4c0f94a7b0c9becb1055d29bd",
+   "files": [
+    {
+     "name": "shruti.cact",
+     "url": "https://huggingface.co/udgamlabs/shruti-urdu/resolve/78a9cda28149d5e4c0f94a7b0c9becb1055d29bd/shruti-urdu.cact",
+     "size": 29740557,
+     "sha256": "b5aaecd79cad932f24b1ab36ba61973d010bb8b14c1e8ee45ae9ad66955b4e8a"
+    }
+   ]
+  },
+  "ml": {
+   "repo": "udgamlabs/shruti-malayalam",
+   "commit": "49e279d6d971fd6651c2e7ce13a164cc96278cb7",
+   "files": [
+    {
+     "name": "shruti.cact",
+     "url": "https://huggingface.co/udgamlabs/shruti-malayalam/resolve/49e279d6d971fd6651c2e7ce13a164cc96278cb7/shruti-malayalam.cact",
+     "size": 29743065,
+     "sha256": "5c8e3904c6fcbe984a26140835026ebb30f0df29596860ca5b9dabdc64513372"
+    }
+   ]
+  },
+  "as": {
+   "repo": "udgamlabs/shruti-assamese",
+   "commit": "f8f657cbeb39e7713c2f38f1195dd47f7c6c1295",
+   "files": [
+    {
+     "name": "shruti.cact",
+     "url": "https://huggingface.co/udgamlabs/shruti-assamese/resolve/f8f657cbeb39e7713c2f38f1195dd47f7c6c1295/shruti-assamese.cact",
+     "size": 29742441,
+     "sha256": "86b41d774be36b6eadc4fb0ae906a8f444705b822f5c433e68e49ff3de56cd0e"
+    }
+   ]
+  },
+  "sa": {
+   "repo": "udgamlabs/shruti-sanskrit",
+   "commit": "5f0b9422d5d28da67432098a278777e1b3fb8ae0",
+   "files": [
+    {
+     "name": "shruti.cact",
+     "url": "https://huggingface.co/udgamlabs/shruti-sanskrit/resolve/5f0b9422d5d28da67432098a278777e1b3fb8ae0/shruti-sanskrit.cact",
+     "size": 29659241,
+     "sha256": "d6a0efbad1000edadad4334b1263bf860f8ef845c36ff2c81d83a9f8e8ad507c"
+    }
+   ]
+  },
+  "pa": {
+   "repo": "udgamlabs/shruti-punjabi",
+   "commit": "b09dc451146f635d946295e798abf21780a16e3a",
+   "files": [
+    {
+     "name": "shruti.cact",
+     "url": "https://huggingface.co/udgamlabs/shruti-punjabi/resolve/b09dc451146f635d946295e798abf21780a16e3a/shruti-punjabi.cact",
+     "size": 29742303,
+     "sha256": "30d8f09ceac37a0d009f480896e3daac123dde94d1e2e913a0983ecdcde7fa36"
+    }
+   ]
+  },
+  "brx": {
+   "repo": "udgamlabs/shruti-bodo",
+   "commit": "844ce1a6166cfe31d70162fff4bb2f94b89b6498",
+   "files": [
+    {
+     "name": "shruti.cact",
+     "url": "https://huggingface.co/udgamlabs/shruti-bodo/resolve/844ce1a6166cfe31d70162fff4bb2f94b89b6498/shruti-bodo.cact",
+     "size": 29659464,
+     "sha256": "fc38949cb343a7f914988f920286c6ee24d8166fafaad4ee4784af638b089580"
+    }
+   ]
+  },
+  "doi": {
+   "repo": "udgamlabs/shruti-dogri",
+   "commit": "ece259594e6d38c85d0719a5c19c46719deb58c6",
+   "files": [
+    {
+     "name": "shruti.cact",
+     "url": "https://huggingface.co/udgamlabs/shruti-dogri/resolve/ece259594e6d38c85d0719a5c19c46719deb58c6/shruti-dogri.cact",
+     "size": 29659368,
+     "sha256": "5f0fc33adfc8bd1e2b0c973feaa34bf43b1c6f552ff2d0be300353d7339591bd"
+    }
+   ]
+  },
+  "ks": {
+   "repo": "udgamlabs/shruti-kashmiri",
+   "commit": "407ac0e055ee1e5564777abf619e1f6f5dc7dc09",
+   "files": [
+    {
+     "name": "shruti.cact",
+     "url": "https://huggingface.co/udgamlabs/shruti-kashmiri/resolve/407ac0e055ee1e5564777abf619e1f6f5dc7dc09/shruti-kashmiri.cact",
+     "size": 29740713,
+     "sha256": "142cab90aba96992d3a0f5913ff72ba0e2097edb3aad613eeae247ff0cbc3504"
+    }
+   ]
+  },
+  "kok": {
+   "repo": "udgamlabs/shruti-konkani",
+   "commit": "6c7ffa2747f13310a6ade12bdeb2177186803b7b",
+   "files": [
+    {
+     "name": "shruti.cact",
+     "url": "https://huggingface.co/udgamlabs/shruti-konkani/resolve/6c7ffa2747f13310a6ade12bdeb2177186803b7b/shruti-konkani.cact",
+     "size": 29659164,
+     "sha256": "c6c4de2cbc4c7e45af03cca684f4ed2c98c83ac5d68fa6044923a38b4ce902ff"
+    }
+   ]
+  },
+  "mai": {
+   "repo": "udgamlabs/shruti-maithili",
+   "commit": "501951ea1d5ad5a03f89726d4f795f6355b06c86",
+   "files": [
+    {
+     "name": "shruti.cact",
+     "url": "https://huggingface.co/udgamlabs/shruti-maithili/resolve/501951ea1d5ad5a03f89726d4f795f6355b06c86/shruti-maithili.cact",
+     "size": 29658948,
+     "sha256": "7f87b9f2ce702956ad49bcec0f1da999bf4d38b3610b3d354ee9fac93f084842"
+    }
+   ]
+  },
+  "mni": {
+   "repo": "udgamlabs/shruti-manipuri",
+   "commit": "a60da98a6cfa1da1c011c850e1376138c07059ad",
+   "files": [
+    {
+     "name": "shruti.cact",
+     "url": "https://huggingface.co/udgamlabs/shruti-manipuri/resolve/a60da98a6cfa1da1c011c850e1376138c07059ad/shruti-manipuri.cact",
+     "size": 29742580,
+     "sha256": "e3152c6b3ff1214ec9492811e51cd6e43037efdfb3d935df6238aca897975e5d"
+    }
+   ]
+  },
+  "ne": {
+   "repo": "udgamlabs/shruti-nepali",
+   "commit": "62ba4901b5675740724ff45632e6f1ff56e02f4f",
+   "files": [
+    {
+     "name": "shruti.cact",
+     "url": "https://huggingface.co/udgamlabs/shruti-nepali/resolve/62ba4901b5675740724ff45632e6f1ff56e02f4f/shruti-nepali.cact",
+     "size": 29659439,
+     "sha256": "af3bf553a1448a468a376e491eedfaf5f53ee16ed9c6855173baa3d6c21aa7a0"
+    }
+   ]
+  },
+  "sat": {
+   "repo": "udgamlabs/shruti-santali",
+   "commit": "f7c3bfbc8ba9635f118cb54c6568af961692742f",
+   "files": [
+    {
+     "name": "shruti.cact",
+     "url": "https://huggingface.co/udgamlabs/shruti-santali/resolve/f7c3bfbc8ba9635f118cb54c6568af961692742f/shruti-santali.cact",
+     "size": 29743048,
+     "sha256": "1faad55924ed6c01c3cff970c919b8c82c3ecc3712da7a22ce51f6344a125699"
+    }
+   ]
+  },
+  "sd": {
+   "repo": "udgamlabs/shruti-sindhi",
+   "commit": "0618eadea34e08cfec7cc4716e79be4bec8f5925",
+   "files": [
+    {
+     "name": "shruti.cact",
+     "url": "https://huggingface.co/udgamlabs/shruti-sindhi/resolve/0618eadea34e08cfec7cc4716e79be4bec8f5925/shruti-sindhi.cact",
+     "size": 29659247,
+     "sha256": "d58f4646ca8fa87d62b0cea6ae53ba7c66fda6bd04ce18e2e37479ae72a79294"
+    }
+   ]
+  }
+ },
+ "vaani": {
+  "repo": "ARTPARK-IISc/SraVaani-1.0",
+  "commit": "int8-ctc-1",
+  "files": [
+   {
+    "name": "encoder.int8.onnx",
+    "url": "https://nativity-models.asit.space/ae5513baf5ca6609a3db6a89982a2b41fdeec401e40df659a1f47edba4fba4ce",
+    "size": 476464261,
+    "sha256": "ae5513baf5ca6609a3db6a89982a2b41fdeec401e40df659a1f47edba4fba4ce"
+   },
+   {
+    "name": "ctc.onnx",
+    "url": "https://nativity-models.asit.space/e7fc9a99a6c9b3d3569732ea820e7a0f136057d1884e59d497ad3516651a6b0a",
+    "size": 20504839,
+    "sha256": "e7fc9a99a6c9b3d3569732ea820e7a0f136057d1884e59d497ad3516651a6b0a"
+   },
+   {
+    "name": "vocab.txt",
+    "url": "https://nativity-models.asit.space/4febd6ca726ff72bcf14773b25664f424c0ff41e4f60c5537688aaa2e6b40b4f",
+    "size": 68907,
+    "sha256": "4febd6ca726ff72bcf14773b25664f424c0ff41e4f60c5537688aaa2e6b40b4f"
+   },
+   {
+    "name": "mel128.bin",
+    "url": "https://nativity-models.asit.space/367402a6778c204ec09c79d322303fce21c4a27c836b4d232300d9d1b8e7fc86",
+    "size": 133184,
+    "sha256": "367402a6778c204ec09c79d322303fce21c4a27c836b4d232300d9d1b8e7fc86"
+   }
+  ]
+ }
+}

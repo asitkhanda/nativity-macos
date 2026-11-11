@@ -1,0 +1,57 @@
+name: Nativity
+options:
+  bundleIdPrefix: space.asit
+  deploymentTarget:
+    macOS: "26.0"
+settings:
+  base:
+    SWIFT_VERSION: "5.0"
+    DEVELOPMENT_TEAM: D253L2SX65
+    MARKETING_VERSION: "1.0.0"
+    CURRENT_PROJECT_VERSION: "1"
+    GENERATE_INFOPLIST_FILE: YES
+    ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+    INFOPLIST_KEY_CFBundleDisplayName: Nativity
+    INFOPLIST_KEY_LSApplicationCategoryType: public.app-category.productivity
+    INFOPLIST_KEY_NSMicrophoneUsageDescription: Nativity uses the microphone to show spoken words as text.
+    INFOPLIST_KEY_ITSAppUsesNonExemptEncryption: NO
+    ARCHS: arm64
+    ONLY_ACTIVE_ARCH: NO
+packages:
+  Libraries.dev:
+    url: https://github.com/Jakubantalik/Libraries.dev
+    branch: main
+  BeamKit:
+    path: Packages/BeamKit
+  onnxruntime:
+    url: https://github.com/microsoft/onnxruntime-swift-package-manager
+    exactVersion: 1.24.2
+targets:
+  Nativity:
+    type: application
+    platform: macOS
+    sources: [Sources]
+    dependencies:
+      - package: onnxruntime
+        product: onnxruntime
+      - package: Libraries.dev
+        product: VoiceGlowKit
+      - package: BeamKit
+        product: BeamKit
+    settings:
+      configs:
+        Debug:
+          # Debug builds may write snapshot pictures (-snapout) to a scratch folder; release builds stay fully sandboxed.
+          CODE_SIGN_ENTITLEMENTS: Nativity-Debug.entitlements
+        Direct:
+          SWIFT_ACTIVE_COMPILATION_CONDITIONS: "$(inherited) NATIVITY_DIRECT"
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: space.asit.nativity
+        CODE_SIGN_ENTITLEMENTS: Nativity.entitlements
+        ENABLE_HARDENED_RUNTIME: YES
+        SWIFT_OBJC_BRIDGING_HEADER: Sources/Core/Offline/Cactus-Bridging.h
+        OTHER_LDFLAGS: ["$(inherited)", "-lc++", "$(SRCROOT)/Vendor/cactus/libcactus-macos.a"]
+configs:
+  Debug: debug
+  Release: release
+  Direct: release

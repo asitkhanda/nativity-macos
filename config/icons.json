@@ -1,0 +1,53 @@
+{
+ "icons": {
+  "service": "audio-lines",
+  "language": "languages",
+  "layout": "hand",
+  "appearance": "moon",
+  "theme": "palette",
+  "visualizer": "equalizer",
+  "textSize": "text-size",
+  "experimental": "flask",
+  "saveTranscripts": "inbox",
+  "translation": "globe",
+  "summary": "file-text",
+  "languageHints": "languages-sparkle",
+  "speakers": "users-round",
+  "savedList": "bookshelf",
+  "myLanguage": "user-round-check",
+  "settings": "settings",
+  "trash": "trash",
+  "micOff": "mic-off",
+  "mic": "mic",
+  "about": "info",
+  "support": "heart",
+  "tipCoffee": "coffee",
+  "tipMeal": "rice-bowl",
+  "tipRide": "taxi",
+  "tipPhone": "smartphone",
+  "tipAI": "bot",
+  "tipLego": "blocks"
+ },
+ "themes": {
+  "blue": "0652DD",
+  "green": "10AC84",
+  "yellow": "FFD32A",
+  "orange": "FF793F",
+  "red": "FF5252",
+  "berry": "B33771"
+ },
+ "neutral": {
+  "icons": [
+   "mic"
+  ],
+  "themes": {
+   "inkLight": "FFFFFF",
+   "inkDark": "1C1C1E"
+  },
+  "recolour": {
+   "inkLight": {
+    "#A98FA9": "#D2D2D8"
+   }
+  }
+ }
+}

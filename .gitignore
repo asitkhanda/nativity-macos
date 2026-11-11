@@ -1,0 +1,10 @@
+build/
+build-rel/
+build-sim/
+DerivedData/
+*.xcarchive
+*.ipa
+xcuserdata/
+*.xcuserstate
+.DS_Store
+.swiftpm/

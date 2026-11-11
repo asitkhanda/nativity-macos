@@ -1,0 +1,102 @@
+{
+  "identifier": "A1B2C3D4",
+  "nonRenewingSubscriptions": [],
+  "products": [
+    {
+      "displayPrice": "1.99",
+      "familyShareable": false,
+      "internalID": "700000001",
+      "localizations": [
+        {
+          "description": "A one-time gift to support Nativity. It unlocks nothing.",
+          "displayName": "Buy Me a Coffee",
+          "locale": "en_US"
+        }
+      ],
+      "productID": "space.asit.nativity.support.coffee",
+      "referenceName": "Buy Me a Coffee",
+      "type": "Consumable"
+    },
+    {
+      "displayPrice": "4.99",
+      "familyShareable": false,
+      "internalID": "700000002",
+      "localizations": [
+        {
+          "description": "A one-time gift to support Nativity. It unlocks nothing.",
+          "displayName": "Buy Me a Biriyani",
+          "locale": "en_US"
+        }
+      ],
+      "productID": "space.asit.nativity.support.biriyani",
+      "referenceName": "Buy Me a Biriyani",
+      "type": "Consumable"
+    },
+    {
+      "displayPrice": "14.99",
+      "familyShareable": false,
+      "internalID": "700000003",
+      "localizations": [
+        {
+          "description": "A one-time gift to support Nativity. It unlocks nothing.",
+          "displayName": "Buy Me a Ride",
+          "locale": "en_US"
+        }
+      ],
+      "productID": "space.asit.nativity.support.ride",
+      "referenceName": "Buy Me a Ride",
+      "type": "Consumable"
+    },
+    {
+      "displayPrice": "24.99",
+      "familyShareable": false,
+      "internalID": "700000004",
+      "localizations": [
+        {
+          "description": "A one-time gift to support Nativity. It unlocks nothing.",
+          "displayName": "Pay My Cellular Bill",
+          "locale": "en_US"
+        }
+      ],
+      "productID": "space.asit.nativity.support.cellular",
+      "referenceName": "Pay My Cellular Bill",
+      "type": "Consumable"
+    },
+    {
+      "displayPrice": "49.99",
+      "familyShareable": false,
+      "internalID": "700000005",
+      "localizations": [
+        {
+          "description": "A one-time gift to support Nativity. It unlocks nothing.",
+          "displayName": "Pay My AI Bill",
+          "locale": "en_US"
+        }
+      ],
+      "productID": "space.asit.nativity.support.ai",
+      "referenceName": "Pay My AI Bill",
+      "type": "Consumable"
+    },
+    {
+      "displayPrice": "99.99",
+      "familyShareable": false,
+      "internalID": "700000006",
+      "localizations": [
+        {
+          "description": "A one-time gift to support Nativity. It unlocks nothing.",
+          "displayName": "Buy Me a Lego Set",
+          "locale": "en_US"
+        }
+      ],
+      "productID": "space.asit.nativity.support.lego",
+      "referenceName": "Buy Me a Lego Set",
+      "type": "Consumable"
+    }
+  ],
+  "settings": {},
+  "subscriptionGroups": [],
+  "version": {
+    "major": 3,
+    "minor": 0
+  }
+}
