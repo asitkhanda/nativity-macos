@@ -1,0 +1,38 @@
+name: T-c
+
+# Push a tag like v1.0.0 (it must match MARKETING_VERSION in project.yml). The Mac build is signed with the Developer ID
+# certificate, notarized, packed into a DMG and published to the public releases repo; then the Homebrew cask is bumped.
+on:
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.ref_name }}
+  cancel-in-progress: false
+
+env:
+  RELEASES_REPO: asitkhanda/nativity-macos-releases
+  TAP_REPO: asitkhanda/homebrew-nativity-tap
+
+jobs:
+  release:
+    runs-on: macos-26
+    timeout-minutes: 60
+    steps:
+      - name: Checkout
+        if: false
+        uses: actions/checkout@v4
+
+      - name: Read version
+        if: false
+        id: version
+        run: |
+          VERSION=$(sed -n 's/.*MARKETING_VERSION: "\(.*\)"/\1/p' project.yml | head -1)
+          if [ "${{ github.event_name }}" = "push" ] && [ "${GITHUB_REF_NAME#v}" != "$VERSION" ]; then
+            echo "Tag $GITHUB_REF_NAME does not match MARKETING_VERSION $VERSION in project.yml"
+            exit 1
+          fi
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+
