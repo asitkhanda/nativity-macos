@@ -63,13 +63,20 @@ struct FloatingWords: View {
                         let stagger = row % 2 == 0 ? 0.0 : 0.5
                         let fx = (Double(col) + 0.5 + stagger * 0.5 - 0.25 + 0.12 * sin(Double(i) * 2.3)) / Double(columns)
                         let fy = (Double(row) + 0.5 + 0.18 * cos(Double(i) * 1.7)) / Double(rows)
+                        // Split into small typed steps: one long expression is too slow for some compilers to type-check.
+                        let size: CGFloat = 16 + CGFloat((i * 5) % 9)
+                        let alpha: Double = 0.12 + 0.16 * Double((i * 7) % 5) / 4
+                        let w: CGFloat = geo.size.width
+                        let baseX: CGFloat = min(w * 0.9, max(w * 0.1, w * CGFloat(fx)))
+                        let swayX: Double = 10 * sin(t / (1.2 + Double(i % 5) * 0.35) + Double(i))
+                        let swayY: Double = 12 * cos(t / (1.4 + Double(i % 4) * 0.4) + Double(i) * 2)
+                        let px: CGFloat = baseX + CGFloat(swayX)
+                        let py: CGFloat = height * CGFloat(fy) + CGFloat(swayY)
                         Text(l.native)
-                            .font(.system(size: 16 + CGFloat((i * 5) % 9), weight: .medium))
+                            .font(.system(size: size, weight: .medium))
                             .foregroundStyle(Color(white: 0.72))
-                            .opacity(0.12 + 0.16 * Double((i * 7) % 5) / 4)
-                            .position(
-                                x: min(geo.size.width * 0.9, max(geo.size.width * 0.1, geo.size.width * fx)) + 10 * sin(t / (1.2 + Double(i % 5) * 0.35) + Double(i)),
-                                y: height * fy + 12 * cos(t / (1.4 + Double(i % 4) * 0.4) + Double(i) * 2))
+                            .opacity(alpha)
+                            .position(x: px, y: py)
                     }
                 }
             }
