@@ -3,6 +3,11 @@ import SwiftUI
 /// The pages Settings opens into.
 enum SettingsPage: Hashable {
     case service, language, layout, appearance, theme, visualizer, textSize, experimental, about, support, licences
+    #if os(macOS)
+    case dictation, meetings
+    /// A page to open when Settings next appears, set by whatever sent the person here.
+    nonisolated(unsafe) static var pending: SettingsPage?
+    #endif
 }
 
 /// The text sizes offered, named the way clothing sizes are, each mapped to a point size for the transcript.
@@ -118,7 +123,9 @@ struct SettingsView: View {
         .largeNavTitle()
     }
 
-    @ViewBuilder private func destination(_ page: SettingsPage) -> some View {
+    @ViewBuilder private func destination(_ page: SettingsPage) -> some View { Self.destination(page) }
+
+    @ViewBuilder static func destination(_ page: SettingsPage) -> some View {
         switch page {
         case .service: ServicePage()
         case .language: LanguagePage()
@@ -131,15 +138,23 @@ struct SettingsView: View {
         case .about: AboutPage()
         case .support: SupportPage()
         case .licences: LicensesPage()
+        #if os(macOS)
+        case .dictation: DictationSettingsPage()
+        case .meetings: MeetingSettingsPage()
+        #endif
         }
     }
 
-    private struct Tile { let page: SettingsPage; let icon: KubaiIcon; let title: String; let value: String }
+    struct Tile { let page: SettingsPage; let icon: KubaiIcon; let title: String; let value: String }
 
-    private var tiles: [Tile] {
+    private var tiles: [Tile] { Self.tiles(settings) }
+
+    static func tiles(_ settings: AppSettings) -> [Tile] {
         [
-            Tile(page: .service, icon: .service, title: "Service", value: serviceValue),
+            Tile(page: .service, icon: .service, title: "Service", value: serviceValue(settings)),
             Tile(page: .language, icon: .language, title: "Language", value: settings.language.native),
+            Tile(page: .dictation, icon: .mic, title: "Dictation", value: settings.dictation.enabled ? "\(settings.dictation.trigger.short) · \(settings.dictation.mode == .hold ? "hold" : "toggle")" : "Off"),
+            Tile(page: .meetings, icon: .speakers, title: "Meetings", value: settings.meetings.detectCalls ? "Detects calls" : "Manual"),
             Tile(page: .layout, icon: .layout, title: "Layout", value: settings.data.hand == .right ? "Right hand" : "Left hand"),
             Tile(page: .appearance, icon: .appearance, title: "Appearance", value: settings.data.appearance.rawValue.capitalized),
             Tile(page: .theme, icon: .theme, title: "Theme", value: settings.theme.name),
@@ -151,14 +166,17 @@ struct SettingsView: View {
             Tile(page: .support, icon: .support, title: "Support the app", value: "Say thanks"),
         ].filter { tile in
             #if os(macOS)
-            // A Mac has no thumb to keep Clear away from, so Layout is not offered there.
+            // A Mac has no thumb to keep Clear away from, so Layout is not offered there. The Mac's only visual is the pill, so the
+            // glow Visualizer and its colour Theme are not offered either, and Text size only matters once Transcribe is switched on.
+            if tile.page == .visualizer || tile.page == .theme { return false }
+            if tile.page == .textSize, !settings.experimental.showsTranscribe { return false }
             #if NATIVITY_DIRECT
-            tile.page != .support && tile.page != .layout
+            return tile.page != .support && tile.page != .layout
             #else
-            tile.page != .layout
+            return tile.page != .layout
             #endif
             #else
-            true
+            return true
             #endif
         }
     }
@@ -177,21 +195,25 @@ struct SettingsView: View {
                 Spacer(minLength: 12)
                 macFooter
             }
-            .padding(12)
+            .padding(12).padding(.top, 10)
             .frame(width: 244)
             .frame(maxHeight: .infinity)
             .background(Color.nvSurface)
             Rectangle().fill(Color.nvLine).frame(width: 1)
             destination(selection)
                 .id(selection)
+                .padding(.top, 10)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
         .background(Color.nvBg.ignoresSafeArea())
+        .onAppear {
+            if let page = SettingsPage.pending { selection = page; SettingsPage.pending = nil }
+        }
         #if DEBUG
         .onAppear {
             let a = CommandLine.arguments
             guard let i = a.firstIndex(of: "-page"), i + 1 < a.count else { return }
-            let all: [String: SettingsPage] = ["service": .service, "language": .language, "appearance": .appearance, "theme": .theme, "visualizer": .visualizer, "textsize": .textSize, "experimental": .experimental, "about": .about, "support": .support, "licences": .licences]
+            let all: [String: SettingsPage] = ["dictation": .dictation, "meetings": .meetings, "service": .service, "language": .language, "appearance": .appearance, "theme": .theme, "visualizer": .visualizer, "textsize": .textSize, "experimental": .experimental, "about": .about, "support": .support, "licences": .licences]
             if let page = all[a[i + 1]] { selection = page }
         }
         #endif
@@ -220,8 +242,8 @@ struct SettingsView: View {
     private var macFooter: some View {
         VStack(alignment: .leading, spacing: 8) {
             Button("Open-source licences") { selection = .licences }
-            Link("Privacy policy", destination: URL(string: "https://nativity.asit.space/privacy-policy")!)
-            Link("Support", destination: URL(string: "https://nativity.asit.space/support")!)
+            Link("Privacy policy", destination: URL(string: "https://speaknativity.com/privacy-policy")!)
+            Link("Support", destination: URL(string: "https://speaknativity.com/support")!)
             Text("\(AppInfo.name) \(AppInfo.version)").font(.footnote).foregroundStyle(Color.nvMuted)
                 .onTapGesture {
                     versionTaps += 1
@@ -234,7 +256,7 @@ struct SettingsView: View {
     }
     #endif
 
-    private var serviceValue: String {
+    static func serviceValue(_ settings: AppSettings) -> String {
         switch settings.data.provider {
         case .offline: "Offline · \(settings.offlineTier.title)"
         case .some(let p): p.name
@@ -264,8 +286,8 @@ struct SettingsView: View {
                     .font(.footnote).foregroundStyle(.secondary).multilineTextAlignment(.center)
             }
             HStack(spacing: 20) {
-                Link("Privacy policy", destination: URL(string: "https://nativity.asit.space/privacy-policy")!)
-                Link("Support", destination: URL(string: "https://nativity.asit.space/support")!)
+                Link("Privacy policy", destination: URL(string: "https://speaknativity.com/privacy-policy")!)
+                Link("Support", destination: URL(string: "https://speaknativity.com/support")!)
                 NavigationLink("Licences") { LicensesPage() }
             }
             .font(.subheadline)
@@ -327,9 +349,9 @@ private struct ServicePage: View {
             // Offline comes first: it is what onboarding sets up, needs no account, and is free.
             Section {
 Group {
-                NavigationLink { OfflineServicePage() } label: { serviceRow(.offline) }
+                PushLink { OfflineServicePage() } label: { serviceRow(.offline) }
             }.glassRows()
-} header: { Text("On this \(Platform.device)") } footer: {
+} header: { Text("On this \(Platform.device)").nvHeader() } footer: {
                 Text("Free, and works without internet once downloaded. Each model shows how it compares for your language.")
             }
 
@@ -339,18 +361,21 @@ Group {
                 ForEach([Provider.sarvam, .chariot]) { p in
                     // A service that does not read the chosen language is shown but cannot be opened, with the reason.
                     let reads = settings.language.supports(p)
-                    NavigationLink { OnlineServicePage(provider: p) } label: { serviceRow(p) }
+                    PushLink { OnlineServicePage(provider: p) } label: { serviceRow(p) }
                         .disabled(!reads)
                         .opacity(reads ? 1 : 0.6)
                 }
             }.glassRows()
-} header: { Text("Bring your own online model") } footer: {
+} header: { Text("Bring your own online model").nvHeader() } footer: {
                 Text("Use your own account with an online service. Your keys stay on this \(Platform.device).")
             }
         }
         .settingsListStyle()
-        .navigationTitle("Service")
-        .inlineNavTitle()
+        #if os(macOS)
+        .macPage("Model")
+        #else
+        .macPage("Service")
+        #endif
     }
 
     private func serviceRow(_ p: Provider) -> some View {
@@ -395,7 +420,7 @@ private struct OnlineServicePage: View {
         @Bindable var settings = settings
         let active = settings.data.provider == provider
         Form {
-            Section("API key") {
+            Section {
 Group {
                 Button {
                     editingKey = true
@@ -406,7 +431,7 @@ Group {
                     .contentShape(.rect)
                 }
             }.glassRows()
-}
+} header: { Text("API key").nvHeader() }
 
             // Both online services can write English words in the language's script or in English letters. The offline
             // models cannot be asked, so this lives on each service's own page.
@@ -419,12 +444,12 @@ Group {
                 .pickerStyle(.inline)
                 .labelsHidden()
             }.glassRows()
-} header: { Text("English words in mixed speech") } footer: {
+} header: { Text("English words in mixed speech").nvHeader() } footer: {
                 Text("How \(provider.name) writes English words when you mix them into your language. Each service keeps its own choice.")
             }
 
             if provider == .chariot {
-                Section("Speed or accuracy") {
+                Section {
 Group {
                     Picker("Speed or accuracy", selection: $settings.data.speed) {
                         Text("Faster").tag(Speed.balanced)
@@ -433,7 +458,7 @@ Group {
                     .pickerStyle(.inline)
                     .labelsHidden()
                 }.glassRows()
-}
+} header: { Text("Speed or accuracy").nvHeader() }
             }
         }
         // Whether this service is the one in use sits at the foot of the page, as it does for Offline.
@@ -451,14 +476,12 @@ Group {
                     NvButton(title: "Use \(provider.name)") { use() }.disabled(!settings.hasKey(provider))
                 }
             }
-            .padding(.horizontal, 20).padding(.top, 8).padding(.bottom, 8).readableWidth(Platform.contentWidth)
+            .padding(.horizontal, 28).padding(.top, 8).padding(.bottom, 14).readableWidth(Platform.contentWidth)
             .frame(maxWidth: .infinity)
-            .background(Color.groupedBackground)
         }
         .settingsListStyle()
-        .navigationTitle(provider.name)
-        .inlineNavTitle()
-        .navigationDestination(isPresented: $editingKey) {
+        .macPage(provider.name)
+        .pushPage(isPresented: $editingKey) {
             KeyView(provider: provider, showProgress: false) { editingKey = false }
         }
     }
@@ -473,7 +496,7 @@ Group {
 
 /// Offline: use it, and download, update or remove the model. Choosing Offline before its model is ready keeps the current
 /// service listening until the download finishes.
-private struct OfflineServicePage: View {
+struct OfflineServicePage: View {
     @Environment(AppSettings.self) private var settings
 
     var body: some View {
@@ -485,9 +508,10 @@ private struct OfflineServicePage: View {
                     .font(.system(size: 15)).foregroundStyle(Color.nvMuted)
                 OfflineModelContent()
             }
-            .padding(20)
-            .readableWidth(Platform.contentWidth)
+            .padding(.horizontal, 28).padding(.vertical, 12).padding(.bottom, 70)
+            .frame(maxWidth: Platform.contentWidth).frame(maxWidth: .infinity)
         }
+        .scrollEdgeEffectStyle(.soft, for: .bottom)
         // Whether Offline is the service in use sits at the foot of the page, after the models, not above them where it
         // could be taken for one of the choices.
         .safeAreaInset(edge: .bottom) {
@@ -506,14 +530,11 @@ private struct OfflineServicePage: View {
                     NvButton(title: "Use Offline") { settings.chooseOffline() }
                 }
             }
-            .padding(.horizontal, 20).padding(.top, 8).padding(.bottom, 8).readableWidth(Platform.contentWidth)
+            .padding(.horizontal, 28).padding(.top, 8).padding(.bottom, 14).readableWidth(Platform.contentWidth)
             .frame(maxWidth: .infinity)
-            .background(Color.groupedBackground)
         }
-        .background(Color.groupedBackground)
         .settingsListStyle()
-        .navigationTitle("Offline")
-        .inlineNavTitle()
+        .macPage("Offline")
     }
 }
 
@@ -545,9 +566,11 @@ private struct LanguagePage: View {
                 } label: {
                     HStack(spacing: 12) {
                         VStack(alignment: .leading, spacing: 3) {
-                            Text(lang.native).font(.system(size: 18, weight: .semibold)).foregroundStyle(Color.nvInk)
-                            Text(lang.name).font(.system(size: 14, weight: .medium)).foregroundStyle(Color.nvInk.opacity(0.8))
-                            Text(support(lang)).font(.system(size: 13)).foregroundStyle(Color.nvMuted)
+                            HStack(alignment: .firstTextBaseline, spacing: 8) {
+                                Text(lang.native).font(.system(size: 17, weight: .semibold)).foregroundStyle(Color.nvInk)
+                                if lang.name != lang.native { Text(lang.name).font(.system(size: 14)).foregroundStyle(Color.nvMuted) }
+                            }
+                            Text(support(lang)).font(.system(size: 12)).foregroundStyle(Color.nvMuted)
                         }
                         Spacer()
                         if settings.data.language == lang.id {
@@ -562,10 +585,9 @@ private struct LanguagePage: View {
                 .opacity(usable ? 1 : 0.5)
             }
         }
-        .searchable(text: $query, prompt: "Search \(Languages.all.count) languages")
+        .searchableAlways(text: $query, prompt: "Search \(Languages.all.count) languages")
         .settingsListStyle()
-        .navigationTitle("Language")
-        .inlineNavTitle()
+        .macPage("Language")
         .alert(notice?.title ?? "", isPresented: Binding(get: { notice != nil }, set: { if !$0 { notice = nil } }), presenting: notice) { n in
             if let back = n.revertTo {
                 Button("Go back to \(Languages.byId(back).name)") {
@@ -653,8 +675,7 @@ Group {
             }
         }
         .settingsListStyle()
-        .navigationTitle("Layout")
-        .inlineNavTitle()
+        .macPage("Layout")
     }
 }
 
@@ -673,8 +694,7 @@ private struct AppearancePage: View {
             .labelsHidden()
         }
         .settingsListStyle()
-        .navigationTitle("Appearance")
-        .inlineNavTitle()
+        .macPage("Appearance")
     }
 }
 
@@ -695,7 +715,7 @@ Group {
                     .padding(.vertical, 6)
                     .animation(.smooth, value: current)
             }.glassRows()
-} header: { Text("Preview") }
+} header: { Text("Preview").nvHeader() }
 
             Section {
 Group {
@@ -717,8 +737,7 @@ Group {
 }
         }
         .settingsListStyle()
-        .navigationTitle("Text size")
-        .inlineNavTitle()
+        .macPage("Text size")
     }
 }
 
@@ -768,8 +787,7 @@ Group {
 }
         }
         .settingsListStyle()
-        .navigationTitle("Theme")
-        .inlineNavTitle()
+        .macPage("Theme")
     }
 }
 
@@ -807,8 +825,7 @@ Group {
             }
         }
         .settingsListStyle()
-        .navigationTitle("Visualizer")
-        .inlineNavTitle()
+        .macPage("Visualizer")
     }
 
     @ViewBuilder
@@ -825,5 +842,69 @@ Group {
         .frame(maxWidth: .infinity)
         .background(Color.nvBg)
         .clipShape(.rect(cornerRadius: 16))
+    }
+}
+
+
+// MARK: - Mac sidebar and detail
+
+/// The pages of Settings as a plain list for the window's sidebar: one line each.
+struct MacSettingsSidebar: View {
+    @Environment(AppSettings.self) private var settings
+    @Binding var selection: SettingsPage
+
+    private func symbol(_ p: SettingsPage) -> String {
+        switch p {
+        case .service: "waveform"
+        case .language: "globe"
+        case .dictation: "keyboard"
+        case .meetings: "person.2.wave.2"
+        case .layout: "hand.point.up.left"
+        case .appearance: "circle.lefthalf.filled"
+        case .theme: "paintpalette"
+        case .visualizer: "waveform.path"
+        case .textSize: "textformat.size"
+        case .experimental: "flask"
+        case .about: "info.circle"
+        case .support: "heart"
+        case .licences: "doc.text"
+        }
+    }
+
+    var body: some View {
+        List {
+            ForEach(SettingsView.tiles(settings), id: \.page) { tile in
+                SidebarRow(title: tile.title, symbol: symbol(tile.page), selected: selection == tile.page) { selection = tile.page }
+            }
+            SidebarRow(title: "Licences", symbol: symbol(.licences), selected: selection == .licences) { selection = .licences }
+        }
+        .listStyle(.sidebar)
+    }
+}
+
+/// One page of Settings, in its own navigation stack so pages it opens (a service's key, say) can go back.
+struct MacSettingsDetail: View {
+    let page: SettingsPage
+    var body: some View {
+        NavigationStack { content }
+            .id(page)
+    }
+
+    @ViewBuilder private var content: some View {
+        #if DEBUG
+        // `-sub offline|sarvam|chariot|saved|saveddetail|mylanguage` shows a page that Settings normally pushes, for checking it.
+        if let i = CommandLine.arguments.firstIndex(of: "-sub"), i + 1 < CommandLine.arguments.count {
+            switch CommandLine.arguments[i + 1] {
+            case "offline": OfflineServicePage()
+            case "sarvam": OnlineServicePage(provider: .sarvam)
+            case "chariot": OnlineServicePage(provider: .chariot)
+            case "saved": SavedList()
+            case "saveddetail": SavedDetail(id: TranscriptStore.shared.all().first(where: { !$0.isMeeting })?.id ?? UUID())
+            default: SettingsView.destination(page)
+            }
+        } else { SettingsView.destination(page) }
+        #else
+        SettingsView.destination(page)
+        #endif
     }
 }

@@ -9,6 +9,13 @@ struct SttOptions {
     let style: Style
     /// Offline only: which model was chosen.
     var offlineTier: OfflineTier = .lite
+    /// English only: read it with Apple's on-device speech model instead of Parakeet.
+    var appleEnglish = false
+    /// Online Sarvam only: use Sarvam Dictate (finished text with punctuation, fillers removed, names spelled as in the dictionary)
+    /// instead of plain transcription. Set for dictation into other apps.
+    var sarvamDictate = false
+    /// What was heard, and what to write instead, sent to Sarvam Dictate as its custom vocabulary.
+    var vocabulary: [(heard: String, write: String)] = []
 }
 
 /// Callbacks always arrive on the main queue.
@@ -166,6 +173,69 @@ final class SarvamSession: SocketSession, SttSession {
     }
 }
 
+// MARK: - Sarvam Dictate
+// https://docs.sarvam.ai/api-reference/dictate/ws
+// Audio goes up as JSON frames with base64 PCM. Each pause or end of turn brings back one `dictation.final` with the finished text:
+// fillers removed, punctuation and numbers written out, and the custom vocabulary spelled as given.
+final class SarvamDictateSession: SocketSession, SttSession {
+    private var finishing = false
+    private var finishTimer: Timer?
+    private let vocabulary: [[String: Any]]
+
+    init(options: SttOptions, handlers: SttHandlers) {
+        var c = URLComponents(string: "wss://api.sarvam.ai/v2/dictate/ws")!
+        // Dictate's code for Odia is or-IN; the older endpoint's is od-IN.
+        let code = (options.language.sarvam ?? "auto").replacingOccurrences(of: "od-IN", with: "or-IN")
+        c.queryItems = [
+            .init(name: "language_code", value: code),
+            .init(name: "mode", value: options.style == .native ? "transcribe" : "codemix"),
+            .init(name: "sample_rate", value: String(sampleRate)),
+            .init(name: "encoding", value: "linear16"),
+        ]
+        // A word list in the form Sarvam asks for: the right spelling, and how it sounds. One sound belongs to one word only.
+        var seen = Set<String>()
+        vocabulary = options.vocabulary.compactMap { entry in
+            let word = entry.write.trimmingCharacters(in: .whitespaces), heard = entry.heard.trimmingCharacters(in: .whitespaces)
+            guard (1...64).contains(word.count), (1...64).contains(heard.count), seen.insert(heard.lowercased()).inserted else { return nil }
+            return ["word": word, "sounds_like": [heard]]
+        }
+        super.init(url: c.url!, headers: ["Api-Subscription-Key": options.apiKey], handlers: handlers)
+    }
+
+    override func handle(text: String) {
+        guard let msg = json(text) else { return }
+        switch msg["event"] as? String {
+        case "session.begin":
+            if !vocabulary.isEmpty, let d = try? JSONSerialization.data(withJSONObject: ["event": "config.update", "vocabulary": Array(vocabulary.prefix(1000))]),
+               let s = String(data: d, encoding: .utf8) { task.send(.string(s)) { _ in } }
+            markReady()
+            handlers.onStarted()
+        case "dictation.final":
+            if let t = (msg["text"] as? String)?.trimmingCharacters(in: .whitespacesAndNewlines), !t.isEmpty { handlers.onDelta(t + "\n") }
+        case "session.end":
+            close()
+        case "error":
+            let fatal = (msg["is_fatal"] as? Bool) ?? false
+            if fatal { handlers.onError((msg["message"] as? String) ?? (msg["code"] as? String) ?? "Unknown error from Sarvam") }
+        default: break
+        }
+    }
+
+    func sendAudio(_ pcm: Data) {
+        guard isReady else { return }
+        let body: [String: Any] = ["event": "audio_input", "audio": pcm.base64EncodedString()]
+        if let d = try? JSONSerialization.data(withJSONObject: body), let s = String(data: d, encoding: .utf8) { task.send(.string(s)) { _ in } }
+    }
+
+    func finish() {
+        guard isReady else { return }
+        finishing = true
+        task.send(.string(#"{"event":"end"}"#)) { _ in }
+        // The finished text for the last turn can take a moment; `session.end` closes it, and this is the fallback.
+        finishTimer = Timer.scheduledTimer(withTimeInterval: 8, repeats: false) { [weak self] _ in self?.close() }
+    }
+}
+
 // MARK: - Chariot
 // https://docs.chariot.in/guides/speech-to-text/quickstart
 final class ChariotSession: SocketSession, SttSession {
@@ -205,14 +275,16 @@ final class ChariotSession: SocketSession, SttSession {
 
 func makeSession(provider: Provider, options: SttOptions, handlers: SttHandlers) -> SttSession {
     switch provider {
-    case .sarvam: return SarvamSession(options: options, handlers: handlers)
+    case .sarvam: return options.sarvamDictate ? SarvamDictateSession(options: options, handlers: handlers) : SarvamSession(options: options, handlers: handlers)
     case .chariot: return ChariotSession(options: options, handlers: handlers)
     case .offline:
         let catalog = OfflineCatalog.shared
         let language = options.language.id
+        if language == "en", options.appleEnglish, #available(macOS 26.0, iOS 26.0, *) { return AppleEnglishSession(handlers: handlers) }
         // The caller has already checked the model is installed; this only finds where it lives.
         let package = catalog.package(options.offlineTier, language: language) ?? catalog.package(.accurate, language: language)!
         let directory = OfflineModelStore.directory(package.id)
+        if package.tier == .english { return EnglishSession(package: package, directory: directory, handlers: handlers) }
         if package.tier == .lite { return LiteSession(package: package, language: language, directory: directory, handlers: handlers) }
         return OfflineSession(package: package, language: language, directory: directory, handlers: handlers)
     }

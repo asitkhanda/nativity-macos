@@ -19,7 +19,14 @@ final class Transcriber {
     @ObservationIgnored private var saving: (language: String, engine: String, from: Int)?
     /// The most recently saved transcript, so a screen can offer to open it.
     private(set) var lastSavedID: UUID?
-    @ObservationIgnored private let capture = AudioCapture()
+    @ObservationIgnored private let capture: AudioSource
+    /// Whether a finished recording is kept as a saved transcript when saving is switched on. Dictation and meetings keep
+    /// their own records instead.
+    @ObservationIgnored var savesTranscripts = true
+    /// Dictation into other apps: Sarvam's Dictate service gives finished text, where the Transcribe screen wants plain transcription.
+    @ObservationIgnored var forDictation = false
+
+    init(source: AudioSource = AudioCapture()) { capture = source }
     /// The recent shape of the voice (pitch and loudness), which the glow's edge draws.
     @ObservationIgnored let trace = VoiceTrace()
 
@@ -45,17 +52,22 @@ final class Transcriber {
             return .noKey
         }
         guard await AVAudioApplication.requestRecordPermission() else { return .noMic }
+        // The key may already have been let go and the dictation cancelled while the permission was checked; don't open the microphone then.
+        guard !Task.isCancelled else { return .noKey }
 
         status = .connecting
         maxBacklog = provider == .offline ? 600 : 100
         // Start each recording session on a fresh line.
         if !text.isEmpty && !text.hasSuffix("\n") { text += "\n" }
-        saving = s.experimental.saveTranscripts
+        saving = s.experimental.saveTranscripts && savesTranscripts
             ? (s.data.language, provider == .offline ? s.offlineTier.rawValue : provider.rawValue, text.count) : nil
 
         // The microphone opens at once, in parallel with the socket, so the first words are not lost.
         // Until the service is ready the audio waits here, then goes up in order.
         var ready = false
+        // The pill says "listening" only when both the model is ready and the microphone is really delivering sound, so nobody starts
+        // speaking into a microphone that is still opening.
+        var gotAudio = false
         var backlog: [Data] = []
 
         let handlers = SttHandlers(
@@ -64,7 +76,7 @@ final class Transcriber {
                 ready = true
                 for chunk in backlog { live.sendAudio(chunk) }
                 backlog.removeAll()
-                self.status = .listening
+                if gotAudio { self.status = .listening }
             },
             onDelta: { [weak self] in self?.text += $0 },
             onPartial: { [weak self] in self?.partial = $0 },
@@ -73,18 +85,22 @@ final class Transcriber {
         )
         let live = makeSession(
             provider: provider,
-            options: SttOptions(apiKey: s.key(provider), language: s.language, speed: s.data.speed, style: s.style(for: provider), offlineTier: s.offlineTier),
+            options: SttOptions(apiKey: s.key(provider), language: s.language, speed: s.data.speed, style: s.style(for: provider), offlineTier: s.offlineTier, appleEnglish: s.usesAppleEnglish, sarvamDictate: forDictation, vocabulary: forDictation ? s.dictation.dictionary.map { ($0.heard, $0.write) } : []),
             handlers: handlers
         )
         session = live
 
         let handleChunk: (Data, Double) -> Void = { [weak self, weak live] chunk, loud in
             guard let self, let live else { return }
+            if !gotAudio { gotAudio = true; if ready { self.status = .listening } }
             // Audio goes out before anything else, so nothing else can delay it.
             if ready { live.sendAudio(chunk) } else if backlog.count < self.maxBacklog { backlog.append(chunk) }
             // A gentle curve so quiet speech still moves the glow and loud speech does not simply pin it.
             self.level = min(1, pow(loud * 8, 0.6))
         }
+        #if os(macOS)
+        (capture as? AudioCapture)?.microphoneID = s.dictation.microphone
+        #endif
         capture.onChunk = handleChunk
         trace.reset()
         capture.onVoice = { [weak self] level, hz in self?.trace.push(level: level, hz: hz, at: CACurrentMediaTime()) }
@@ -96,13 +112,23 @@ final class Transcriber {
         }
         #endif
         do {
-            try capture.start()
+            // Opening the microphone can take a few hundred milliseconds, and the key must not wait for it, so it is done off the
+            // main thread; its audio comes back on the main queue as before.
+            nonisolated(unsafe) let source = capture
+            try await Task.detached(priority: .userInitiated) { try source.start() }.value
             Platform.keepAwake(true)
         } catch {
             self.error = "Could not start the microphone: \(error.localizedDescription)"
             live.close()
         }
         return .ok
+    }
+
+    /// Makes sure the microphone is closed (the system's orange dot goes out) whenever nothing is being recorded.
+    func releaseMicrophone() {
+        guard status == .idle else { return }
+        capture.stop()
+        Platform.keepAwake(false)
     }
 
     func stop() async {

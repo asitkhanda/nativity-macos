@@ -52,6 +52,7 @@ enum ModelAdvice {
         case .quick: row.quick
         case .accurate: row.accurate
         case .vaani: row.vaani
+        case .english: nil
         }
     }
 

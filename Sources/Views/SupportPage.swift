@@ -36,8 +36,7 @@ struct SupportPage: View {
             .frame(maxWidth: Platform.contentWidth).frame(maxWidth: .infinity)
         }
         .background(Color.groupedBackground.ignoresSafeArea())
-        .navigationTitle("Support the app")
-        .inlineNavTitle()
+        .macPage("Support the app")
         .task { await store.loadProducts() }
         .alert("Thank you", isPresented: $store.thanked) {
             Button("You're welcome") {}

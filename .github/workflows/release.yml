@@ -75,7 +75,8 @@ jobs:
           DMG: ${{ steps.build.outputs.dmg }}
         run: |
           cat > "$RUNNER_TEMP/notes.md" <<NOTES
-          Nativity $VERSION for Mac (macOS 26 or later, Apple Silicon).
+          Nativity $VERSION for Mac (macOS 26 or later, Apple Silicon). Voice typing in English and 22 Indian languages, in any app,
+          entirely on your Mac. https://speaknativity.com
 
           Install with Homebrew:
 
@@ -87,10 +88,13 @@ jobs:
 
           Or download the DMG below, open it and drag Nativity to Applications.
           NOTES
+          # Also published as plain Nativity.dmg, so https://github.com/<repo>/releases/latest/download/Nativity.dmg (the website's
+          # download button) always gives the newest version.
+          cp "$DMG" "$RUNNER_TEMP/Nativity.dmg"
           if gh release view "v$VERSION" --repo "$RELEASES_REPO" >/dev/null 2>&1; then
-            gh release upload "v$VERSION" "$DMG" --repo "$RELEASES_REPO" --clobber
+            gh release upload "v$VERSION" "$DMG" "$RUNNER_TEMP/Nativity.dmg" --repo "$RELEASES_REPO" --clobber
           else
-            gh release create "v$VERSION" "$DMG" --repo "$RELEASES_REPO" --title "Nativity $VERSION for Mac" --notes-file "$RUNNER_TEMP/notes.md"
+            gh release create "v$VERSION" "$DMG" "$RUNNER_TEMP/Nativity.dmg" --repo "$RELEASES_REPO" --title "Nativity $VERSION for Mac" --notes-file "$RUNNER_TEMP/notes.md" --latest
           fi
 
       - name: Bump Homebrew cask

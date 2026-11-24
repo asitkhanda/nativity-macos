@@ -61,6 +61,22 @@ enum LicenseCatalog {
             LicenseEntry(name: "FluidAudio models", role: "The Core ML versions of the two models above.",
                          author: "FluidInference.", kind: .apache2, link: "https://github.com/FluidInference/FluidAudio"),
         ]),
+        Group(title: "Icons", entries: [
+            LicenseEntry(name: "Hugeicons", role: "The icons on the Mac, from the free stroke rounded set.",
+                         author: "Hugeicons.", kind: .mit, holder: "Hugeicons", link: "https://hugeicons.com"),
+        ]),
+        Group(title: "English dictation", entries: [
+            LicenseEntry(name: "Parakeet TDT 0.6B v2", role: "Reads English speech. Credit: the model is NVIDIA's Parakeet TDT 0.6B v2, used under CC BY 4.0, in the GGUF form published by the Handy project.",
+                         author: "NVIDIA.", kind: .ccBy4, link: "https://huggingface.co/nvidia/parakeet-tdt-0.6b-v2"),
+            LicenseEntry(name: "transcribe.cpp", role: "The open engine that runs the English model on the Mac's GPU. From the Handy project.",
+                         author: "The transcribe.cpp authors.", kind: .mit, holder: "2026 The transcribe.cpp authors",
+                         link: "https://github.com/handy-computer/transcribe.cpp"),
+        ]),
+        Group(title: "Voice detection", entries: [
+            LicenseEntry(name: "Silero VAD", role: "Tells speech from other sounds, so the Indian-language models are not made to read a ringing phone or a knock.",
+                         author: "Silero Team. GGUF version by the Handy project.", kind: .mit, holder: "2020-present Silero Team",
+                         link: "https://github.com/snakers4/silero-vad"),
+        ]),
         Group(title: "Look and feel", entries: [
             LicenseEntry(name: "Kubai Icons", role: "The animated icons.",
                          author: "Kubai087 and the Kubai Icons contributors.", kind: .mit, holder: "2026 Kubai087 and the Kubai Icons contributors",
@@ -81,21 +97,20 @@ Group {
             }.glassRows()
 }
             ForEach(LicenseCatalog.groups) { group in
-                Section(group.title) {
+                Section {
                     ForEach(group.entries) { entry in
-                        NavigationLink { LicenseDetail(entry: entry) } label: {
+                        PushLink { LicenseDetail(entry: entry) } label: {
                             VStack(alignment: .leading, spacing: 2) {
                                 Text(entry.name).font(.system(size: 16, weight: .semibold)).foregroundStyle(Color.nvInk)
                                 Text(entry.kindName).font(.system(size: 13)).foregroundStyle(Color.nvMuted)
                             }
                         }
                     }
-                }
+                } header: { Text(group.title).nvHeader() }
             }
         }
         .settingsListStyle()
-        .navigationTitle("Open-source licences")
-        .inlineNavTitle()
+        .macPage("Open-source licences")
     }
 }
 
@@ -117,8 +132,7 @@ struct LicenseDetail: View {
             .padding(20)
             .frame(maxWidth: Platform.contentWidth, alignment: .leading).frame(maxWidth: .infinity)
         }
-        .navigationTitle(entry.name)
-        .inlineNavTitle()
+        .macPage(entry.name)
     }
 
     private var licenseText: String {

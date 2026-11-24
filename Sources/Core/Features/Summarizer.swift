@@ -4,7 +4,7 @@ import FoundationModels
 #endif
 
 /// Summaries of a transcript. Three ways, tried in this order, and the result always says which was used:
-///  1. the phone's own language model (Apple Intelligence), when the phone has it and it supports the text's language;
+///  1. the Mac's own language model (Apple Intelligence), when the phone has it and it supports the text's language;
 ///  2. the same model on the English translation, when a translation exists;
 ///  3. highlights: the most representative sentences the speaker actually said (works everywhere and cannot invent anything).
 enum Summarizer {
@@ -25,7 +25,7 @@ enum Summarizer {
             case .available: return (true, nil)
             case .unavailable(let why):
                 switch why {
-                case .deviceNotEligible: return (false, "This phone does not support Apple Intelligence.")
+                case .deviceNotEligible: return (false, "This Mac does not support Apple Intelligence.")
                 case .appleIntelligenceNotEnabled: return (false, "Apple Intelligence is switched off in \(Platform.settingsPhrase).")
                 case .modelNotReady: return (false, "Apple's language model is still getting ready on this \(Platform.device).")
                 @unknown default: return (false, "Apple's language model is not available.")
@@ -33,7 +33,7 @@ enum Summarizer {
             }
         }
         #endif
-        return (false, "Needs a newer iOS with Apple Intelligence.")
+        return (false, "Needs Apple Intelligence.")
     }
 
     static func appleModelSupports(languageCode: String) -> Bool {

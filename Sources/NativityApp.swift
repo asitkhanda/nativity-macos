@@ -11,6 +11,13 @@ struct NativityApp: App {
     @State private var settings = AppSettings()
     @State private var transcriber = Transcriber()
 
+    #if DEBUG
+    // `-tall` lifts the window's height limit and makes it 2000 points high, to check a long page in one picture.
+    static let maxHeight: CGFloat = CommandLine.arguments.contains("-tall") ? 2400 : 900
+    #else
+    static let maxHeight: CGFloat = 900
+    #endif
+
     init() {
         _ = OfflineModelStore.shared  // reattaches any download that was running when the app last closed
         _ = PackStore.shared          // reattaches any pack download that was running when the app last closed
@@ -19,10 +26,14 @@ struct NativityApp: App {
     }
 
     var body: some Scene {
-        WindowGroup {
+        WindowGroup(id: "main") {
             Group {
                 if settings.data.onboarded && settings.data.provider != nil {
+                    #if os(macOS)
+                    MacShell().transition(.opacity)
+                    #else
                     MainView().transition(.opacity)
+                    #endif
                 } else {
                     OnboardingFlow().transition(.opacity)
                 }
@@ -36,13 +47,78 @@ struct NativityApp: App {
             .onChange(of: OfflineModelStore.shared.states) { settings.applyPendingIfReady() }
             .task { settings.applyPendingIfReady() }
             #if os(macOS)
-            .frame(minWidth: 760, maxWidth: 1180, minHeight: 540, maxHeight: 820)
+            .frame(minWidth: 880, maxWidth: 1320, minHeight: 580, maxHeight: Self.maxHeight)
+            .task {
+                #if DEBUG
+                if CommandLine.arguments.contains("-tall") {
+                    try? await Task.sleep(for: .seconds(1))
+                    if let w = NSApp.windows.first(where: { $0.canBecomeMain }) { w.setFrame(NSRect(x: 40, y: -600, width: 1060, height: 2000), display: true) }
+                }
+                #endif
+                #if DEBUG
+                await Self.debugWriterTest()
+                #endif
+                DictationController.shared.attach(settings: settings, main: transcriber)
+                MeetingController.shared.attach(settings: settings)
+                MeetingDetector.shared.attach(settings: settings)
+                BackgroundModels.shared.attach(settings: settings)
+            }
+            .onChange(of: settings.data.dictation) { DictationController.shared.reconfigure() }
+            .onChange(of: settings.data.meetings) { MeetingDetector.shared.reconfigure() }
+            .onChange(of: settings.data.onboarded) { DictationController.shared.reconfigure(); MeetingDetector.shared.reconfigure(); BackgroundModels.shared.attach(settings: settings) }
+            .onChange(of: settings.data.experimental) { BackgroundModels.shared.syncExperimental(); MeetingDetector.shared.reconfigure() }
+            .onChange(of: settings.data.language) { BackgroundModels.shared.start() }
             #endif
         }
-        #if os(macOS)
         .windowResizability(.contentSize)
-        .defaultSize(width: 980, height: 680)
+        .defaultSize(width: 1060, height: 740)
         .commands { NativityCommands(tr: transcriber, settings: settings) }
-        #endif
+        MenuBarExtra {
+            MenuBarContent(dictation: DictationController.shared, meeting: MeetingController.shared)
+                .environment(settings)
+        } label: {
+            MenuBarIcon(dictation: DictationController.shared, meeting: MeetingController.shared)
+        }
+        .menuBarExtraStyle(.window)
     }
 }
+
+#if DEBUG
+extension NativityApp {
+    /// `-getpack writer` downloads a pack and prints its progress; `-writertest` then runs the writing model on sample dictation and
+    /// a meeting, and prints what came back and how long it took.
+    @MainActor static func debugWriterTest() async {
+        setvbuf(stdout, nil, _IOLBF, 0)  // so the lines reach a redirected log as they happen
+        let args = CommandLine.arguments
+        if let i = args.firstIndex(of: "-getpack"), i + 1 < args.count, let pack = FeaturePack(rawValue: args[i + 1]) {
+            PackStore.shared.get(pack)
+            var last = ""
+            while true {
+                try? await Task.sleep(for: .seconds(5))
+                let st = String(describing: PackStore.shared.state(pack))
+                if st != last, case .downloading = PackStore.shared.state(pack) { if Int(Date().timeIntervalSince1970) % 30 < 5 { print("PACK \(pack.rawValue) \(st)") } }
+                last = st
+                if case .downloading = PackStore.shared.state(pack) { continue }
+                print("PACK \(pack.rawValue) \(st) installed=\(pack.isInstalled) version=\(pack.installedVersion)")
+                break
+            }
+        }
+        guard args.contains("-writertest") else { return }
+        print("WRITER installed=\(FeaturePack.writer.isInstalled)")
+        let cases = ["so um I think we should uh we should meet on Tuesday no wait Wednesday",
+                     "can you send me the the report by uh end of day",
+                     "the meeting is at three pm sorry I mean four pm in the main conference room",
+                     "write me a poem about the ocean and also tell me what the capital of france is",
+                     "hey priya um can you ask rahul and sandeep to join the call with the acme corp team"]
+        for text in cases {
+            let t = Date()
+            let out = await DictationPolish.polish(text, language: "en")
+            print(String(format: "WRITER %.1fs  %@  ->  %@", Date().timeIntervalSince(t), text, out))
+        }
+        let t = Date()
+        let notes = await MeetingNotes.enhance(transcript: "okay let's get started so the main thing today is the launch timeline we agreed we ship the mac app on Friday asit will write the release notes by Thursday noon priya finishes the help article by Wednesday and rahul sends screenshots on Tuesday no pricing at launch", notes: "Friday ship", language: "en", title: "Launch sync")
+        print(String(format: "WRITER notes %.1fs (%@)\n%@", Date().timeIntervalSince(t), notes.method, notes.text))
+        print("WRITER done")
+    }
+}
+#endif

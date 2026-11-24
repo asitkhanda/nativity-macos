@@ -1,6 +1,8 @@
 import SwiftUI
 
 struct MainView: View {
+    /// Told whether a page (Settings, Saved) is open over the main screen, so the Mac's tab bar can step aside for it.
+    var onPageChange: (Bool) -> Void = { _ in }
     @Environment(AppSettings.self) private var settings
     @Environment(Transcriber.self) private var tr
     @State private var showClear = false
@@ -159,7 +161,7 @@ struct MainView: View {
             if CommandLine.arguments.contains("-about") { path = [.settings, .about] }
             if CommandLine.arguments.contains("-support") { path = [.settings, .support] }
             // `-settings` opens Settings straight away, for checking it.
-            if CommandLine.arguments.contains("-settings") { path.append(.settings) }
+            
             // `-snapout dir -snapname n` takes one picture of the current screen after it has settled, and quits.
             if CommandLine.arguments.contains("-snapout") {
                 if CommandLine.arguments.contains("-experimental") { path = [.settings, .experimental] }
@@ -189,10 +191,11 @@ struct MainView: View {
         #if os(macOS)
         .onReceive(NotificationCenter.default.publisher(for: .nvToggleListening)) { _ in toggle() }
         .onReceive(NotificationCenter.default.publisher(for: .nvClearTranscript)) { _ in if tr.hasText { showClear = true } }
-        .onReceive(NotificationCenter.default.publisher(for: .nvOpenSettings)) { _ in if path.last != .settings { path = [.settings] } }
         .onReceive(NotificationCenter.default.publisher(for: .nvOpenSaved)) { _ in path = [.settings, .experimental, .saved] }
         .onReceive(NotificationCenter.default.publisher(for: .nvOpenLicences)) { _ in path = [.settings, .licenses] }
+        .onReceive(NotificationCenter.default.publisher(for: .nvClosePages)) { _ in path = [] }
         #endif
+        .onChange(of: path) { onPageChange(!path.isEmpty) }
         .sheet(isPresented: $showClear) { ClearSheet() }
         .fullScreenOrSheet(isPresented: $showDenied) { MicDeniedView() }
     }
@@ -265,7 +268,7 @@ struct MainView: View {
     /// The transcript, with the status line under it when the layout does not place the status itself.
     private func transcriptColumn(status showStatus: Bool) -> some View {
         VStack(spacing: 0) {
-            TranscriptArea(listening: listening, onReconnect: toggle, onSettings: { path.append(.settings) })
+            TranscriptArea(listening: listening, onReconnect: toggle, onSettings: { NotificationCenter.default.post(name: .nvOpenSettings, object: nil) })
                 .padding(.top, 16)
             if showStatus { status }
         }
@@ -294,7 +297,6 @@ struct MainView: View {
                     VStack(spacing: 22) {
                         // While listening, Clear and Settings slide off toward the outer edge of the screen, leaving only the mic.
                         clearButton.away(listening, by: fadeLeading ? width : -width)
-                        settingsButton.away(listening, by: fadeLeading ? width : -width)
                         orb
                     }
                 }
@@ -314,9 +316,9 @@ struct MainView: View {
             HStack {
                 // While listening, the two side buttons slide off their own sides, leaving only the mic.
                 if settings.data.hand == .right {
-                    clearButton.away(listening, by: -160); Spacer(); orb; Spacer(); settingsButton.away(listening, by: 160)
+                    clearButton.away(listening, by: -160); Spacer(); orb
                 } else {
-                    settingsButton.away(listening, by: -160); Spacer(); orb; Spacer(); clearButton.away(listening, by: 160)
+                    orb; Spacer(); clearButton.away(listening, by: 160)
                 }
             }
         }

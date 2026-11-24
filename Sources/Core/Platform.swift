@@ -67,13 +67,48 @@ func dynamicColor(light: UInt32, dark: UInt32) -> Color {
     #endif
 }
 
+extension Text {
+    /// A section's label in Settings: small, muted and not capitalised, the same on every page.
+    func nvHeader() -> some View {
+        #if canImport(UIKit)
+        self
+        #else
+        self.font(.system(size: 13, weight: .medium)).foregroundStyle(Color.nvMuted).textCase(nil)
+        #endif
+    }
+}
+
 extension View {
+    /// A page of Settings: on iOS the navigation title, on the Mac the big title at the top of the page's column.
+    @ViewBuilder func macPage(_ title: String) -> some View {
+        #if canImport(UIKit)
+        navigationTitle(title).navigationBarTitleDisplayMode(.inline)
+        #else
+        // The heading is a block of its own above the page, so what scrolls can never run under it or show through it.
+        VStack(spacing: 0) {
+            HStack(alignment: .center, spacing: 14) {
+                MacBackButton()
+                Text(title).font(.system(size: 32, weight: .bold)).tracking(-0.8).lineLimit(1)
+                Spacer(minLength: 16)
+                DictateHint()
+            }
+            .frame(maxWidth: Platform.contentWidth - 56, alignment: .leading)
+            .padding(.top, 28).padding(.bottom, 14)
+            .frame(maxWidth: .infinity)
+            self.frame(maxWidth: .infinity, maxHeight: .infinity)
+        }
+        .background(NvBackdrop())
+        .navigationTitle(title).toolbar(removing: .title)
+        #endif
+    }
+
     /// A small inline navigation title on iOS; macOS has no such setting.
     @ViewBuilder func inlineNavTitle() -> some View {
         #if canImport(UIKit)
         navigationBarTitleDisplayMode(.inline)
         #else
-        self
+        // The sidebar already says which page this is, so the window's toolbar keeps to the switcher.
+        toolbar(removing: .title)
         #endif
     }
 
@@ -81,7 +116,7 @@ extension View {
         #if canImport(UIKit)
         navigationBarTitleDisplayMode(.large)
         #else
-        self
+        toolbar(removing: .title)
         #endif
     }
 
@@ -179,7 +214,14 @@ extension View {
         #if canImport(UIKit)
         searchable(text: text, placement: .navigationBarDrawer(displayMode: .always), prompt: prompt)
         #else
-        searchable(text: text, placement: .toolbar, prompt: prompt)
+        // The search box is a block of its own above the list, so the list never scrolls under it.
+        VStack(spacing: 0) {
+            NvSearchBar(text: text, prompt: prompt)
+                .frame(maxWidth: Platform.contentWidth - 56)
+                .padding(.vertical, 10)
+                .frame(maxWidth: .infinity)
+            self
+        }
         #endif
     }
 }
@@ -239,6 +281,14 @@ extension View {
 }
 
 extension Platform {
+    /// Behind a page title: the page colour, solid over the title and fading out below it, so what scrolls up never shows through the words.
+    static var headerBacking: some View {
+        LinearGradient(stops: [.init(color: Color.nvBg, location: 0), .init(color: Color.nvBg, location: 0.72), .init(color: Color.nvBg.opacity(0), location: 1)],
+                       startPoint: .top, endPoint: .bottom)
+            .padding(.bottom, -22).padding(.top, -80)
+            .allowsHitTesting(false)
+    }
+
     /// The one column width every settings page shares on the Mac.
     static let contentWidth: CGFloat = 760
 }
@@ -279,5 +329,70 @@ extension View {
         #else
         self
         #endif
+    }
+}
+
+#if !canImport(UIKit)
+extension Platform {
+    /// Opens a fresh copy of the app and quits this one. macOS only starts watching a key after a restart in some cases.
+    @MainActor static func relaunch() {
+        let config = NSWorkspace.OpenConfiguration()
+        config.createsNewApplicationInstance = true
+        NSWorkspace.shared.openApplication(at: Bundle.main.bundleURL, configuration: config) { _, _ in
+            DispatchQueue.main.async { NSApp.terminate(nil) }
+        }
+    }
+}
+#endif
+
+// MARK: - Opening one page from another
+
+/// On the Mac, pages are opened from one another by the window itself, not by a navigation stack: the system stack brings its own bar,
+/// back button and remembered pages, which fight the window's layout. These carry how to open and close a page down to the pages.
+private struct MacPushKey: EnvironmentKey { static let defaultValue: ((AnyView) -> Void)? = nil }
+private struct MacPopKey: EnvironmentKey { static let defaultValue: (() -> Void)? = nil }
+private struct MacDepthKey: EnvironmentKey { static let defaultValue = 0 }
+
+extension EnvironmentValues {
+    var macPush: ((AnyView) -> Void)? { get { self[MacPushKey.self] } set { self[MacPushKey.self] = newValue } }
+    var macPop: (() -> Void)? { get { self[MacPopKey.self] } set { self[MacPopKey.self] = newValue } }
+    /// How many pages deep this page is: 0 for a page opened from the sidebar.
+    var macDepth: Int { get { self[MacDepthKey.self] } set { self[MacDepthKey.self] = newValue } }
+}
+
+/// A row that opens another page: the window's own way on the Mac, a navigation link on the phone.
+struct PushLink<Label: View, Destination: View>: View {
+    @ViewBuilder let destination: () -> Destination
+    @ViewBuilder let label: () -> Label
+    @Environment(\.macPush) private var push
+
+    var body: some View {
+        if let push {
+            Button { push(AnyView(destination())) } label: { label().contentShape(.rect) }.buttonStyle(.plain)
+        } else {
+            NavigationLink(destination: destination, label: label)
+        }
+    }
+}
+
+extension View {
+    /// Opens a page while `isPresented` is true: the window's own way on the Mac, a navigation destination on the phone.
+    func pushPage<D: View>(isPresented: Binding<Bool>, @ViewBuilder destination: @escaping () -> D) -> some View {
+        modifier(PushWhen(isPresented: isPresented, destination: destination))
+    }
+}
+
+private struct PushWhen<D: View>: ViewModifier {
+    @Binding var isPresented: Bool
+    let destination: () -> D
+    @Environment(\.macPush) private var push
+    @Environment(\.macPop) private var pop
+
+    func body(content: Content) -> some View {
+        if let push {
+            content.onChange(of: isPresented) { _, now in if now { push(AnyView(destination())) } else { pop?() } }
+        } else {
+            content.navigationDestination(isPresented: $isPresented, destination: destination)
+        }
     }
 }

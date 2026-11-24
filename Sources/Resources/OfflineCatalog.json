@@ -707,5 +707,17 @@
     "sha256": "367402a6778c204ec09c79d322303fce21c4a27c836b4d232300d9d1b8e7fc86"
    }
   ]
+ },
+ "english": {
+  "repo": "handy-computer/parakeet-tdt-0.6b-v2-gguf",
+  "commit": "58239cf6d0ecb0af921e7936c1e5e0a8dba91dbb",
+  "files": [
+   {
+    "name": "parakeet-tdt-0.6b-v2-Q5_K_M.gguf",
+    "url": "https://huggingface.co/handy-computer/parakeet-tdt-0.6b-v2-gguf/resolve/58239cf6d0ecb0af921e7936c1e5e0a8dba91dbb/parakeet-tdt-0.6b-v2-Q5_K_M.gguf",
+    "size": 539012608,
+    "sha256": "dfa904520b95451599683613fea47766c378c5fdf5d8cddf48151226b6eaec85"
+   }
+  ]
  }
 }

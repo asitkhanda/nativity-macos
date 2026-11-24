@@ -21,6 +21,12 @@ struct Experimental: Codable, Equatable {
     var speakerLabels = false
     /// The language the person reads best, one of the 22 scheduled languages. Saved transcripts get a tab in it. Nil until chosen.
     var myLanguage: String?
+    /// Mac only: the Transcribe and Meetings screens. Dictation is the app; these two are extras, off until switched on. Optional so
+    /// settings saved before they existed still load.
+    var transcribeTab: Bool?
+    var meetingsTab: Bool?
+    var showsTranscribe: Bool { transcribeTab ?? false }
+    var showsMeetings: Bool { meetingsTab ?? false }
     var anyOn: Bool { saveTranscripts || scriptConversion || translation || summary || languageHints || speakerLabels }
 }
 
@@ -30,7 +36,8 @@ struct SettingsData: Codable, Equatable {
     var provider: Provider?
     /// API keys never leave the device; both services can have one.
     var keys: [String: String] = [:]
-    var language = "or"
+    /// English on the Mac, where most dictation is in English; the person can pick any of the others.
+    var language = "en"
     var hand: Hand = .right
     var appearance: Appearance = .system
     /// Speed or accuracy. Chariot only.
@@ -52,11 +59,19 @@ struct SettingsData: Codable, Equatable {
     var pendingProvider: Provider?
     /// Experimental features. Nil means all off; it stays optional so settings saved before these existed still load.
     var experimental: Experimental?
+    /// Dictating into other apps, and meeting notes (Mac). Nil means the defaults; optional so older saved settings still load.
+    var dictation: DictationSettings?
+    var meetings: MeetingSettings?
 }
 
 @Observable
 final class AppSettings {
+    #if DEBUG
+    // `-scratch` keeps a test run's settings apart from the real ones, so walking through onboarding changes nothing that matters.
+    private static let account = CommandLine.arguments.contains("-scratch") ? "nativity.settings.scratch" : "nativity.settings.v1"
+    #else
     private static let account = "nativity.settings.v1"
+    #endif
 
     var data: SettingsData {
         didSet { if data != oldValue { Keychain.write(Self.account, (try? JSONEncoder().encode(data)) ?? Data()) } }
@@ -71,6 +86,8 @@ final class AppSettings {
         #if DEBUG
         // `-reset` starts from a clean slate, to walk through onboarding again.
         if CommandLine.arguments.contains("-reset") { data = SettingsData() }
+        if CommandLine.arguments.contains("-light") { data.appearance = .light }
+        if CommandLine.arguments.contains("-dark") { data.appearance = .dark }
         // `-demo` jumps straight to the main screen with a placeholder key, for checking the UI.
         if CommandLine.arguments.contains("-demo") {
             data.onboarded = true
@@ -90,6 +107,15 @@ final class AppSettings {
             if a.contains("-seed") {
                 let hindi = ["आज की meeting में हमने project की deadline पर बात की।", "सबसे पहले बजट की समीक्षा हुई और सबने सहमति दी।", "अगले हफ्ते तक रिपोर्ट तैयार करनी है।", "टीम को नया काम सौंपा गया और सबने सहमति दी।"]
                 let odia = ["ମୋ ନାମ ଅସିତ ଏବଂ ମୁଁ ଭୁବନେଶ୍ୱରରେ ରୁହେ।", "ଆଜି ପାଗ ବହୁତ ଭଲ, ତେଣୁ ବଜାରକୁ ଯିବା।", "ଦୟାକରି ମୋତେ ରେଳ ଷ୍ଟେସନକୁ ଯିବା ବାଟ କୁହନ୍ତୁ।"]
+                if TranscriptStore.shared.all().filter(\.isMeeting).isEmpty {
+                    var m = SavedTranscript(date: Date().addingTimeInterval(-7200), language: "en", engine: "lite", segments: [
+                        TranscriptSegment(text: "Let's start with the launch timeline.", start: 3), TranscriptSegment(text: "We agreed to ship the Mac app on Friday.", start: 41),
+                        TranscriptSegment(text: "Asit will write the release notes.", start: 95)])
+                    m.kind = "meeting"; m.title = "Launch sync"; m.notes = "Friday ship\nrelease notes"; m.source = "Zoom"; m.seconds = 1260
+                    m.enhanced = "Summary\nThe team agreed to ship the Mac app on Friday.\n\nKey points\n• Launch timeline reviewed\n• Mac app ships Friday\n\nAction items\n• Asit writes the release notes"
+                    m.summaryMethod = "appleModel"
+                    try? TranscriptStore.shared.save(m)
+                }
                 if TranscriptStore.shared.all().isEmpty {
                     try? TranscriptStore.shared.save(SavedTranscript(date: Date().addingTimeInterval(-3600), language: "hi", engine: "quick", segments: hindi.map { TranscriptSegment(text: $0) }))
                     try? TranscriptStore.shared.save(SavedTranscript(language: "or", engine: "accurate", segments: odia.map { TranscriptSegment(text: $0) }))
@@ -111,6 +137,14 @@ final class AppSettings {
     var experimental: Experimental {
         get { data.experimental ?? Experimental() }
         set { data.experimental = newValue }
+    }
+    var dictation: DictationSettings {
+        get { data.dictation ?? DictationSettings() }
+        set { data.dictation = newValue }
+    }
+    var meetings: MeetingSettings {
+        get { data.meetings ?? MeetingSettings() }
+        set { data.meetings = newValue }
     }
     var theme: GlowTheme { data.theme ?? .standard }
     var visualizer: Visualizer { data.visualizer ?? .colorful }
@@ -170,9 +204,17 @@ final class AppSettings {
         if let fallback = Provider.allCases.first(where: { $0.needsKey && hasKey($0) }) { data.provider = fallback }
     }
 
+    /// English is being read by Apple's on-device model (chosen in Settings, Dictation) rather than Parakeet.
+    var usesAppleEnglish: Bool {
+        guard data.language == "en", data.provider == .offline, dictation.englishEngine == .apple else { return false }
+        if #available(macOS 26.0, iOS 26.0, *) { return true }
+        return false
+    }
+
     /// Whether a service is set up and ready to listen: a key for the online ones, a downloaded model for Offline.
     func isReady(_ p: Provider) -> Bool {
         if p.needsKey { return hasKey(p) }
+        if usesAppleEnglish { return true }
         guard let package = offlinePackage else { return false }
         return MainActor.assumeIsolated { OfflineModelStore.shared.isInstalled(package) }
     }

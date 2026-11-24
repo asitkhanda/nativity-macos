@@ -35,8 +35,7 @@ Group {
             }
         }
         .settingsListStyle()
-        .navigationTitle("About")
-        .inlineNavTitle()
+        .macPage("About")
     }
 
     private func row(_ title: String, _ value: String) -> some View {

@@ -51,6 +51,8 @@ struct Lang: Identifiable, Hashable {
 enum Languages {
     // Popular first. Sarvam covers all 22; Chariot covers 11 of them.
     static let all: [Lang] = [
+        // English comes first: most dictation on a Mac is in English. Only the offline Parakeet model reads it.
+        Lang(id: "en", name: "English", native: "English", sarvam: "en-IN", chariot: nil),
         Lang(id: "hi", name: "Hindi", native: "हिन्दी", sarvam: "hi-IN", chariot: "hi"),
         Lang(id: "bn", name: "Bengali", native: "বাংলা", sarvam: "bn-IN", chariot: "bn"),
         Lang(id: "te", name: "Telugu", native: "తెలుగు", sarvam: "te-IN", chariot: "te"),
@@ -86,7 +88,7 @@ enum Languages {
         Lang(id: "chakhesang", name: "Chakhesang", native: "Chakhesang", sarvam: nil, chariot: nil),
         Lang(id: "chakma", name: "Chakma", native: "Chakma", sarvam: nil, chariot: nil),
         Lang(id: "chhattisgarhi", name: "Chhattisgarhi", native: "छत्तीसगढ़ी", sarvam: nil, chariot: nil),
-        Lang(id: "en", name: "English", native: "English", sarvam: nil, chariot: nil),
+        Lang(id: "en", name: "English", native: "English", sarvam: "en-IN", chariot: nil),
         Lang(id: "garhwali", name: "Garhwali", native: "गढ़वाली", sarvam: nil, chariot: nil),
         Lang(id: "garo", name: "Garo", native: "Garo", sarvam: nil, chariot: nil),
         Lang(id: "gondi", name: "Gondi", native: "गोंडी", sarvam: nil, chariot: nil),
@@ -133,6 +135,7 @@ enum Languages {
 
     /// A short greeting per language ("Hello, how are you?"), shown in previews and read aloud in the onboarding try-out.
     static let sample: [String: String] = [
+        "en": "Hello, I am typing this with my voice.",
         "or": "ନମସ୍କାର, ଆପଣ କେମିତି ଅଛନ୍ତି?",
         "hi": "नमस्ते, आप कैसे हैं?",
         "bn": "নমস্কার, আপনি কেমন আছেন?",

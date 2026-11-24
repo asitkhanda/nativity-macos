@@ -146,9 +146,16 @@ final class PackEngine: NSObject, URLSessionDownloadDelegate, @unchecked Sendabl
     // MARK: Session
 
     func start() {
+        #if os(macOS)
+        // The Mac app stays alive in the menu bar, and the system's background download service is many times slower than a normal
+        // connection (measured: 1.5 MB/s against 10 MB/s for the same file), so downloads here use a normal session.
+        let config = URLSessionConfiguration.default
+        config.httpMaximumConnectionsPerHost = 4
+        #else
         let config = URLSessionConfiguration.background(withIdentifier: PackStore.sessionID)
         config.sessionSendsLaunchEvents = true
         config.isDiscretionary = false
+        #endif
         config.waitsForConnectivity = true
         session = URLSession(configuration: config, delegate: self, delegateQueue: nil)
         // Pick up downloads that were running when the app last closed.

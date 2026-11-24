@@ -54,7 +54,7 @@ struct FloatingWords: View {
         TimelineView(.animation(minimumInterval: 1 / 30)) { ctx in
             let t = ctx.date.timeIntervalSince(start)
             GeometryReader { geo in
-                let langs = Array(Languages.all.prefix(22))
+                let langs = Array(Languages.all.filter { $0.sarvam != nil }.prefix(22))
                 let rows = Int((Double(langs.count) / Double(columns)).rounded(.up))
                 ZStack {
                     ForEach(Array(langs.enumerated()), id: \.offset) { i, l in

@@ -58,13 +58,18 @@ final class OfflineSession: SttSession {
     private var lastRunStart = Date.distantPast
 
     // Speech detection, to know when someone is talking.
-    private var noiseFloor: Float = 0.004
+    private var gate = VoiceGate()
     private var inSpeech = false
     private var quiet = 0
     private var onset: Date?
     private var gotFirstText = false
 
     private var lastInference = 0.3
+    /// Readings in a row that failed, and whether the person has been told. One failure is a lost phrase; three is a problem.
+    private var failures = 0
+    private var reportedFailure = false
+    private var busySince: Date?
+    private var reportedStall = false
     #if DEBUG
     private var everything: [Float] = []
     #endif
@@ -110,9 +115,18 @@ final class OfflineSession: SttSession {
         everything.append(contentsOf: floats)
         #endif
         total += floats.count
+        checkStall()
         detectSpeech(floats)
         trim()
         pump()
+    }
+
+    /// A reading that has not come back for half a minute means the model is stuck or far too slow; say so instead of staying silent.
+    private func checkStall() {
+        guard busy, !reportedStall, let since = busySince, Date().timeIntervalSince(since) > 30 else { return }
+        reportedStall = true
+        handlers.onError("The offline model has stopped answering. Stop and start again; if it keeps happening, try a smaller model in Settings.")
+        record("stalled: a reading has taken more than 30 s", headline: "model stalled")
     }
 
     func finish() {
@@ -133,13 +147,11 @@ final class OfflineSession: SttSession {
     /// A simple loudness check: it learns how quiet the room is, treats clearly louder audio as speech, and calls a pause after
     /// a short stretch of quiet.
     private func detectSpeech(_ chunk: [Float]) {
-        var sum: Float = 0
-        for v in chunk { sum += v * v }
-        let level = (sum / Float(chunk.count)).squareRoot()
-        let startLevel = max(0.012, noiseFloor * 3.5)
-        let keepLevel = max(0.007, noiseFloor * 2)
+        let level = VoiceGate.rms(chunk)
+        let startLevel = gate.startLevel
+        let keepLevel = gate.keepLevel
+        gate.update(level: level, inSpeech: inSpeech)
         if !inSpeech {
-            if level < startLevel { noiseFloor = noiseFloor * 0.95 + level * 0.05 }
             if level >= startLevel {
                 inSpeech = true
                 quiet = 0
@@ -190,6 +202,7 @@ final class OfflineSession: SttSession {
 
     private func run(_ decoder: SpeechDecoder, final: Bool) {
         busy = true
+        busySince = Date()
         let windowStart = max(base, anchor - Int(leftContext * Double(Self.rate)))
         // Catching up after a long wait, the audio is read in order, a piece at a time.
         let cap = windowStart + Int((maxWindow + leftContext) * Double(Self.rate))
@@ -204,19 +217,26 @@ final class OfflineSession: SttSession {
         let endIsNow = !catchingUp
 
         OfflineEngine.shared.queue.async { [weak self] in
-            let words = (try? decoder.words(samples, language: language)) ?? []
+            var words: [TimedWord] = []
+            var failure: Error?
+            // A window with no speech in it is not read: these models write made-up words for tones, thumps and clatter.
+            if SpeechCheck.shared.hasSpeech(samples) {
+                do { words = try decoder.words(samples, language: language) } catch { failure = error }
+            }
             let took = Date().timeIntervalSince(started)
             DispatchQueue.main.async {
-                self?.apply(words, windowStart: windowStart, windowEnd: windowEnd, final: final && !catchingUp, force: catchingUp,
+                self?.apply(words, failure: failure, windowStart: windowStart, windowEnd: windowEnd, final: final && !catchingUp, force: catchingUp,
                             took: took, hop: hop, started: started, endIsNow: endIsNow)
             }
         }
     }
 
-    private func apply(_ words: [TimedWord], windowStart: Int, windowEnd: Int, final: Bool, force: Bool,
+    private func apply(_ words: [TimedWord], failure: Error?, windowStart: Int, windowEnd: Int, final: Bool, force: Bool,
                        took: Double, hop: Double, started: Date, endIsNow: Bool) {
         busy = false
+        busySince = nil
         guard !closed else { return }
+        noteReading(failure)
         lastInference = took
         let rate = Double(Self.rate)
         let origin = Double(windowStart) / rate
@@ -294,6 +314,22 @@ final class OfflineSession: SttSession {
         record(line, headline: String(format: "read %.1fs in %.2fs · every %.2fs · delay ~%.2fs", window, took, min(hop, 99), lag ?? 0))
 
         pump()
+    }
+
+    /// A failed reading used to look the same as silence. Now it is counted, written to the diagnostics, and after three in a row
+    /// the person is told, once, so a dead model is never mistaken for a quiet room.
+    private func noteReading(_ failure: Error?) {
+        guard let failure else {
+            failures = 0
+            if reportedStall { reportedStall = false }
+            return
+        }
+        failures += 1
+        record("reading failed (\(failures) in a row): \(failure.localizedDescription)", headline: "reading failed")
+        if failures >= 3, !reportedFailure {
+            reportedFailure = true
+            handlers.onError("The offline model is having trouble reading the audio, so some speech may be missing. Stop and start again if it continues.")
+        }
     }
 
     private func record(_ line: String, headline: String?) {

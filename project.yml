@@ -14,6 +14,8 @@ settings:
     INFOPLIST_KEY_CFBundleDisplayName: Nativity
     INFOPLIST_KEY_LSApplicationCategoryType: public.app-category.productivity
     INFOPLIST_KEY_NSMicrophoneUsageDescription: Nativity uses the microphone to show spoken words as text.
+    INFOPLIST_KEY_NSAudioCaptureUsageDescription: Nativity listens to the sound your Mac plays, such as the other people on a call, so meeting notes include everyone.
+    INFOPLIST_KEY_NSAppleEventsUsageDescription: Nativity can ask the app you are typing in to insert the text you dictate.
     INFOPLIST_KEY_ITSAppUsesNonExemptEncryption: NO
     ARCHS: arm64
     ONLY_ACTIVE_ARCH: NO
@@ -23,9 +25,22 @@ packages:
     branch: main
   BeamKit:
     path: Packages/BeamKit
+  # transcribe.cpp (MIT, the Handy project's open speech engine): runs the English dictation model.
+  TranscribeCpp:
+    path: Packages/TranscribeCpp
+  # A vendored copy: Microsoft's repository for it no longer exists.
   onnxruntime:
-    url: https://github.com/microsoft/onnxruntime-swift-package-manager
-    exactVersion: 1.24.2
+    path: Packages/onnxruntime-swift-package-manager
+  # Runs the English writing model (Qwen3.5) on the Mac's GPU, for dictation clean-up and meeting notes without Apple Intelligence.
+  mlx-swift-lm:
+    url: https://github.com/ml-explore/mlx-swift-lm
+    minorVersion: 3.32.3
+  swift-transformers:
+    url: https://github.com/huggingface/swift-transformers
+    from: 1.3.0
+  swift-huggingface:
+    url: https://github.com/huggingface/swift-huggingface
+    from: 1.0.0
 targets:
   Nativity:
     type: application
@@ -34,21 +49,32 @@ targets:
     dependencies:
       - package: onnxruntime
         product: onnxruntime
+      - package: mlx-swift-lm
+        product: MLXLLM
+      - package: mlx-swift-lm
+        product: MLXLMCommon
+      - package: mlx-swift-lm
+        product: MLXHuggingFace
+      - package: swift-transformers
+        product: Tokenizers
+      - package: swift-huggingface
+        product: HuggingFace
       - package: Libraries.dev
         product: VoiceGlowKit
       - package: BeamKit
         product: BeamKit
+      - package: TranscribeCpp
+        product: TranscribeCpp
     settings:
       configs:
         Debug:
-          # Debug builds may write snapshot pictures (-snapout) to a scratch folder; release builds stay fully sandboxed.
           CODE_SIGN_ENTITLEMENTS: Nativity-Debug.entitlements
-        Direct:
-          SWIFT_ACTIVE_COMPILATION_CONDITIONS: "$(inherited) NATIVITY_DIRECT"
       base:
         PRODUCT_BUNDLE_IDENTIFIER: space.asit.nativity
         CODE_SIGN_ENTITLEMENTS: Nativity.entitlements
         ENABLE_HARDENED_RUNTIME: YES
+        # One build, notarized and shipped outside the App Store, so the in-app tips (StoreKit) are always hidden.
+        SWIFT_ACTIVE_COMPILATION_CONDITIONS: "$(inherited) NATIVITY_DIRECT"
         SWIFT_OBJC_BRIDGING_HEADER: Sources/Core/Offline/Cactus-Bridging.h
         OTHER_LDFLAGS: ["$(inherited)", "-lc++", "$(SRCROOT)/Vendor/cactus/libcactus-macos.a"]
 configs:

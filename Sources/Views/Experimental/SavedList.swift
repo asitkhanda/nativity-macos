@@ -21,7 +21,7 @@ struct SavedList: View {
                 GlassEffectContainer(spacing: 12) {
                     LazyVStack(spacing: 12) {
                         ForEach(items) { item in
-                            NavigationLink { SavedDetail(id: item.id) } label: { row(item) }
+                            PushLink { SavedDetail(id: item.id) } label: { row(item) }
                                 .buttonStyle(.plain)
                                 .contextMenu {
                                     Button("Delete", systemImage: "trash", role: .destructive) {
@@ -38,8 +38,7 @@ struct SavedList: View {
         }
         .background(Color.groupedBackground.ignoresSafeArea())
         .settingsListStyle()
-        .navigationTitle("Saved transcripts")
-        .inlineNavTitle()
+        .macPage("Saved transcripts")
         .onAppear { items = TranscriptStore.shared.all() }
     }
 

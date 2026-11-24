@@ -27,8 +27,7 @@ struct SavedDetail: View {
         }
         .background(Color.nvBg.ignoresSafeArea())
         .settingsListStyle()
-        .navigationTitle(item.map { Languages.byId($0.language).name } ?? "Transcript")
-        .inlineNavTitle()
+        .macPage(item.map { Languages.byId($0.language).name } ?? "Transcript")
         .toolbar {
             ToolbarItemGroup(placement: .trailingBar) {
                 if let item {

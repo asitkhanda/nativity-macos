@@ -34,15 +34,22 @@ final class OfflineModelStore: NSObject {
     @ObservationIgnored private var packages: [String: OfflinePackage] = [:]
     @ObservationIgnored fileprivate var backgroundCompletion: (() -> Void)?
     @ObservationIgnored private var session: URLSession!
+    @ObservationIgnored private var mirrorChoice: (url: URL?, at: Date)?
 
     private static let sessionID = "space.asit.nativity.models"
 
     private override init() {
         allowsCellular = !Platform.hasMobileData || UserDefaults.standard.bool(forKey: "offline.cellular")
         super.init()
+        #if os(macOS)
+        // See PackEngine: the system's background download service is far slower than a normal session, and the Mac app stays alive.
+        let config = URLSessionConfiguration.default
+        config.httpMaximumConnectionsPerHost = 4
+        #else
         let config = URLSessionConfiguration.background(withIdentifier: Self.sessionID)
         config.sessionSendsLaunchEvents = true
         config.isDiscretionary = false
+        #endif
         config.waitsForConnectivity = true
         session = URLSession(configuration: config, delegate: self, delegateQueue: nil)
         // Pick up downloads that were running when the app last closed.
@@ -74,6 +81,7 @@ final class OfflineModelStore: NSObject {
 
     nonisolated private static func package(id: String) -> OfflinePackage? {
         if id == "accurate" { return OfflineCatalog.shared.accurate.files.isEmpty ? nil : OfflinePackage(tier: .accurate, language: nil, files: OfflineCatalog.shared.accurate.files) }
+        if id == "english-parakeet" { return OfflineCatalog.shared.package(.english, language: "en") }
         if id == "sravaani" { return OfflineCatalog.shared.vaani.map { OfflinePackage(tier: .vaani, language: nil, files: $0.files) } }
         if id.hasPrefix("lite-") { return OfflineCatalog.shared.package(.lite, language: String(id.dropFirst("lite-".count))) }
         guard id.hasPrefix("quick-") else { return nil }
@@ -102,7 +110,12 @@ final class OfflineModelStore: NSObject {
 
     // MARK: Actions
 
-    func download(_ pkg: OfflinePackage) {
+    /// `quietly` is for the Mac's background fetch of every model. Anything the person starts themselves clears the note that they
+    /// once deleted this model, so the background fetch will keep it from then on.
+    func download(_ pkg: OfflinePackage, quietly: Bool = false) {
+        #if os(macOS)
+        if !quietly { BackgroundModels.shared.noteWanted(pkg.id) }
+        #endif
         if isInstalled(pkg) { return }
         if case .downloading = state(pkg) { return }
         // Check there is room first: the file is verified and moved after it arrives, so allow some headroom.
@@ -118,7 +131,10 @@ final class OfflineModelStore: NSObject {
         verified[pkg.id] = verified[pkg.id] ?? []
         // Pick the fastest server first. How fast a server is depends on where the phone is, so it is measured, not assumed.
         Task {
-            let mirror = await Self.fastestMirror(for: pkg)
+            // Timing the servers moves a few megabytes, so with many downloads in a row the answer is reused for ten minutes.
+            let mirror: URL?
+            if let c = self.mirrorChoice, Date().timeIntervalSince(c.at) < 600 { mirror = c.url }
+            else { mirror = await Self.fastestMirror(for: pkg); self.mirrorChoice = (mirror, Date()) }
             self.startTasks(pkg, mirror: mirror)
         }
     }
@@ -204,6 +220,9 @@ final class OfflineModelStore: NSObject {
     }
 
     func delete(_ pkg: OfflinePackage) {
+        #if os(macOS)
+        BackgroundModels.shared.noteRemoved(pkg.id)
+        #endif
         cancel(pkg)
         try? FileManager.default.removeItem(at: Self.directory(pkg.id))
         states[pkg.id] = .notInstalled
@@ -323,7 +342,8 @@ final class AppDelegate: NSObject, UIApplicationDelegate {
 #else
 /// macOS keeps the app running (or relaunches it) for background downloads, so there is nothing to hand back.
 final class AppDelegate: NSObject, NSApplicationDelegate {
-    func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { true }
+    /// Nativity stays in the menu bar when its window is closed, so dictation and call prompts keep working. Quit from the menu.
+    func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { false }
 }
 #endif
 

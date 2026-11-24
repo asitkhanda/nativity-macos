@@ -17,6 +17,26 @@ struct ExperimentalPage: View {
 
                 GlassEffectContainer(spacing: 14) {
                     VStack(spacing: 14) {
+                        #if os(macOS)
+                        FeatureCard(icon: .saveTranscripts, title: "Transcribe screen",
+                                    blurb: "Show the Transcribe screen in the sidebar, for reading a longer talk as it happens.",
+                                    isOn: Binding(get: { settings.experimental.showsTranscribe }, set: { settings.experimental.transcribeTab = $0 }), feature: nil, language: lang)
+                        FeatureCard(icon: .speakers, title: "Meeting notes",
+                                    blurb: "Show Meetings in the sidebar and in the menu bar, and offer to take notes when a call starts. Asks for System audio.",
+                                    isOn: Binding(get: { settings.experimental.showsMeetings }, set: { settings.experimental.meetingsTab = $0 }), feature: nil, language: lang)
+                        if settings.experimental.showsMeetings {
+                            PushLink { MeetingSettingsPage() } label: {
+                                HStack {
+                                    Label("Meeting settings", systemImage: "slider.horizontal.3").font(.system(size: 15, weight: .medium))
+                                    Spacer()
+                                    Image(systemName: "chevron.right").font(.system(size: 12, weight: .semibold)).foregroundStyle(Color.nvMuted)
+                                }
+                                .padding(.horizontal, 20).padding(.vertical, 16).frame(maxWidth: .infinity)
+                                .glassEffect(.regular, in: .rect(cornerRadius: 22))
+                            }
+                            .buttonStyle(.plain)
+                        }
+                        #endif
                         FeatureCard(icon: .saveTranscripts, title: "Save transcripts",
                                     blurb: "Keep each recording's text on this \(Platform.device). No audio is kept.",
                                     isOn: $settings.experimental.saveTranscripts, feature: nil, language: lang)
@@ -27,7 +47,8 @@ struct ExperimentalPage: View {
                         MyLanguageCard(selected: settings.experimental.myLanguage)
                         FeatureCard(icon: .summary, title: "Summary",
                                     blurb: Summarizer.appleModelStatus.available ? "A short summary, written by the \(Platform.device)'s own language model." : "The key sentences of a transcript.",
-                                    isOn: $settings.experimental.summary, feature: .highlights, language: lang)
+                                    isOn: $settings.experimental.summary, feature: .highlights, language: lang,
+                                    packs: [.writer])
                         FeatureCard(icon: .languageHints, title: "Language hints",
                                     blurb: "Notice when a transcript mixes writing systems, such as Hindi with English words.",
                                     isOn: $settings.experimental.languageHints, feature: .textLanguage, language: lang)
@@ -37,7 +58,7 @@ struct ExperimentalPage: View {
                     }
                 }
 
-                NavigationLink {
+                PushLink {
                     SavedList()
                 } label: {
                     HStack {
@@ -50,17 +71,22 @@ struct ExperimentalPage: View {
                         Image(systemName: "chevron.right").font(.system(size: 14, weight: .semibold)).foregroundStyle(Color.nvMuted)
                     }
                     .padding(18)
-                    .glassEffect(.regular.interactive(), in: .rect(cornerRadius: 28))
+                    .glassEffect(.regular.interactive(), in: .rect(cornerRadius: Space.card))
+                    .overlay(RoundedRectangle(cornerRadius: Space.card).strokeBorder(Color.nvLine.opacity(0.7), lineWidth: 1))
                 }
                 .buttonStyle(KubaiPressStyle())
             }
-            .padding(.horizontal, 20).padding(.top, 8).padding(.bottom, 32)
+            #if os(macOS)
+            // This page scrolls by itself, so its first line must start below the fixed heading, which is about this tall.
+            .padding(.horizontal, 28).padding(.top, 8).padding(.bottom, 32)
+            #else
+            .padding(.horizontal, 28).padding(.top, 8).padding(.bottom, 32)
+            #endif
             .frame(maxWidth: Platform.contentWidth).frame(maxWidth: .infinity)
         }
-        .background(Color.groupedBackground.ignoresSafeArea())
+        .background(NvBackdrop())
         .settingsListStyle()
-        .navigationTitle("Experimental")
-        .inlineNavTitle()
+        .macPage("Experimental")
         .onAppear { savedCount = TranscriptStore.shared.all().count }
         .task { await PackStore.shared.refreshLatest() }
     }
@@ -90,7 +116,7 @@ private struct FeatureCard: View {
                     Text(blurb).font(.system(size: 14)).foregroundStyle(Color.nvMuted).fixedSize(horizontal: false, vertical: true)
                 }
                 Spacer(minLength: 8)
-                Toggle(title, isOn: $isOn).labelsHidden().disabled(blocked)
+                Toggle(title, isOn: $isOn).labelsHidden().toggleStyle(.switch).disabled(blocked)
             }
             if let support { StatusChip(support: support) }
             ForEach(packs) { pack in
@@ -99,7 +125,8 @@ private struct FeatureCard: View {
         }
         .padding(18)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .glassEffect(.regular, in: .rect(cornerRadius: 28))
+        .glassEffect(.regular, in: .rect(cornerRadius: Space.card))
+        .overlay(RoundedRectangle(cornerRadius: Space.card).strokeBorder(Color.nvLine.opacity(0.7), lineWidth: 1))
         .opacity(blocked ? 0.7 : 1)
         .accessibilityElement(children: .contain)
     }
@@ -204,7 +231,7 @@ private struct MyLanguageCard: View {
     let selected: String?
 
     var body: some View {
-        NavigationLink { MyLanguagePage() } label: {
+        PushLink { MyLanguagePage() } label: {
             HStack(alignment: .top, spacing: 14) {
                 KIcon(icon: .myLanguage, size: 44).frame(width: 36, height: 36)
                 VStack(alignment: .leading, spacing: 3) {
@@ -219,7 +246,8 @@ private struct MyLanguageCard: View {
             }
             .padding(18)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .glassEffect(.regular.interactive(), in: .rect(cornerRadius: 28))
+            .glassEffect(.regular.interactive(), in: .rect(cornerRadius: Space.card))
+                    .overlay(RoundedRectangle(cornerRadius: Space.card).strokeBorder(Color.nvLine.opacity(0.7), lineWidth: 1))
         }
         .buttonStyle(KubaiPressStyle())
     }
@@ -249,8 +277,7 @@ Group {
 }
         }
         .settingsListStyle()
-        .navigationTitle("My language")
-        .inlineNavTitle()
+        .macPage("My language")
     }
 
     private func row(title: String, subtitle: String?, id: String?) -> some View {

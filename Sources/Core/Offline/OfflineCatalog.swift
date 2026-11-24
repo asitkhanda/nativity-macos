@@ -12,6 +12,9 @@ enum OfflineTier: String, Codable, CaseIterable, Identifiable {
     /// One model for 65 languages and dialects (about 500 MB), including 45 the others cannot read. No language is picked: it
     /// works out what is being said.
     case vaani
+    /// English only: NVIDIA's Parakeet TDT 0.6B v2, run by the Handy project's open transcribe.cpp engine. It is not one of the
+    /// Indian-language models and is picked by the language, never from the model list.
+    case english
 
     var id: String { rawValue }
 
@@ -24,6 +27,7 @@ enum OfflineTier: String, Codable, CaseIterable, Identifiable {
         case .quick: "IndicConformer"
         case .accurate: "IndicConformer XL"
         case .vaani: "SraVaani"
+        case .english: "Parakeet"
         }
     }
     /// Who made the model.
@@ -32,6 +36,7 @@ enum OfflineTier: String, Codable, CaseIterable, Identifiable {
         case .lite: "Udgam Labs"
         case .quick, .accurate: "AI4Bharat"
         case .vaani: "ARTPARK-IISc"
+        case .english: "NVIDIA, run with transcribe.cpp"
         }
     }
 }
@@ -54,6 +59,7 @@ struct OfflinePackage: Identifiable, Hashable {
         switch tier {
         case .accurate: "accurate"
         case .vaani: "sravaani"
+        case .english: "english-parakeet"
         case .quick: "quick-\(language ?? "")"
         case .lite: "lite-\(language ?? "")"
         }
@@ -75,6 +81,8 @@ struct OfflineCatalog: Decodable {
     var vaani: Group? = nil
     /// One tiny Shruti model per language, for every language.
     var lite: [String: Group]? = nil
+    /// The English dictation model (one GGUF file).
+    var english: Group? = nil
     /// Extra servers that hold the same files, each named by its SHA-256 (`<base>/<sha256>`). They are tried alongside the
     /// original address, and the fastest wins. Adding a closer server here needs no other change.
     var mirrors: [URL]? = nil
@@ -98,6 +106,8 @@ struct OfflineCatalog: Decodable {
     /// The 22 languages the first three models know; SraVaani reads these except Urdu and Kashmiri, and 45 more.
     func hasAccurate(_ language: String) -> Bool { Languages.all.first { $0.id == language }?.sarvam != nil }
     func hasVaani(_ language: String) -> Bool { vaani != nil && !Self.notInVaani.contains(language) }
+    /// English has its own model and none of the others read it.
+    func hasEnglish(_ language: String) -> Bool { language == "en" && english != nil }
     static let notInVaani: Set<String> = ["ur", "ks"]
 
     func supports(_ tier: OfflineTier, language: String) -> Bool {
@@ -106,18 +116,21 @@ struct OfflineCatalog: Decodable {
         case .quick: hasQuick(language)
         case .accurate: hasAccurate(language)
         case .vaani: hasVaani(language)
+        case .english: hasEnglish(language)
         }
     }
 
     /// The tier that will really be used: the one asked for where it reads the language, otherwise the next best that does
     /// (Lite, then Quick, then Accurate, then SraVaani, which is the only one for languages outside the first 22).
     func effectiveTier(_ wanted: OfflineTier, language: String) -> OfflineTier {
+        if language == "en" { return .english }
         var order: [OfflineTier]
         switch wanted {
         case .lite: order = [.lite, .quick, .accurate, .vaani]
         case .quick: order = [.quick, .accurate, .vaani]
         case .accurate: order = [.accurate, .vaani]
         case .vaani: order = [.vaani, .accurate, .quick, .lite]
+        case .english: order = [.lite, .quick, .accurate, .vaani]
         }
         return order.first { supports($0, language: language) } ?? .accurate
     }
@@ -126,9 +139,25 @@ struct OfflineCatalog: Decodable {
         switch effectiveTier(tier, language: language) {
         case .accurate: return accurate.files.isEmpty ? nil : OfflinePackage(tier: .accurate, language: nil, files: accurate.files)
         case .vaani: return vaani.map { OfflinePackage(tier: .vaani, language: nil, files: $0.files) }
+        case .english: return english.map { OfflinePackage(tier: .english, language: "en", files: $0.files) }
         case .lite: return lite?[language].map { OfflinePackage(tier: .lite, language: language, files: $0.files) }
         case .quick: return quick[language].map { OfflinePackage(tier: .quick, language: language, files: $0.files) }
         }
+    }
+}
+
+extension OfflineCatalog {
+    /// Every model in the catalog, the smallest first: Shruti for each language, then the two multilingual models, then
+    /// IndicConformer for each language.
+    var everyPackage: [OfflinePackage] {
+        var out: [OfflinePackage] = []
+        // English first: most dictation on a Mac is in English, so its model is the first one fetched.
+        if let english { out.append(OfflinePackage(tier: .english, language: "en", files: english.files)) }
+        for (language, group) in (lite ?? [:]).sorted(by: { $0.key < $1.key }) { out.append(OfflinePackage(tier: .lite, language: language, files: group.files)) }
+        if !accurate.files.isEmpty { out.append(OfflinePackage(tier: .accurate, language: nil, files: accurate.files)) }
+        if let vaani { out.append(OfflinePackage(tier: .vaani, language: nil, files: vaani.files)) }
+        for (language, group) in quick.sorted(by: { $0.key < $1.key }) { out.append(OfflinePackage(tier: .quick, language: language, files: group.files)) }
+        return out
     }
 }
 

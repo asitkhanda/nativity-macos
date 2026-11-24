@@ -26,7 +26,18 @@ struct SavedTranscript: Codable, Equatable, Identifiable {
     /// A written summary and how it was made (see Summarizer.Method); nil until asked for.
     var summary: String?
     var summaryMethod: String?
+    /// Meetings (Mac): "meeting" for notes taken in Meeting mode, nil for an ordinary recording.
+    var kind: String?
+    var title: String?
+    /// What the person typed while the meeting was going on.
+    var notes: String?
+    /// The app the call was in, when it was known ("Zoom").
+    var source: String?
+    var seconds: Double?
+    /// The notes written afterwards from the typed notes and the transcript, and how.
+    var enhanced: String?
 
+    var isMeeting: Bool { kind == "meeting" }
     var text: String { segments.map(\.text).joined(separator: "\n") }
 }
 

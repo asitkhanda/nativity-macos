@@ -1,0 +1,32 @@
+{
+ "repo": "google/flan-t5-base",
+ "size_gb": 0.9903114239999999,
+ "dictation": [],
+ "meetings": [
+  {
+   "id": "launch",
+   "text": "Summary\nuh we have the mac app basically done the last open items are the notarization and the release notes and the website page rahul we've fixed a lot of bugs in the mac app\n\nKey points\n\nAction items\n",
+   "total": 2.7305121421813965,
+   "gen_tps": 0,
+   "prompt_tps": 0,
+   "peak_gb": 0
+  },
+  {
+   "id": "oneonone",
+   "text": "Summary\ntalk about hiring a data engineer we have a one hour live pairing session today\n\nKey points\n\nAction items\n",
+   "total": 1.1775398254394531,
+   "gen_tps": 0,
+   "prompt_tps": 0,
+   "peak_gb": 0
+  },
+  {
+   "id": "planning",
+   "text": "Summary\nmobile app roadmap the budget and hiring freeze nina q1 offline mode and onboarding ship by November fifteenth sam sends design files today nia compares storage providers by October twelfth I write the contractor request this week and the hiring freeze stands until january\n\nKey points\n\nAction items\n",
+   "total": 3.8992717266082764,
+   "gen_tps": 0,
+   "prompt_tps": 0,
+   "peak_gb": 0
+  }
+ ],
+ "load_s": 0
+}

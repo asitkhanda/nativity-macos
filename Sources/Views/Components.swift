@@ -48,6 +48,7 @@ private struct BeamButtonBody<Label: View>: View {
     let enabled: Bool
     @State private var frozenAt: Double?
     @State private var release: Task<Void, Never>?
+    @Environment(\.colorScheme) private var scheme
 
     var body: some View {
         label
@@ -56,7 +57,7 @@ private struct BeamButtonBody<Label: View>: View {
                     .environment(\.beamFrozenTime, frozenAt)
                     .allowsHitTesting(false)
             }
-            .glassEffect(.regular.tint(Color.black.opacity(0.4)).interactive(), in: .capsule)
+            .glassEffect(.regular.tint(scheme == .dark ? Color.black.opacity(0.4) : Color.accent600.opacity(0.92)).interactive(), in: .capsule)
             .onChange(of: pressed) { _, isPressed in
                 guard isPressed else { return }
                 frozenAt = Date.timeIntervalSinceReferenceDate
@@ -173,4 +174,26 @@ extension View {
     func card(radius: CGFloat = 20) -> some View {
         background(Color.nvSurface, in: .rect(cornerRadius: radius))
     }
+}
+
+/// The compact button for rows and cards (Allow, Test, Restart): one size and one look wherever a button sits inside a list.
+struct NvSmallButtonStyle: ButtonStyle {
+    enum Kind { case primary, secondary }
+    var kind: Kind = .primary
+    @Environment(\.isEnabled) private var enabled
+
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .font(.system(size: 13, weight: .semibold))
+            .foregroundStyle(kind == .primary ? Color.white : Color.nvInk)
+            .padding(.horizontal, 16).frame(height: 32).frame(minWidth: 72)
+            .background(kind == .primary ? Color.accent600 : Color.nvControl, in: .capsule)
+            .overlay(Capsule().strokeBorder(kind == .primary ? Color.clear : Color.nvLine, lineWidth: 1))
+            .opacity(enabled ? (configuration.isPressed ? 0.8 : 1) : 0.45)
+            .contentShape(.capsule)
+    }
+}
+
+extension ButtonStyle where Self == NvSmallButtonStyle {
+    static func nvSmall(_ kind: NvSmallButtonStyle.Kind = .primary) -> NvSmallButtonStyle { NvSmallButtonStyle(kind: kind) }
 }

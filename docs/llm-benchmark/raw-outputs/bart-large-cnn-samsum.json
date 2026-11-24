@@ -1,0 +1,32 @@
+{
+ "repo": "philschmid/bart-large-cnn-samsum",
+ "size_gb": 1.6251617280000001,
+ "dictation": [],
+ "meetings": [
+  {
+   "id": "launch",
+   "text": "Summary\nThe launch timeline for the mac app is basically done. The last items are the notarization and the release notes and the website page. The release notes will be ready by Thursday noon. The website page is in staging and the landing page is ready. Priya will send the final screenshots on Tuesday. The beta feedback was good. The Mac app will be released on Friday. The plan is free for now, but there will be paid plans in December. The release notes will be written by Thursday noon, priya finishes the help article by Wednesday, rahul gets screenshots on Tuesday and puts the landing page live on Friday morning.\n\nKey points\n\nAction items\n",
+   "total": 7.3244569301605225,
+   "gen_tps": 0,
+   "prompt_tps": 0,
+   "peak_gb": 0
+  },
+  {
+   "id": "oneonone",
+   "text": "Summary\nThere are six data engineers in the running for the position of a data engineer. The salary band is from one hundred twenty to one hundred fifty thousand. The final round interviews are scheduled for next week. Maya will send the calendar invites today. Maya and Masa will share the rubric with tomas by tomorrow. Maya is going to ask the legal team for the updated template of the offer letter template by the end of the week. Maya shares the rubric with tomas by tomorrow. The take home assignment is replaced with a one hour live pairing session. Maya will send invites today and ask legal for the updated offer letter template by the end of next week. The decision will be made on Friday evening.\n\nKey points\n\nAction items\n",
+   "total": 8.163908004760742,
+   "gen_tps": 0,
+   "prompt_tps": 0,
+   "peak_gb": 0
+  },
+  {
+   "id": "planning",
+   "text": "Summary\nThe roadmap for the mobile app for q4 is ready. The new onboarding and the widget for the home screen will be ready by November fifteenth. The budget finance gave us four hundred thousand for the q4. The company has frozen new hires until January. Nina will compare storage providers and bring the numbers to the next meeting. One designer and one backend engineer are on hold. The support queue has grown by 30% since the last release. The hiring freeze stands until January. The widget moves to q1 offline mode and onboarding ship by November fifteenth. Nina compares storage providers by October twelfth and Nina compares design files today.\n\nKey points\n\nAction items\n",
+   "total": 7.729396104812622,
+   "gen_tps": 0,
+   "prompt_tps": 0,
+   "peak_gb": 0
+  }
+ ],
+ "load_s": 0
+}

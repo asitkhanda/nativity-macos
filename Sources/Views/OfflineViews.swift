@@ -12,6 +12,9 @@ struct OfflineModelContent: View {
     var body: some View {
         let lang = settings.language
         VStack(alignment: .leading, spacing: 14) {
+            #if os(macOS)
+            KeepEverythingCard()
+            #endif
             // Every model gets a card. One that does not read this language is shown dimmed and says so, so nobody takes a
             // missing model for a mistake in their settings.
             // The model in use comes first, then the others that read this language, then the ones that do not.
@@ -27,7 +30,9 @@ struct OfflineModelContent: View {
     private func ordered(for lang: Lang) -> [OfflineTier] {
         let chosen = settings.offlineTier
         func rank(_ t: OfflineTier) -> Int { t == chosen ? 0 : (catalog.supports(t, language: lang.id) ? 1 : 2) }
-        return OfflineTier.allCases.sorted { (rank($0), OfflineTier.allCases.firstIndex(of: $0)!) < (rank($1), OfflineTier.allCases.firstIndex(of: $1)!) }
+        // Every model is listed. The ones that cannot read this language come last and are greyed out, so it is clear they exist.
+        let all = OfflineTier.allCases
+        return all.sorted { (rank($0), all.firstIndex(of: $0)!) < (rank($1), all.firstIndex(of: $1)!) }
     }
 
     // MARK: Card
@@ -79,7 +84,7 @@ struct OfflineModelContent: View {
                             statusLabel(state)
                         }
                     } else {
-                        Text("Doesn't read \(lang.name) yet").font(.system(size: 15, weight: .medium)).foregroundStyle(Color.nvInk.opacity(0.75))
+                        Text(lang.id == "en" ? "Doesn't read English" : "Doesn't read \(lang.name) yet").font(.system(size: 15, weight: .medium)).foregroundStyle(Color.nvInk.opacity(0.75))
                         Text(coverage(tier)).font(.system(size: 15)).foregroundStyle(Color.nvMuted)
                         Text("by \(tier.maker)").font(.system(size: 13)).foregroundStyle(Color.nvMuted.opacity(0.8))
                     }
@@ -116,6 +121,7 @@ struct OfflineModelContent: View {
         case .quick: "Reads 21 languages, one at a time"
         case .accurate: "Reads 22 languages"
         case .vaani: "Reads 65 languages, not Urdu or Kashmiri"
+        case .english: "Reads English only"
         }
     }
 
@@ -239,7 +245,42 @@ struct OfflineModelSettingsScreen: View {
         }
         .background(Color.nvBg)
         .settingsListStyle()
-        .navigationTitle("Offline models")
-        .inlineNavTitle()
+        .macPage("Offline models")
     }
 }
+
+
+#if os(macOS)
+/// The Mac keeps English and the chosen language. This lets people also keep every language's model (several gigabytes), and says how far along that is.
+private struct KeepEverythingCard: View {
+    @State private var background = BackgroundModels.shared
+
+    var body: some View {
+        @Bindable var background = background
+        HStack(alignment: .top, spacing: 14) {
+            VStack(alignment: .leading, spacing: 4) {
+                Text("Keep every language ready").font(.system(size: 16, weight: .semibold)).foregroundStyle(Color.nvInk)
+                Text(detail).font(.system(size: 13)).foregroundStyle(Color.nvMuted).fixedSize(horizontal: false, vertical: true)
+                if background.isWorking && background.total > 0 {
+                    ProgressView(value: Double(background.installed), total: Double(background.total)).tint(Color.accent600).padding(.top, 4)
+                }
+            }
+            Spacer(minLength: 8)
+            if background.isComplete {
+                Image(systemName: "checkmark.circle.fill").font(.system(size: 20)).foregroundStyle(ready)
+            }
+            Toggle("Keep every language ready", isOn: $background.enabled).labelsHidden().toggleStyle(.switch)
+        }
+        .padding(18)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .card(radius: 22)
+    }
+
+    private var detail: String {
+        if !background.enabled { return "Off. English and your language are kept. Another language's model downloads when you switch to it." }
+        if background.isComplete { return "Every model is on this Mac, so switching language needs no internet." }
+        if let note = background.note { return note }
+        return "Downloading the rest in the background, \(background.installed) of \(background.total) so far, \(ByteFormat.megabytes(background.bytesLeft)) to go."
+    }
+}
+#endif

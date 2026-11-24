@@ -1,0 +1,32 @@
+{
+ "repo": "Falconsai/text_summarization",
+ "size_gb": 0.242026496,
+ "dictation": [],
+ "meetings": [
+  {
+   "id": "launch",
+   "text": "Summary\npriya you were going to check the help center articles yes I have three articles drafted install the permissions and dictation I still need to do the one about meetings I will finish it by Wednesday and the website page rahul that is yours right yes the landing page is in staging I will send the screenshots on Tuesday okay what about the beta feedback we had forty two testers and thirty of them replied the biggest complaint was that the input monitoring permission is confusing people so we added the main thing today is the and that fixed it for most the second complaint was the pill covering the text in some apps we decided to leave that as is for the first release and revisit later one more thing the pricing the plan is it is free for now and we talk about paid plans in december let's not put any pricing on the website for launch right so no pricing at launch okay so to recap we ship the mac app on Friday asit writes release notes by Thursday noon priya finishes the meetings help article by Wednesday rahul gets screenshot\n\nKey points\n\nAction items\n",
+   "total": 3.437669038772583,
+   "gen_tps": 0,
+   "prompt_tps": 0,
+   "peak_gb": 0
+  },
+  {
+   "id": "oneonone",
+   "text": "Summary\ndaniel okafor then Tuesday two candidates and Thursday the last three I will send the calendar invites today who is on the panel uh finance came back and said the top of the band can go to one hundred fifty if it is for someone with more than eight years of experience so that is the new top got it so the budget is one hundred twenty-to-one hundred fifty depending on experience yes exactly the final round interviews are scheduled for next week the first one is Monday at ten with a a one hour live pairing session good okay so actions I send invites today maya shares the rubric with tomas by tomorrow I ask legal for the updated offer letter template by end of next week and we hold the decision call Friday evening.\n\nKey points\n\nAction items\n",
+   "total": 2.7912299633026123,
+   "gen_tps": 0,
+   "prompt_tps": 0,
+   "peak_gb": 0
+  },
+  {
+   "id": "planning",
+   "text": "Summary\nthe budget finance gave us a total of four hundred thousand for q4 and so far we have committed two hundred eighty thousand mostly salaries and cloud costs. uh the cloud costs are going up because of the offline model downloads we are serving a lot of data from storage so I agree it is better to ship two things well than three things badly okay so decision the widget moves to q1 offline mode. sam sends design files today nina compares storage providers by October twelfth I write the contractor request this week okay great so to summarize widget moves to q1 offline mode and onboarding ship by November fifteenth spm sends designs today.\n\nKey points\n\nAction items\n",
+   "total": 3.8795762062072754,
+   "gen_tps": 0,
+   "prompt_tps": 0,
+   "peak_gb": 0
+  }
+ ],
+ "load_s": 0
+}
