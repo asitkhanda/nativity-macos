@@ -68,7 +68,7 @@ struct TranscriptView: View {
                     }
                     .buttonStyle(.plain)
                     .foregroundStyle(.white)
-                    .glassEffect(.regular.tint(Color.accent600.opacity(0.8)).interactive(), in: .capsule)
+                    .nvGlassEffect(.regular.tint(Color.accent600.opacity(0.8)).interactive(), in: .capsule)
                     .padding(.bottom, 8)
                     .transition(.scale(scale: 0.9).combined(with: .opacity))
                 }

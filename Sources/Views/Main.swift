@@ -293,7 +293,7 @@ struct MainView: View {
                         .frame(maxHeight: .infinity, alignment: .bottom)
                         .ignoresSafeArea()
                 }
-                GlassEffectContainer(spacing: 24) {
+                NvGlassContainer(spacing: 24) {
                     VStack(spacing: 22) {
                         // While listening, Clear and Settings slide off toward the outer edge of the screen, leaving only the mic.
                         clearButton.away(listening, by: fadeLeading ? width : -width)
@@ -312,7 +312,7 @@ struct MainView: View {
     }
 
     private var controls: some View {
-        GlassEffectContainer(spacing: 24) {
+        NvGlassContainer(spacing: 24) {
             HStack {
                 // While listening, the two side buttons slide off their own sides, leaving only the mic.
                 if settings.data.hand == .right {
@@ -333,7 +333,7 @@ struct MainView: View {
                 .macSurface(.circle)
         }
         .buttonStyle(KubaiPressStyle())
-        .glassEffect(.regular.interactive(), in: .circle)
+        .nvGlassEffect(.regular.interactive(), in: .circle)
         .accessibilityLabel("Settings")
     }
 
@@ -343,7 +343,7 @@ struct MainView: View {
                 .macSurface(.circle)
         }
         .buttonStyle(KubaiPressStyle())
-        .glassEffect(.regular.interactive(), in: .circle)
+        .nvGlassEffect(.regular.interactive(), in: .circle)
         .disabled(!tr.hasText)
         .opacity(tr.hasText ? 1 : 0.45)
         .animation(.smooth, value: tr.hasText)
@@ -459,7 +459,7 @@ private struct TranscriptArea: View {
                         .fixedSize(horizontal: false, vertical: true)
                 }
             }
-            GlassEffectContainer(spacing: 10) {
+            NvGlassContainer(spacing: 10) {
                 HStack(spacing: 10) {
                     if needsSettings {
                         NvButton(title: "Open Settings", action: onSettings)
@@ -472,7 +472,7 @@ private struct TranscriptArea: View {
             }
         }
         .padding(18)
-        .glassEffect(.regular, in: .rect(cornerRadius: 28))
+        .nvGlassEffect(.regular, in: .rect(cornerRadius: 28))
     }
 }
 

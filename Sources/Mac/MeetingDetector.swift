@@ -148,7 +148,7 @@ struct CallPrompt: View {
         }
         .padding(14)
         .frame(width: 470, height: 78)
-        .glassEffect(.regular, in: .rect(cornerRadius: 24))
+        .nvGlassEffect(.regular, in: .rect(cornerRadius: 24))
         .overlay(RoundedRectangle(cornerRadius: 24).strokeBorder(Color.nvLine.opacity(0.7), lineWidth: 1))
         .frame(width: 470, height: 110, alignment: .top)
         .environment(settings)

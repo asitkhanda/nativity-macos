@@ -20,7 +20,7 @@ enum Summarizer {
     /// Whether the phone's language model can be used right now, and why not when it cannot.
     static var appleModelStatus: (available: Bool, reason: String?) {
         #if canImport(FoundationModels)
-        if #available(iOS 26.0, *) {
+        if #available(iOS 26.0, macOS 26.0, *) {
             switch SystemLanguageModel.default.availability {
             case .available: return (true, nil)
             case .unavailable(let why):
@@ -38,7 +38,7 @@ enum Summarizer {
 
     static func appleModelSupports(languageCode: String) -> Bool {
         #if canImport(FoundationModels)
-        if #available(iOS 26.0, *) { return SystemLanguageModel.default.supportsLocale(Locale(identifier: languageCode)) }
+        if #available(iOS 26.0, macOS 26.0, *) { return SystemLanguageModel.default.supportsLocale(Locale(identifier: languageCode)) }
         #endif
         return false
     }
@@ -62,7 +62,7 @@ enum Summarizer {
 
     private static func run(_ text: String, replyIn: String) async -> String? {
         #if canImport(FoundationModels)
-        if #available(iOS 26.0, *) {
+        if #available(iOS 26.0, macOS 26.0, *) {
             let session = LanguageModelSession(instructions: "You summarise transcripts of spoken conversation. Reply in \(replyIn), in three short sentences at most. Use only what the transcript says; never add facts.")
             do {
                 let r = try await session.respond(to: "Summarise this transcript:\n\n\(text.prefix(6000))")

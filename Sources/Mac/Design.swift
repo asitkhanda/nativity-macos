@@ -105,7 +105,7 @@ struct NvSection<Content: View>: View {
 extension View {
     /// The soft card: glass with a hairline edge, so it reads on a light page as well as a dark one.
     func nvCard(radius: CGFloat = Space.card) -> some View {
-        self.glassEffect(.regular, in: .rect(cornerRadius: radius))
+        self.nvGlassEffect(.regular, in: .rect(cornerRadius: radius))
             .overlay(RoundedRectangle(cornerRadius: radius).strokeBorder(Color.nvLine.opacity(0.7), lineWidth: 1))
     }
 }
@@ -183,7 +183,7 @@ struct NvPickerRow<Value: Hashable>: View {
                     Image(systemName: "chevron.up.chevron.down").font(.system(size: 9, weight: .semibold))
                 }
                 .foregroundStyle(Color.nvInk).padding(.horizontal, 14).frame(height: 32)
-                .glassEffect(.regular.interactive(), in: .capsule)
+                .nvGlassEffect(.regular.interactive(), in: .capsule)
                 .overlay(Capsule().strokeBorder(Color.nvLine.opacity(0.7), lineWidth: 1))
             }
             .menuStyle(.button).menuIndicator(.hidden).buttonStyle(.plain)
@@ -205,9 +205,9 @@ struct NvGlassButtonStyle: ButtonStyle {
             .contentShape(.capsule)
         Group {
             if kind == .primary {
-                label.glassEffect(.regular.tint(Color.accent600).interactive(), in: .capsule)
+                label.nvGlassEffect(.regular.tint(Color.accent600).interactive(), in: .capsule)
             } else {
-                label.glassEffect(.regular.interactive(), in: .capsule)
+                label.nvGlassEffect(.regular.interactive(), in: .capsule)
                     .overlay(Capsule().strokeBorder(Color.nvLine.opacity(0.7), lineWidth: 1))
             }
         }
@@ -303,7 +303,7 @@ struct NvSearchBar: View {
             }
         }
         .padding(.horizontal, 14).frame(height: 40)
-        .glassEffect(.regular, in: .capsule)
+        .nvGlassEffect(.regular, in: .capsule)
         .overlay(Capsule().strokeBorder(Color.nvLine.opacity(0.7), lineWidth: 1))
     }
 }
@@ -360,7 +360,7 @@ struct MacBackButton: View {
             }
             .buttonStyle(.plain)
             .foregroundStyle(Color.nvInk)
-            .glassEffect(.regular.interactive(), in: .circle)
+            .nvGlassEffect(.regular.interactive(), in: .circle)
             .keyboardShortcut(.cancelAction)
             .help("Back")
         }

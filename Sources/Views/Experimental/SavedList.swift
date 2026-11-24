@@ -18,7 +18,7 @@ struct SavedList: View {
                 }
                 .padding(.top, 80).padding(.horizontal, 32).frame(maxWidth: .infinity)
             } else {
-                GlassEffectContainer(spacing: 12) {
+                NvGlassContainer(spacing: 12) {
                     LazyVStack(spacing: 12) {
                         ForEach(items) { item in
                             PushLink { SavedDetail(id: item.id) } label: { row(item) }
@@ -58,7 +58,7 @@ struct SavedList: View {
         }
         .padding(18)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .glassEffect(.regular.interactive(), in: .rect(cornerRadius: 28))
+        .nvGlassEffect(.regular.interactive(), in: .rect(cornerRadius: 28))
     }
 }
 

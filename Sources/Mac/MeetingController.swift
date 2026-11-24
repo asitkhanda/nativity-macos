@@ -208,7 +208,7 @@ struct LiveMeetingPill: View {
         }
         .padding(.horizontal, 10).frame(width: 188, height: 52)
         .background(Capsule().fill(Color.black.opacity(0.42)))
-        .glassEffect(.regular.tint(Color.black.opacity(0.6)), in: .capsule)
+        .nvGlassEffect(.regular.tint(Color.black.opacity(0.6)), in: .capsule)
         .shadow(color: .black.opacity(0.22), radius: 12, y: 5)
         .frame(width: 244, height: 100)
         .environment(settings)

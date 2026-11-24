@@ -23,7 +23,7 @@ struct SupportPage: View {
                     }
                     .frame(maxWidth: .infinity).padding(.vertical, 30)
                 case .ready:
-                    GlassEffectContainer(spacing: 12) {
+                    NvGlassContainer(spacing: 12) {
                         VStack(spacing: 12) {
                             ForEach(SupportStore.tips) { tip in TipRow(tip: tip) }
                         }
@@ -73,6 +73,6 @@ private struct TipRow: View {
         }
         .padding(.horizontal, 16).padding(.vertical, 12)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .glassEffect(.regular, in: .rect(cornerRadius: 28))
+        .nvGlassEffect(.regular, in: .rect(cornerRadius: 28))
     }
 }

@@ -19,8 +19,8 @@ struct NvButtonStyle: ButtonStyle {
         Group {
             switch kind {
             case .primary: BeamButtonBody(label: label, pressed: configuration.isPressed, enabled: enabled)
-            case .tint: label.glassEffect(.regular.interactive(), in: .capsule)
-            case .danger: label.glassEffect(.regular.tint(Color.nvDanger).interactive(), in: .capsule)
+            case .tint: label.nvGlassEffect(.regular.interactive(), in: .capsule)
+            case .danger: label.nvGlassEffect(.regular.tint(Color.nvDanger).interactive(), in: .capsule)
             case .text:
                 label.scaleEffect(configuration.isPressed ? 0.97 : 1).animation(.smooth(duration: 0.18), value: configuration.isPressed)
             }
@@ -57,7 +57,7 @@ private struct BeamButtonBody<Label: View>: View {
                     .environment(\.beamFrozenTime, frozenAt)
                     .allowsHitTesting(false)
             }
-            .glassEffect(.regular.tint(scheme == .dark ? Color.black.opacity(0.4) : Color.accent600.opacity(0.92)).interactive(), in: .capsule)
+            .nvGlassEffect(.regular.tint(scheme == .dark ? Color.black.opacity(0.4) : Color.accent600.opacity(0.92)).interactive(), in: .capsule)
             .onChange(of: pressed) { _, isPressed in
                 guard isPressed else { return }
                 frozenAt = Date.timeIntervalSinceReferenceDate
@@ -143,7 +143,7 @@ struct GlassOrb: View {
                 }
             }
             .frame(width: size, height: size)
-            .glassEffect(.regular.tint(.white.opacity(0.08)), in: .circle)
+            .nvGlassEffect(.regular.tint(.white.opacity(0.08)), in: .circle)
         }
     }
 }

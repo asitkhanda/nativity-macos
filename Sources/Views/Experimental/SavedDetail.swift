@@ -98,7 +98,7 @@ struct SavedDetail: View {
         return Group {
             if modes.count > 1 {
                 ScrollView(.horizontal, showsIndicators: false) {
-                    GlassEffectContainer(spacing: 8) {
+                    NvGlassContainer(spacing: 8) {
                         HStack(spacing: 8) {
                             ForEach(modes) { m in
                                 Button { choose(m, item) } label: {
@@ -107,7 +107,7 @@ struct SavedDetail: View {
                                         .padding(.horizontal, 16).frame(height: 40)
                                 }
                                 .buttonStyle(.plain)
-                                .glassEffect(mode == m ? .regular.tint(Color.accent600.opacity(0.85)).interactive() : .regular.interactive(), in: .capsule)
+                                .nvGlassEffect(mode == m ? .regular.tint(Color.accent600.opacity(0.85)).interactive() : .regular.interactive(), in: .capsule)
                                 .accessibilityAddTraits(mode == m ? .isSelected : [])
                             }
                         }
@@ -242,6 +242,6 @@ private struct Note: View {
         Label(text, systemImage: "info.circle")
             .font(.system(size: 13)).foregroundStyle(Color.nvMuted)
             .padding(14).frame(maxWidth: .infinity, alignment: .leading)
-            .glassEffect(.regular, in: .rect(cornerRadius: 18))
+            .nvGlassEffect(.regular, in: .rect(cornerRadius: 18))
     }
 }

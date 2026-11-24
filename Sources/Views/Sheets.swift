@@ -46,7 +46,7 @@ struct SavedToast: View {
             .accessibilityLabel("View the saved transcript")
         }
         .padding(.horizontal, 18).frame(height: 46)
-        .glassEffect(.regular.interactive(), in: .capsule)
+        .nvGlassEffect(.regular.interactive(), in: .capsule)
         .accessibilityElement(children: .contain)
     }
 }

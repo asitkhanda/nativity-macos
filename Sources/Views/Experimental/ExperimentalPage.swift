@@ -15,7 +15,7 @@ struct ExperimentalPage: View {
                     .font(.system(size: 15)).foregroundStyle(Color.nvMuted)
                     .padding(.horizontal, 4)
 
-                GlassEffectContainer(spacing: 14) {
+                NvGlassContainer(spacing: 14) {
                     VStack(spacing: 14) {
                         #if os(macOS)
                         FeatureCard(icon: .saveTranscripts, title: "Transcribe screen",
@@ -32,7 +32,7 @@ struct ExperimentalPage: View {
                                     Image(systemName: "chevron.right").font(.system(size: 12, weight: .semibold)).foregroundStyle(Color.nvMuted)
                                 }
                                 .padding(.horizontal, 20).padding(.vertical, 16).frame(maxWidth: .infinity)
-                                .glassEffect(.regular, in: .rect(cornerRadius: 22))
+                                .nvGlassEffect(.regular, in: .rect(cornerRadius: 22))
                             }
                             .buttonStyle(.plain)
                         }
@@ -71,7 +71,7 @@ struct ExperimentalPage: View {
                         Image(systemName: "chevron.right").font(.system(size: 14, weight: .semibold)).foregroundStyle(Color.nvMuted)
                     }
                     .padding(18)
-                    .glassEffect(.regular.interactive(), in: .rect(cornerRadius: Space.card))
+                    .nvGlassEffect(.regular.interactive(), in: .rect(cornerRadius: Space.card))
                     .overlay(RoundedRectangle(cornerRadius: Space.card).strokeBorder(Color.nvLine.opacity(0.7), lineWidth: 1))
                 }
                 .buttonStyle(KubaiPressStyle())
@@ -125,7 +125,7 @@ private struct FeatureCard: View {
         }
         .padding(18)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .glassEffect(.regular, in: .rect(cornerRadius: Space.card))
+        .nvGlassEffect(.regular, in: .rect(cornerRadius: Space.card))
         .overlay(RoundedRectangle(cornerRadius: Space.card).strokeBorder(Color.nvLine.opacity(0.7), lineWidth: 1))
         .opacity(blocked ? 0.7 : 1)
         .accessibilityElement(children: .contain)
@@ -246,7 +246,7 @@ private struct MyLanguageCard: View {
             }
             .padding(18)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .glassEffect(.regular.interactive(), in: .rect(cornerRadius: Space.card))
+            .nvGlassEffect(.regular.interactive(), in: .rect(cornerRadius: Space.card))
                     .overlay(RoundedRectangle(cornerRadius: Space.card).strokeBorder(Color.nvLine.opacity(0.7), lineWidth: 1))
         }
         .buttonStyle(KubaiPressStyle())

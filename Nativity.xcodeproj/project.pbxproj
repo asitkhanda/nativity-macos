@@ -99,6 +99,7 @@
 		CCF7FC80F16146C1EE02AF35 /* MLXLMCommon in Frameworks */ = {isa = PBXBuildFile; productRef = D42AF50351BABE4A987A6973 /* MLXLMCommon */; };
 		D39DB8C786700155E15CC767 /* EnglishWriter.swift in Sources */ = {isa = PBXBuildFile; fileRef = C75E72CC4913A3315946EBEC /* EnglishWriter.swift */; };
 		D446C8830F05D38A7A845683 /* BPETokenizer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 10770296711069C622930F21 /* BPETokenizer.swift */; };
+		D56CE786F5BF720DE3DDC17D /* GlassCompat.swift in Sources */ = {isa = PBXBuildFile; fileRef = DB2C9DD4D6BA1F8C78C87585 /* GlassCompat.swift */; };
 		D820EBF155CEC36621AA5558 /* MeetingController.swift in Sources */ = {isa = PBXBuildFile; fileRef = EE1E0C905B816B97C6A422D8 /* MeetingController.swift */; };
 		DB2ADCC8798C5FDB2FAF3AC0 /* SpeechSegmenter.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA6FC871FCE2248827AABA53 /* SpeechSegmenter.swift */; };
 		E108C8A3D4FC880BCD5CAB44 /* SystemAudioCapture.swift in Sources */ = {isa = PBXBuildFile; fileRef = C73C2996FCBA9B5A124395BC /* SystemAudioCapture.swift */; };
@@ -216,6 +217,7 @@
 		D374E36A7AD5DCE3C5DC6ABB /* StateShapes.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StateShapes.swift; sourceTree = "<group>"; };
 		D70597AD2B0A9A47DBEB21EC /* MacPermissions.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MacPermissions.swift; sourceTree = "<group>"; };
 		D932E327504401B573D89CFE /* HugeIconData.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HugeIconData.swift; sourceTree = "<group>"; };
+		DB2C9DD4D6BA1F8C78C87585 /* GlassCompat.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GlassCompat.swift; sourceTree = "<group>"; };
 		DC34DE3698D1D9D2AF3332CE /* OfflineViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OfflineViews.swift; sourceTree = "<group>"; };
 		DFF284C4898B57AE1DFA42A1 /* Licenses.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Licenses.swift; sourceTree = "<group>"; };
 		E1A9B7212800B3287742A510 /* DictationPage.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DictationPage.swift; sourceTree = "<group>"; };
@@ -413,6 +415,7 @@
 				84EE90B7A0F808CA1CAD3D2B /* AppSettings.swift */,
 				EEBC6FB36C5621C73C827E25 /* AudioCapture.swift */,
 				02333013C27049CE545480C7 /* Diagnostics.swift */,
+				DB2C9DD4D6BA1F8C78C87585 /* GlassCompat.swift */,
 				15454F70AA72E896F29EBBC0 /* GlowShader.metal */,
 				F30B388A1AC8B1C0E81434D4 /* GlowTheme.swift */,
 				9EC1B1C2A5230BA24996F401 /* Keychain.swift */,
@@ -578,6 +581,7 @@
 				239F7FE27C20D799847E85E2 /* FeaturePacks.swift in Sources */,
 				28EEC1E0F9B835F614A880C2 /* FloatingPanel.swift in Sources */,
 				A891178691748BD412FBCACB /* GateTest.swift in Sources */,
+				D56CE786F5BF720DE3DDC17D /* GlassCompat.swift in Sources */,
 				9AFCC8B5703149484880CED4 /* GlowShader.metal in Sources */,
 				1357E5E2F74BA42CA050EEE1 /* GlowTheme.swift in Sources */,
 				58A0CF7649FF357532004D48 /* Highlights.swift in Sources */,
@@ -738,7 +742,7 @@
 				INFOPLIST_KEY_NSAppleEventsUsageDescription = "Nativity can ask the app you are typing in to insert the text you dictate.";
 				INFOPLIST_KEY_NSAudioCaptureUsageDescription = "Nativity listens to the sound your Mac plays, such as the other people on a call, so meeting notes include everyone.";
 				INFOPLIST_KEY_NSMicrophoneUsageDescription = "Nativity uses the microphone to show spoken words as text.";
-				MACOSX_DEPLOYMENT_TARGET = 26.0;
+				MACOSX_DEPLOYMENT_TARGET = 15.0;
 				MARKETING_VERSION = 1.1.0;
 				MTL_ENABLE_DEBUG_INFO = NO;
 				MTL_FAST_MATH = YES;
@@ -807,7 +811,7 @@
 				INFOPLIST_KEY_NSAppleEventsUsageDescription = "Nativity can ask the app you are typing in to insert the text you dictate.";
 				INFOPLIST_KEY_NSAudioCaptureUsageDescription = "Nativity listens to the sound your Mac plays, such as the other people on a call, so meeting notes include everyone.";
 				INFOPLIST_KEY_NSMicrophoneUsageDescription = "Nativity uses the microphone to show spoken words as text.";
-				MACOSX_DEPLOYMENT_TARGET = 26.0;
+				MACOSX_DEPLOYMENT_TARGET = 15.0;
 				MARKETING_VERSION = 1.1.0;
 				MTL_ENABLE_DEBUG_INFO = NO;
 				MTL_FAST_MATH = YES;
@@ -928,7 +932,7 @@
 				INFOPLIST_KEY_NSAppleEventsUsageDescription = "Nativity can ask the app you are typing in to insert the text you dictate.";
 				INFOPLIST_KEY_NSAudioCaptureUsageDescription = "Nativity listens to the sound your Mac plays, such as the other people on a call, so meeting notes include everyone.";
 				INFOPLIST_KEY_NSMicrophoneUsageDescription = "Nativity uses the microphone to show spoken words as text.";
-				MACOSX_DEPLOYMENT_TARGET = 26.0;
+				MACOSX_DEPLOYMENT_TARGET = 15.0;
 				MARKETING_VERSION = 1.1.0;
 				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
 				MTL_FAST_MATH = YES;

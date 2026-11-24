@@ -75,7 +75,7 @@ jobs:
           DMG: ${{ steps.build.outputs.dmg }}
         run: |
           cat > "$RUNNER_TEMP/notes.md" <<NOTES
-          Nativity $VERSION for Mac (macOS 26 or later, Apple Silicon). Voice typing in English and 22 Indian languages, in any app,
+          Nativity $VERSION for Mac (macOS 15 or later, Apple Silicon). Voice typing in English and 22 Indian languages, in any app,
           entirely on your Mac. https://speaknativity.com
 
           Install with Homebrew:

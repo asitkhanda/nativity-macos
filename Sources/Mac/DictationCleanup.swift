@@ -56,6 +56,11 @@ enum DictationPolish {
     /// Why it is not available, in plain words, for Settings.
     static func unavailableReason(for language: String) -> String? {
         if EnglishWriter.canWrite(language) { return nil }
+        if #unavailable(macOS 26.0) {
+            return language == "en"
+                ? "Removing ums needs Apple Intelligence (macOS 26) or the English notes model, which you can download under Experimental › Summary."
+                : "Removing ums needs Apple Intelligence, which arrived in macOS 26, so only simple tidying is applied."
+        }
         let status = Summarizer.appleModelStatus
         if !status.available { return status.reason }
         if !Summarizer.appleModelSupports(languageCode: language) { return "Apple Intelligence does not read \(Languages.byId(language).name) yet, so only simple tidying is applied." }

@@ -84,7 +84,7 @@ private struct Pane<Content: View>: View {
                 .frame(maxWidth: .infinity)
             }
             .scrollIndicators(.hidden)
-            .scrollEdgeEffectStyle(.soft, for: .bottom)
+            .nvSoftScrollEdge(for: .bottom)
             HStack(spacing: 14) {
                 if let back { Button { back() } label: { Label("Back", systemImage: "chevron.left") }.buttonStyle(.glass(.secondary)).keyboardShortcut(.cancelAction) }
                 Spacer()
@@ -406,7 +406,7 @@ private struct DonePane: View {
                 Text(settings.language.native).font(.system(size: 15, weight: .semibold))
                 if settings.language.name != settings.language.native { Text(settings.language.name).font(.system(size: 15, weight: .semibold)) }
             }
-            .foregroundStyle(Color.nvAccentText).padding(.horizontal, 18).frame(height: 40).glassEffect(.regular, in: .capsule)
+            .foregroundStyle(Color.nvAccentText).padding(.horizontal, 18).frame(height: 40).nvGlassEffect(.regular, in: .capsule)
         }
     }
 

@@ -29,7 +29,8 @@ struct DictationSettingsPage: View {
                     NvTextArea(text: $sample, placeholder: "Click here, then \(settings.dictation.mode == .hold ? "hold" : "press") \(settings.dictation.trigger.short) and speak")
                 }
 
-                if settings.data.language == "en" {
+                // Apple's English speech model arrived in macOS 26; before that Parakeet is the only English model, so there is nothing to pick.
+                if settings.data.language == "en", Self.hasAppleSpeech {
                     NvSection(title: "English speech", footer: "Both run on this Mac with no internet. Try each on your own voice and keep the one that gets your words right.") {
                         NvPickerRow(symbol: "waveform", title: "Model", selection: $settings.dictation.englishEngine, options: EnglishModelChoice.allCases, label: { $0.name })
                     }
@@ -41,7 +42,7 @@ struct DictationSettingsPage: View {
                 NvSection(title: "Clean-up", footer: Self.cleanupNote(settings.data.language)) {
                     NvToggleRow(symbol: "textformat", title: "Tidy the text", detail: "Spacing, capitals and spoken \"new line\".", isOn: $settings.dictation.tidy)
                     NvDivider()
-                    NvToggleRow(symbol: "sparkles", title: "Remove ums and false starts", detail: "With Apple Intelligence, on this Mac.", isOn: $settings.dictation.polish,
+                    NvToggleRow(symbol: "sparkles", title: "Remove ums and false starts", detail: Summarizer.appleModelStatus.available ? "With Apple Intelligence, on this Mac." : "With the English notes model, on this Mac.", isOn: $settings.dictation.polish,
                                 disabled: !DictationPolish.available(for: settings.data.language))
                 }
 
@@ -96,6 +97,11 @@ struct DictationSettingsPage: View {
             }
         }
         .onAppear { perms.refresh() }
+    }
+
+    static var hasAppleSpeech: Bool {
+        if #available(macOS 26.0, *) { return true }
+        return false
     }
 
     private static func cleanupNote(_ language: String) -> String {

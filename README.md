@@ -1,6 +1,6 @@
 # Nativity for Mac
 
-Native macOS app (SwiftUI, macOS 26+, Apple Silicon), at feature parity with Nativity-iOS. Forked from the iOS sources; platform differences live in `Sources/Core/Platform.swift` and `#if os()` blocks.
+Native macOS app (SwiftUI, macOS 15+, Apple Silicon; Liquid Glass and Apple Intelligence features light up on macOS 26), at feature parity with Nativity-iOS. Forked from the iOS sources; platform differences live in `Sources/Core/Platform.swift` and `#if os()` blocks.
 
 ```bash
 xcodegen generate

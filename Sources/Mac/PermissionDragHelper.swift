@@ -40,7 +40,7 @@ private struct DragHelperView: View {
             Button("Done", action: close).buttonStyle(.plain).font(.system(size: 13, weight: .semibold)).foregroundStyle(Color.nvAccentText)
         }
         .padding(14).frame(width: 420, height: 78)
-        .glassEffect(.regular, in: .rect(cornerRadius: 22))
+        .nvGlassEffect(.regular, in: .rect(cornerRadius: 22))
         .frame(width: 420, height: 92)
     }
 }

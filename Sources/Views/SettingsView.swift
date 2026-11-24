@@ -82,7 +82,7 @@ struct SettingsView: View {
         let rows = stride(from: 0, to: tiles.count, by: perRow).map { Array(tiles[$0..<min($0 + perRow, tiles.count)]) }
         ScrollView {
             VStack(spacing: 28) {
-                GlassEffectContainer(spacing: 14) {
+                NvGlassContainer(spacing: 14) {
                     Grid(horizontalSpacing: 14, verticalSpacing: 14) {
                         ForEach(rows.indices, id: \.self) { r in
                             GridRow {
@@ -281,7 +281,7 @@ struct SettingsView: View {
                     Button("Copy diagnostics") { Platform.copy(diagnostics.report) }
                     Button("Clear", role: .destructive) { diagnostics.clear() }
                 }
-                .buttonStyle(.glass)
+                .nvSystemGlassButton()
                 Text("Timing of offline reading, kept only on this \(Platform.device). Tap the version number five times to switch this off.")
                     .font(.footnote).foregroundStyle(.secondary).multilineTextAlignment(.center)
             }
@@ -328,7 +328,7 @@ private struct SettingsTile: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .aspectRatio(0.86, contentMode: .fit)
         .contentShape(.rect(cornerRadius: 28))
-        .glassEffect(.regular.interactive(), in: .rect(cornerRadius: 28))
+        .nvGlassEffect(.regular.interactive(), in: .rect(cornerRadius: 28))
         .accessibilityElement(children: .combine)
         .accessibilityHint("Opens \(title) settings")
     }
@@ -468,7 +468,7 @@ Group {
                     Label("\(provider.name) is in use", systemImage: "checkmark.circle.fill")
                         .font(.system(size: 16, weight: .semibold)).foregroundStyle(Color.nvAccentText)
                         .frame(maxWidth: .infinity).frame(height: 56)
-                        .glassEffect(.regular, in: .capsule)
+                        .nvGlassEffect(.regular, in: .capsule)
                 } else {
                     if !settings.hasKey(provider) {
                         Text("Add a key first to use \(provider.name).").font(.system(size: 14)).foregroundStyle(Color.nvMuted)
@@ -511,7 +511,7 @@ struct OfflineServicePage: View {
             .padding(.horizontal, 28).padding(.vertical, 12).padding(.bottom, 70)
             .frame(maxWidth: Platform.contentWidth).frame(maxWidth: .infinity)
         }
-        .scrollEdgeEffectStyle(.soft, for: .bottom)
+        .nvSoftScrollEdge(for: .bottom)
         // Whether Offline is the service in use sits at the foot of the page, after the models, not above them where it
         // could be taken for one of the choices.
         .safeAreaInset(edge: .bottom) {
@@ -520,12 +520,12 @@ struct OfflineServicePage: View {
                     Label("Offline is in use", systemImage: "checkmark.circle.fill")
                         .font(.system(size: 16, weight: .semibold)).foregroundStyle(Color.nvAccentText)
                         .frame(maxWidth: .infinity).frame(height: 56)
-                        .glassEffect(.regular, in: .capsule)
+                        .nvGlassEffect(.regular, in: .capsule)
                 } else if waiting {
                     Label("Switches to Offline when the download finishes", systemImage: "arrow.down.circle")
                         .font(.system(size: 15)).foregroundStyle(Color.nvMuted)
                         .frame(maxWidth: .infinity).frame(minHeight: 56)
-                        .glassEffect(.regular, in: .capsule)
+                        .nvGlassEffect(.regular, in: .capsule)
                 } else {
                     NvButton(title: "Use Offline") { settings.chooseOffline() }
                 }

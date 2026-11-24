@@ -138,7 +138,7 @@ private struct MeetingLive: View {
                 .buttonStyle(.glass(.primary)).keyboardShortcut(".", modifiers: .command)
         }
         .padding(.leading, 20).padding(.trailing, 10).frame(height: 52).fixedSize()
-        .glassEffect(.regular, in: .capsule)
+        .nvGlassEffect(.regular, in: .capsule)
         .overlay(Capsule().strokeBorder(Color.nvLine.opacity(0.7), lineWidth: 1))
         .padding(.bottom, 24)
     }

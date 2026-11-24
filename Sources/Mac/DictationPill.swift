@@ -52,7 +52,7 @@ struct DictationPill: View {
                     .lineLimit(2).multilineTextAlignment(.center)
                     .padding(.horizontal, 16).padding(.vertical, 10)
                     .frame(maxWidth: 420)
-                    .glassEffect(.regular, in: .rect(cornerRadius: 20))
+                    .nvGlassEffect(.regular, in: .rect(cornerRadius: 20))
                     .transition(.opacity.combined(with: .scale(scale: 0.96, anchor: .bottom)))
             }
             capsule(phase, level: tr.level)
@@ -118,7 +118,7 @@ struct DictationPill: View {
                 .frame(width: 36, height: 36).contentShape(.circle)
         }
         .buttonStyle(.plain)
-        .glassEffect(.regular.interactive(), in: .circle)
+        .nvGlassEffect(.regular.interactive(), in: .circle)
         .accessibilityLabel("Cancel dictation")
     }
 
