@@ -82,9 +82,13 @@ struct MacShell: View {
         return list + [.about, .licences]
     }
 
+    /// The sidebar does not resize: wide enough for every name on one line ("Experimental", "Meetings", "Transcribe"), with room
+    /// for a larger text size.
+    static let sidebarWidth: CGFloat = 232
+
     var body: some View {
         NavigationSplitView(columnVisibility: $columns) {
-            sidebar.navigationSplitViewColumnWidth(min: 200, ideal: 220, max: 260).toolbar(removing: .sidebarToggle)
+            sidebar.navigationSplitViewColumnWidth(Self.sidebarWidth).toolbar(removing: .sidebarToggle)
         } detail: {
             ZStack { detail }
                 .background(NvBackdrop())
@@ -221,7 +225,7 @@ struct SidebarRow: View {
         Button(action: action) {
             HStack(spacing: 10) {
                 NvIcon(name: symbol, size: 18).frame(width: 22)
-                Text(title).font(.system(size: 14, weight: selected ? .semibold : .regular))
+                Text(title).font(.system(size: 14, weight: selected ? .semibold : .regular)).lineLimit(1)
                 Spacer(minLength: 0)
                 if badge { Circle().fill(Color.nvDanger).frame(width: 7, height: 7) }
             }
@@ -239,9 +243,11 @@ struct SidebarRow: View {
 }
 
 
-/// The sidebar button, put into the window's title bar beside the close, minimise and zoom buttons as a real AppKit control. In the
-/// title bar a SwiftUI button drawn over the window does not get the clicks; a title-bar accessory always does, and it stays put
-/// whether the sidebar is open or closed. Its icon shows which.
+/// The sidebar button: a plain icon on the title bar, just after the close, minimise and zoom buttons, drawn like part of the window
+/// (no glass, no border), and in the same place whether the sidebar is open or closed. Its icon shows which.
+///
+/// It sits in the title bar's own view as an AppKit button, because a SwiftUI button drawn there does not get the clicks. The window is
+/// given an (empty) unified toolbar, which makes the title bar the taller modern kind, so the window buttons keep their usual margins.
 private struct TitlebarSidebarButton: NSViewRepresentable {
     let open: Bool
     let toggle: () -> Void
@@ -262,19 +268,29 @@ private struct TitlebarSidebarButton: NSViewRepresentable {
         let open = self.open
         DispatchQueue.main.async {
             guard let window = view.window else { return }
-            if c.button == nil {
-                let button = NSButton(frame: NSRect(x: 4, y: 0, width: 32, height: 28))
+            if window.toolbar == nil {
+                let toolbar = NSToolbar(identifier: "space.asit.nativity.main")
+                toolbar.showsBaselineSeparator = false
+                window.toolbar = toolbar
+            }
+            window.toolbarStyle = .unifiedCompact
+            window.titleVisibility = .hidden
+            if c.button == nil, let zoom = window.standardWindowButton(.zoomButton), let bar = zoom.superview {
+                let button = NSButton(frame: .zero)
                 button.isBordered = false
-                button.bezelStyle = .accessoryBarAction
+                button.bezelStyle = .regularSquare
                 button.imagePosition = .imageOnly
+                button.focusRingType = .none
                 button.target = c
                 button.action = #selector(Coordinator.press)
-                let holder = NSView(frame: NSRect(x: 0, y: 0, width: 40, height: 28))
-                holder.addSubview(button)
-                let accessory = NSTitlebarAccessoryViewController()
-                accessory.view = holder
-                accessory.layoutAttribute = .leading
-                window.addTitlebarAccessoryViewController(accessory)
+                button.translatesAutoresizingMaskIntoConstraints = false
+                bar.addSubview(button)
+                NSLayoutConstraint.activate([
+                    button.leadingAnchor.constraint(equalTo: zoom.trailingAnchor, constant: 16),
+                    button.centerYAnchor.constraint(equalTo: zoom.centerYAnchor),
+                    button.widthAnchor.constraint(equalToConstant: 24),
+                    button.heightAnchor.constraint(equalToConstant: 24),
+                ])
                 c.button = button
             }
             guard c.shownOpen != open, let button = c.button else { return }
@@ -282,8 +298,10 @@ private struct TitlebarSidebarButton: NSViewRepresentable {
             let renderer = ImageRenderer(content: NvIcon(name: open ? "sidebar.open" : "sidebar.closed", size: 18).foregroundStyle(.black))
             renderer.scale = window.backingScaleFactor
             if let image = renderer.nsImage { image.isTemplate = true; button.image = image }
-            button.contentTintColor = .secondaryLabelColor
+            // A quiet grey, like the window's own lettering: part of the window, not a control laid on it.
+            button.contentTintColor = .tertiaryLabelColor
             button.toolTip = open ? "Hide the sidebar" : "Show the sidebar"
+            button.setAccessibilityLabel(button.toolTip)
         }
     }
 }

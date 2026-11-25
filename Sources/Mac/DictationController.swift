@@ -84,8 +84,8 @@ final class DictationController {
         if let raw = ProcessInfo.processInfo.environment["NV_TRIGGER"], let t = DictationTrigger(rawValue: raw) { hotkey.trigger = t }
         #endif
         #if DEBUG
-        // A benchmark run is a second copy of the app: it must never answer the key, or every dictation would be typed twice.
-        if SttBench.isRunning { if hotkey.isRunning { hotkey.stop() }; return }
+        // A benchmark run, or a copy started with `-nokey` for screenshots, is a second copy of the app: it must never answer the key, or every dictation would be typed twice.
+        if SttBench.isRunning || CommandLine.arguments.contains("-nokey") { if hotkey.isRunning { hotkey.stop() }; return }
         #endif
         if d.enabled, settings.data.onboarded || preview {
             if !hotkey.isRunning, !hotkey.start(), !registered { registered = true; HotkeyMonitor.register() }
