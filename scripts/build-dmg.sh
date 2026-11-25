@@ -47,7 +47,7 @@ xcodebuild -project Nativity.xcodeproj -scheme Nativity -configuration Direct -d
   CODE_SIGN_STYLE=Manual CODE_SIGN_IDENTITY="$SIGN_IDENTITY" DEVELOPMENT_TEAM="$TEAM" \
   MARKETING_VERSION="$VERSION" CURRENT_PROJECT_VERSION="$BUILD" OTHER_CODE_SIGN_FLAGS="--timestamp" CODE_SIGN_INJECT_BASE_ENTITLEMENTS=NO
 APP="$OUT/dd/Build/Products/Direct/Nativity.app"
-codesign --verify --deep --strict --verbose=2 "$APP"
+scripts/sign-sparkle.sh "$APP" "$SIGN_IDENTITY"   # also verifies the whole app's signature
 
 if [[ "$SKIP_NOTARIZE" != "1" ]]; then
   echo "Notarizing the app..."
@@ -73,5 +73,5 @@ SHA="$(shasum -a 256 "$DMG" | awk '{print $1}')"
 echo "DMG: $DMG"
 echo "sha256: $SHA"
 if [[ -n "${GITHUB_OUTPUT:-}" ]]; then
-  { echo "dmg=$DMG"; echo "sha=$SHA"; echo "version=$VERSION"; } >> "$GITHUB_OUTPUT"
+  { echo "dmg=$DMG"; echo "sha=$SHA"; echo "version=$VERSION"; echo "build=$BUILD"; } >> "$GITHUB_OUTPUT"
 fi

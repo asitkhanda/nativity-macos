@@ -14,7 +14,17 @@ struct NativityCommands: Commands {
     let tr: Transcriber
     let settings: AppSettings
 
+    init(tr: Transcriber, settings: AppSettings) {
+        self.tr = tr
+        self.settings = settings
+        // Built with the app's menus at launch, so the updater starts then and keeps its daily check.
+        MainActor.assumeIsolated { AppUpdater.start() }
+    }
+
     var body: some Commands {
+        CommandGroup(after: .appInfo) {
+            CheckForUpdatesButton()
+        }
         // Settings live inside the main window, as on iPhone, so the system's own Settings window has nothing to show.
         CommandGroup(replacing: .appSettings) {
             Button("Settings…") { NotificationCenter.default.post(name: .nvOpenSettings, object: nil) }

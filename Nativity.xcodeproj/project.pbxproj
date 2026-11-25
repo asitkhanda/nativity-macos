@@ -10,6 +10,7 @@
 		010381F533E6DEDE12D1687A /* Lines.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0149F1BD11FECAAC3076A5A0 /* Lines.swift */; };
 		054AD58C364C6982AB263D9B /* VoiceGlowKit in Frameworks */ = {isa = PBXBuildFile; productRef = C8AAF7AFE8B639CC17144CA9 /* VoiceGlowKit */; };
 		088CCAE49EB5DE5EB65067A8 /* LiteSession.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8953ACE3AA89B2CDEFF86EB6 /* LiteSession.swift */; };
+		0D337726E9A7B564714D6B9C /* Sparkle in Frameworks */ = {isa = PBXBuildFile; productRef = 6E2DD1B8D68303635A4F3771 /* Sparkle */; };
 		1357E5E2F74BA42CA050EEE1 /* GlowTheme.swift in Sources */ = {isa = PBXBuildFile; fileRef = F30B388A1AC8B1C0E81434D4 /* GlowTheme.swift */; };
 		16B1CAA8D5A3B7EB07E2AF28 /* Transcriber.swift in Sources */ = {isa = PBXBuildFile; fileRef = 48E2824CACA4FDE449FF02EC /* Transcriber.swift */; };
 		1A458ABD9BC77B5ECE0D0144 /* OfflineModelStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = B71115934565D7321E8331B4 /* OfflineModelStore.swift */; };
@@ -25,6 +26,7 @@
 		2E32BB8AAD64D056B8CFCC92 /* MacSettingsPages.swift in Sources */ = {isa = PBXBuildFile; fileRef = 33C050A8BD106119E353E56C /* MacSettingsPages.swift */; };
 		2FCFB5E490B17501DCF5BC6B /* Stt.swift in Sources */ = {isa = PBXBuildFile; fileRef = 941BAF7ABC84BEE91FFD2471 /* Stt.swift */; };
 		30D844895A61A289D3E878C2 /* SavedDetail.swift in Sources */ = {isa = PBXBuildFile; fileRef = 357898B9C4AF99D1A6707E7A /* SavedDetail.swift */; };
+		389C8A50DDC4AB56DFB38459 /* AppUpdater.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0E13EE26B39AA7FAF72126A4 /* AppUpdater.swift */; };
 		394659CCCCB9F4B9642BBE73 /* OfflineEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = 649460DA6E104069EDC1BF82 /* OfflineEngine.swift */; };
 		3A7F667D007E0C1492CFFBA6 /* Design.swift in Sources */ = {isa = PBXBuildFile; fileRef = 640F4BC6912712F85174F04C /* Design.swift */; };
 		3C302CB07B4BCD756F446BB1 /* ExperimentalPage.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7ACF8B5761006B7C16AB499C /* ExperimentalPage.swift */; };
@@ -129,6 +131,7 @@
 		02333013C27049CE545480C7 /* Diagnostics.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Diagnostics.swift; sourceTree = "<group>"; };
 		051216FA618DB77290450BF6 /* IndicTarget.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IndicTarget.swift; sourceTree = "<group>"; };
 		0ABC8452AE5364CB447F204B /* LiftShader.metal */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.metal; path = LiftShader.metal; sourceTree = "<group>"; };
+		0E13EE26B39AA7FAF72126A4 /* AppUpdater.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppUpdater.swift; sourceTree = "<group>"; };
 		0ECB56F64C98E821656A6D25 /* Main.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Main.swift; sourceTree = "<group>"; };
 		10770296711069C622930F21 /* BPETokenizer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BPETokenizer.swift; sourceTree = "<group>"; };
 		14C2CAE6820D33D871C64C75 /* KeyConflicts.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KeyConflicts.swift; sourceTree = "<group>"; };
@@ -248,6 +251,7 @@
 				054AD58C364C6982AB263D9B /* VoiceGlowKit in Frameworks */,
 				AF5995269C9AEE77322096F0 /* BeamKit in Frameworks */,
 				41931B875101C34234D98A81 /* TranscribeCpp in Frameworks */,
+				0D337726E9A7B564714D6B9C /* Sparkle in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -265,6 +269,7 @@
 		17797ABD11A5B29432E7E1D9 /* Mac */ = {
 			isa = PBXGroup;
 			children = (
+				0E13EE26B39AA7FAF72126A4 /* AppUpdater.swift */,
 				7D73458A7EFA0A417EBB4AAD /* BackgroundModels.swift */,
 				640F4BC6912712F85174F04C /* Design.swift */,
 				EA0E9594A43E897AE21B9CFA /* DictationCleanup.swift */,
@@ -491,6 +496,7 @@
 				C8AAF7AFE8B639CC17144CA9 /* VoiceGlowKit */,
 				8310C2873C8DF3D4305DE4FA /* BeamKit */,
 				EE5767460916C2E3AB6D6F0B /* TranscribeCpp */,
+				6E2DD1B8D68303635A4F3771 /* Sparkle */,
 			);
 			productName = Nativity;
 			productReference = EDBCD314BB0FBB169F8E62DA /* Nativity.app */;
@@ -521,6 +527,7 @@
 			minimizedProjectReferenceProxies = 1;
 			packageReferences = (
 				C4BB5248E7CFC777C8F07295 /* XCRemoteSwiftPackageReference "Libraries.dev" */,
+				93AF5FFA1BEAF219B1A0E50E /* XCRemoteSwiftPackageReference "Sparkle" */,
 				EEC6B51D76ADF44176FC5E72 /* XCRemoteSwiftPackageReference "mlx-swift-lm" */,
 				F43C4CAECE17FF6DD49A5542 /* XCRemoteSwiftPackageReference "swift-huggingface" */,
 				048D3403F17A64076EFA4B55 /* XCRemoteSwiftPackageReference "swift-transformers" */,
@@ -560,6 +567,7 @@
 			files = (
 				87D25685C4514FC2203724E9 /* AboutPage.swift in Sources */,
 				CA16B38FFCBA0E44FC7CF181 /* AppSettings.swift in Sources */,
+				389C8A50DDC4AB56DFB38459 /* AppUpdater.swift in Sources */,
 				236D95D8AE87FB1E314D1820 /* AppleSpeech.swift in Sources */,
 				ECE6E3DCAA6BD7588DD0D2B1 /* AudioCapture.swift in Sources */,
 				D446C8830F05D38A7A845683 /* BPETokenizer.swift in Sources */,
@@ -670,6 +678,7 @@
 				CODE_SIGN_ENTITLEMENTS = Nativity.entitlements;
 				COMBINE_HIDPI_IMAGES = YES;
 				ENABLE_HARDENED_RUNTIME = YES;
+				INFOPLIST_FILE = config/Info.plist;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/../Frameworks",
@@ -831,6 +840,7 @@
 				CODE_SIGN_ENTITLEMENTS = Nativity.entitlements;
 				COMBINE_HIDPI_IMAGES = YES;
 				ENABLE_HARDENED_RUNTIME = YES;
+				INFOPLIST_FILE = config/Info.plist;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/../Frameworks",
@@ -854,6 +864,7 @@
 				CODE_SIGN_ENTITLEMENTS = "Nativity-Debug.entitlements";
 				COMBINE_HIDPI_IMAGES = YES;
 				ENABLE_HARDENED_RUNTIME = YES;
+				INFOPLIST_FILE = config/Info.plist;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/../Frameworks",
@@ -994,6 +1005,14 @@
 				minimumVersion = 1.3.0;
 			};
 		};
+		93AF5FFA1BEAF219B1A0E50E /* XCRemoteSwiftPackageReference "Sparkle" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/sparkle-project/Sparkle";
+			requirement = {
+				kind = upToNextMajorVersion;
+				minimumVersion = 2.7.0;
+			};
+		};
 		C4BB5248E7CFC777C8F07295 /* XCRemoteSwiftPackageReference "Libraries.dev" */ = {
 			isa = XCRemoteSwiftPackageReference;
 			repositoryURL = "https://github.com/Jakubantalik/Libraries.dev";
@@ -1030,6 +1049,11 @@
 			isa = XCSwiftPackageProductDependency;
 			package = EEC6B51D76ADF44176FC5E72 /* XCRemoteSwiftPackageReference "mlx-swift-lm" */;
 			productName = MLXLLM;
+		};
+		6E2DD1B8D68303635A4F3771 /* Sparkle */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 93AF5FFA1BEAF219B1A0E50E /* XCRemoteSwiftPackageReference "Sparkle" */;
+			productName = Sparkle;
 		};
 		72999113E10701776B714574 /* onnxruntime */ = {
 			isa = XCSwiftPackageProductDependency;

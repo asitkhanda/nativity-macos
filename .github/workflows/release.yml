@@ -1,7 +1,8 @@
 name: Release
 
 # Push a tag like v1.0.0 (it must match MARKETING_VERSION in project.yml). The Mac build is signed with the Developer ID
-# certificate, notarized, packed into a DMG and published to the public releases repo; then the Homebrew cask is bumped.
+# certificate, notarized, packed into a DMG and published to the public releases repo with a signed Sparkle appcast.xml (the app's
+# in-app updates read it from the newest release); then the Homebrew cask is bumped.
 on:
   push:
     tags:
@@ -18,6 +19,9 @@ concurrency:
 env:
   RELEASES_REPO: asitkhanda/nativity-macos-releases
   TAP_REPO: asitkhanda/homebrew-nativity-tap
+  # The first version with in-app updates (Sparkle). Once the cask's current version is at least this, the cask gets
+  # `auto_updates true`; before that, brew upgrade must still deliver it to copies that cannot update themselves.
+  SPARKLE_SINCE: "1.1.2"
 
 jobs:
   release:
@@ -61,6 +65,17 @@ jobs:
           BUILD: ${{ github.run_number }}
         run: scripts/build-dmg.sh
 
+      - name: Sign the update and write the appcast
+        env:
+          SPARKLE_PRIVATE_KEY: ${{ secrets.SPARKLE_PRIVATE_KEY }}
+          VERSION: ${{ steps.build.outputs.version }}
+          BUILD: ${{ steps.build.outputs.build }}
+          DMG: ${{ steps.build.outputs.dmg }}
+        run: |
+          if [ -z "$SPARKLE_PRIVATE_KEY" ]; then echo "Add the SPARKLE_PRIVATE_KEY secret (see scripts/make-appcast.sh)."; exit 1; fi
+          printf '%s\n' "$SPARKLE_PRIVATE_KEY" | scripts/make-appcast.sh "$DMG" "$VERSION" "$BUILD" \
+            "https://github.com/$RELEASES_REPO/releases/download/v$VERSION/Nativity-$VERSION.dmg" "$RUNNER_TEMP/appcast.xml"
+
       - name: Upload DMG artifact
         uses: actions/upload-artifact@v4
         with:
@@ -89,12 +104,12 @@ jobs:
           Or download the DMG below, open it and drag Nativity to Applications.
           NOTES
           # Also published as plain Nativity.dmg, so https://github.com/<repo>/releases/latest/download/Nativity.dmg (the website's
-          # download button) always gives the newest version.
+          # download button) always gives the newest version. appcast.xml likewise, at .../releases/latest/download/appcast.xml.
           cp "$DMG" "$RUNNER_TEMP/Nativity.dmg"
           if gh release view "v$VERSION" --repo "$RELEASES_REPO" >/dev/null 2>&1; then
-            gh release upload "v$VERSION" "$DMG" "$RUNNER_TEMP/Nativity.dmg" --repo "$RELEASES_REPO" --clobber
+            gh release upload "v$VERSION" "$DMG" "$RUNNER_TEMP/Nativity.dmg" "$RUNNER_TEMP/appcast.xml" --repo "$RELEASES_REPO" --clobber
           else
-            gh release create "v$VERSION" "$DMG" "$RUNNER_TEMP/Nativity.dmg" --repo "$RELEASES_REPO" --title "Nativity $VERSION for Mac" --notes-file "$RUNNER_TEMP/notes.md" --latest
+            gh release create "v$VERSION" "$DMG" "$RUNNER_TEMP/Nativity.dmg" "$RUNNER_TEMP/appcast.xml" --repo "$RELEASES_REPO" --title "Nativity $VERSION for Mac" --notes-file "$RUNNER_TEMP/notes.md" --latest
           fi
 
       - name: Bump Homebrew cask
@@ -105,7 +120,10 @@ jobs:
         run: |
           git clone --depth 1 "https://x-access-token:${GH_TOKEN}@github.com/${TAP_REPO}.git" "$RUNNER_TEMP/tap"
           cd "$RUNNER_TEMP/tap"
-          "$GITHUB_WORKSPACE/scripts/bump-homebrew-cask.sh" "$VERSION" "$SHA" Casks/nativity.rb
+          CURRENT=$(sed -n 's/^ *version "\(.*\)"/\1/p' Casks/nativity.rb | head -1)
+          AUTO_UPDATES=0
+          if [ "$(printf '%s\n%s\n' "$SPARKLE_SINCE" "$CURRENT" | sort -V | head -1)" = "$SPARKLE_SINCE" ]; then AUTO_UPDATES=1; fi
+          AUTO_UPDATES=$AUTO_UPDATES "$GITHUB_WORKSPACE/scripts/bump-homebrew-cask.sh" "$VERSION" "$SHA" Casks/nativity.rb
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add Casks/nativity.rb

@@ -56,6 +56,8 @@ struct MenuBarContent: View {
             Divider().padding(.vertical, 8)
             row("Open Nativity", symbol: "macwindow") { openMain() }
             row("Settings…", symbol: "gearshape") { openMain(); NotificationCenter.default.post(name: .nvOpenSettings, object: nil) }
+            row("Check for Updates…", symbol: "arrow.down.circle") { AppUpdater.shared.checkForUpdates() }
+                .disabled(!AppUpdater.shared.canCheckForUpdates)
             row("Quit Nativity", symbol: "power") { NSApp.terminate(nil) }
         }
         .padding(12)

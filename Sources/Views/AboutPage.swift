@@ -21,6 +21,9 @@ Group {
                 row("Build", AppInfo.build)
             }.glassRows()
 }
+            #if os(macOS)
+            UpdatesSection()
+            #endif
             Section {
 Group {
                 LabeledContent("Created by") {
@@ -44,3 +47,24 @@ Group {
         }
     }
 }
+
+#if os(macOS)
+/// Settings, About: check for a newer version now, and whether to install new versions without asking.
+private struct UpdatesSection: View {
+    @Bindable private var updater = AppUpdater.shared
+
+    var body: some View {
+        Section {
+Group {
+            Toggle("Automatically download and install updates", isOn: $updater.automaticallyInstalls)
+            LabeledContent("Updates") {
+                Button("Check for Updates…") { updater.checkForUpdates() }
+                    .disabled(!updater.canCheckForUpdates)
+            }
+        }.glassRows()
+} footer: {
+            Text("Nativity checks for a new version once a day. When this is off, it asks before downloading anything.")
+        }
+    }
+}
+#endif

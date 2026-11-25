@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!-- Keys Xcode's generated Info.plist cannot express; merged into it at build time. -->
+<plist version="1.0">
+<dict>
+	<!-- Sparkle: the appcast is attached to every release, so the newest release's copy is always at this URL. -->
+	<key>SUFeedURL</key>
+	<string>https://github.com/asitkhanda/nativity-macos-releases/releases/latest/download/appcast.xml</string>
+	<!-- The EdDSA public key that every update must be signed with (its private half is the SPARKLE_PRIVATE_KEY Actions secret). -->
+	<key>SUPublicEDKey</key>
+	<string>/NJC3Hywm9QCBdL/t+IJefLM4M/keWe60DleHdHk6vU=</string>
+	<!-- Check once a day, once the user has agreed to automatic checks (Sparkle asks on the second launch). -->
+	<key>SUScheduledCheckInterval</key>
+	<integer>86400</integer>
+	<!-- Offer the "Automatically download and install updates" choice; it stays off until the user turns it on. -->
+	<key>SUAllowsAutomaticUpdates</key>
+	<true/>
+	<key>SUAutomaticallyUpdate</key>
+	<false/>
+	<!-- Updates must be signed with the key above, and the app's Developer ID signature must match too. -->
+	<key>SUVerifyUpdateBeforeExtraction</key>
+	<true/>
+	<!-- The appcast itself is signed with the same key (scripts/make-appcast.sh), so a tampered feed is refused. -->
+	<key>SURequireSignedFeed</key>
+	<true/>
+</dict>
+</plist>
