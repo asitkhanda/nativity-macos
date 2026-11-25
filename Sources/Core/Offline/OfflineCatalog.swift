@@ -164,7 +164,15 @@ extension OfflineCatalog {
 extension OfflineTier {
     /// Which tier to suggest. Lite is the default for everyone: it is about 30 MB, starts at once, and keeps English words in
     /// English letters. Quick and Accurate stay available, and are suggested per language where they read more precisely.
-    static var recommended: OfflineTier { .lite }
+    /// On a Mac, IndicConformer XL: one download for all 22 languages, and the most accurate across them (character errors 2–10%
+    /// on real speech, against 10–22% for Shruti). A Mac has the room for it; Shruti is for small phones.
+    static var recommended: OfflineTier {
+        #if os(macOS)
+        .accurate
+        #else
+        .lite
+        #endif
+    }
 }
 
 enum ByteFormat {

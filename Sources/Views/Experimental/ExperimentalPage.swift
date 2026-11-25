@@ -36,6 +36,13 @@ struct ExperimentalPage: View {
                             }
                             .buttonStyle(.plain)
                         }
+                        FeatureCard(icon: .languageHints, title: "Type in English letters",
+                                    blurb: IndicRoman.supports(lang.id)
+                                        ? "Speak \(lang.name) and it is typed the way people text it, in English letters: \"main kal office jaunga\". Spellings follow rules and a word list, so a few may differ from how you would write them."
+                                        : ["ne", "ur", "ks", "mai"].contains(lang.id)
+                                            ? "Speak \(lang.name) and it is typed in English letters, the way people text it. For \(lang.name) this uses Apple's own speech model, on macOS 26 and later."
+                                            : "For Hindi, Marathi, Gujarati, Punjabi, Bengali, Odia, Tamil, Telugu, Kannada and Malayalam, and with Apple's speech model Nepali, Urdu, Kashmiri and Maithili. \(lang.name) is not covered yet.",
+                                    isOn: Binding(get: { settings.experimental.typesInEnglishLetters }, set: { settings.experimental.englishLetters = $0 }), feature: nil, language: lang)
                         #endif
                         FeatureCard(icon: .saveTranscripts, title: "Save transcripts",
                                     blurb: "Keep each recording's text on this \(Platform.device). No audio is kept.",

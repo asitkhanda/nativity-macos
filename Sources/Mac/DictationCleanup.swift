@@ -41,7 +41,7 @@ enum DictationCleanup {
 /// you said. It is told to change nothing else, gives up after a few seconds, and its answer is thrown away unless it uses
 /// only words that were said, so it can never put words in your mouth.
 enum DictationPolish {
-    static func available(for language: String) -> Bool { appleAvailable(for: language) || EnglishWriter.canWrite(language) }
+    static func available(for language: String) -> Bool { language == "en" && (appleAvailable(for: language) || EnglishWriter.canWrite(language)) }
 
     private static func appleAvailable(for language: String) -> Bool {
         if EnglishWriter.forced && EnglishWriter.canWrite(language) { return false }
@@ -55,6 +55,7 @@ enum DictationPolish {
 
     /// Why it is not available, in plain words, for Settings.
     static func unavailableReason(for language: String) -> String? {
+        if language != "en" { return "Removing ums is for English. In \(Languages.byId(language).name), words are often said twice on purpose, so they are kept as spoken." }
         if EnglishWriter.canWrite(language) { return nil }
         if #unavailable(macOS 26.0) {
             return language == "en"
@@ -83,7 +84,9 @@ enum DictationPolish {
 
     static func polish(_ text: String, language: String) async -> String {
         // A very long dictation is left as it was said: polishing it would take long and the model drifts over long text.
-        guard text.count > 12, text.split(separator: " ").count <= 400, needsPolish(text), available(for: language) else { return text }
+        // English only. Its cues are English fillers, and the Indian languages say words twice on purpose ("धीरे धीरे", "बार बार"),
+        // which a stutter rule would wrongly take out.
+        guard language == "en", text.count > 12, text.split(separator: " ").count <= 400, needsPolish(text), available(for: language) else { return text }
         if !appleAvailable(for: language) {
             // No Apple Intelligence: the English writing model does the same job, and gets longer because it may have to load first.
             return await withTaskGroup(of: String?.self) { group in

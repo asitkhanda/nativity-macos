@@ -23,6 +23,9 @@ struct NativityApp: App {
         _ = PackStore.shared          // reattaches any pack download that was running when the app last closed
         SupportStore.shared.startListening()  // finishes any gift that was approved while the app was closed
         _ = NetworkStatus.shared      // starts watching the connection at launch, so it is known by the time it is needed
+        #if DEBUG
+        MainActor.assumeIsolated { SttBench.runIfAsked() }
+        #endif
     }
 
     var body: some Scene {

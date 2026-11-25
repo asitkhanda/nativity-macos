@@ -27,6 +27,9 @@ struct Experimental: Codable, Equatable {
     var meetingsTab: Bool?
     var showsTranscribe: Bool { transcribeTab ?? false }
     var showsMeetings: Bool { meetingsTab ?? false }
+    /// Mac only: dictation in an Indian language is typed in English letters. Optional so older settings still load.
+    var englishLetters: Bool?
+    var typesInEnglishLetters: Bool { englishLetters ?? false }
     var anyOn: Bool { saveTranscripts || scriptConversion || translation || summary || languageHints || speakerLabels }
 }
 
@@ -159,7 +162,8 @@ final class AppSettings {
         let catalog = OfflineCatalog.shared
         if let chosen = data.offlineTier { return catalog.effectiveTier(chosen, language: data.language) }
         let alreadyThere: OfflineTier? = MainActor.assumeIsolated {
-            [OfflineTier.quick, .vaani, .accurate].first { tier in
+            // Best first. Measured on real speech in 14 languages (FLEURS), XL and SraVaani make about half the mistakes of Quick.
+            [OfflineTier.accurate, .vaani, .quick].first { tier in
                 catalog.package(tier, language: data.language).map { OfflineModelStore.shared.isInstalled($0) } ?? false
             }
         }

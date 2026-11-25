@@ -83,6 +83,10 @@ final class DictationController {
         // `NV_TRIGGER=rightOption` tries the key with synthetic key events, which fn cannot be given.
         if let raw = ProcessInfo.processInfo.environment["NV_TRIGGER"], let t = DictationTrigger(rawValue: raw) { hotkey.trigger = t }
         #endif
+        #if DEBUG
+        // A benchmark run is a second copy of the app: it must never answer the key, or every dictation would be typed twice.
+        if SttBench.isRunning { if hotkey.isRunning { hotkey.stop() }; return }
+        #endif
         if d.enabled, settings.data.onboarded || preview {
             if !hotkey.isRunning, !hotkey.start(), !registered { registered = true; HotkeyMonitor.register() }
         } else if hotkey.isRunning {
@@ -91,7 +95,7 @@ final class DictationController {
         if hotkeyActive != hotkey.isRunning { hotkeyActive = hotkey.isRunning }
         // Once the key is being watched there is little to wait for, so check far less often and let the Mac idle.
         scheduleRetry(every: hotkey.isRunning ? 20 : 1.5)
-        warmEnglish()
+        warmModel()
     }
 
     @ObservationIgnored private var retryEvery = 0.0
@@ -104,13 +108,26 @@ final class DictationController {
         }
     }
 
-    /// Loads the English model once, ahead of the first dictation, so the key never waits for it.
-    @ObservationIgnored private var warmedEnglish = false
-    private func warmEnglish() {
-        guard !warmedEnglish, let settings, settings.data.language == "en", settings.dictation.enabled, hotkey.isRunning,
-              let package = OfflineCatalog.shared.package(.english, language: "en"), OfflineModelStore.shared.isInstalled(package) else { return }
-        warmedEnglish = true
-        EnglishEngine.shared.preload(package: package, directory: OfflineModelStore.shared.directory(package))
+    /// Loads the dictation model ahead of the first dictation, so the key never waits for it. Done again when the language or model
+    /// changes. Without it the first press of the day loads the model first, and "listening" shows late.
+    @ObservationIgnored private var warmedKey: String?
+    private func warmModel() {
+        guard let settings, settings.dictation.enabled, hotkey.isRunning, settings.data.provider == .offline else { return }
+        if AppleSpeech26.needsRefresh { AppleSpeech26.refresh() }
+        let language = settings.data.language
+        if language == "en" {
+            guard warmedKey != "en", let package = OfflineCatalog.shared.package(.english, language: "en"), OfflineModelStore.shared.isInstalled(package) else { return }
+            warmedKey = "en"
+            EnglishEngine.shared.preload(package: package, directory: OfflineModelStore.shared.directory(package))
+            return
+        }
+        guard let package = settings.offlinePackage, OfflineModelStore.shared.isInstalled(package) else { return }
+        let key = "\(language)/\(package.id)"
+        guard warmedKey != key else { return }
+        warmedKey = key
+        let directory = OfflineModelStore.shared.directory(package)
+        if package.tier == .lite { LiteEngine.shared.preload(package: package, directory: directory) }
+        else { OfflineEngine.shared.preload(package: package, language: language, directory: directory) }
     }
 
     // MARK: The key
@@ -292,8 +309,8 @@ final class DictationController {
             await transcriber.stop()
             // The speech model closes by itself once it has said the last words; don't wait forever.
             var waited = 0.0
-            // The English model reads the whole recording once the key is let go, so a long one takes longer than the others.
-            let limit = settings.data.language == "en" ? 60.0 : 12.0
+            // The offline models read the whole recording once the key is let go, so a long one takes longer than the online services.
+            let limit = settings.data.provider == .offline ? 60.0 : 12.0
             while transcriber.status != .idle, waited < limit { try? await Task.sleep(for: .milliseconds(100)); waited += 0.1 }
             let raw = transcriber.text
             transcriber.clear()
@@ -306,6 +323,8 @@ final class DictationController {
                 return
             }
             if d.polish { text = await DictationPolish.polish(text, language: lang) }
+            // Experimental: the way people text, in English letters ("main kal office jaunga"). Words already in English letters stay.
+            if settings.experimental.typesInEnglishLetters, IndicRoman.supports(lang) { text = IndicRoman.convert(text, language: lang) }
             if d.trailingSpace, !text.hasSuffix("\n") { text += " " }
             // Make sure the app the person was in is still in front before typing into it.
             if let target, target != NSWorkspace.shared.frontmostApplication, !target.isTerminated {
@@ -392,4 +411,14 @@ extension Notification.Name {
     static let nvOpenMeetings = Notification.Name("nativity.openMeetings")
     static let nvOpenDictation = Notification.Name("nativity.openDictation")
     static let nvStartMeeting = Notification.Name("nativity.startMeeting")
+}
+
+/// Learns once which languages Apple's speech model reads on this Mac (macOS 26 and later).
+@MainActor
+enum AppleSpeech26 {
+    private(set) static var needsRefresh = true
+    static func refresh() {
+        needsRefresh = false
+        if #available(macOS 26.0, *) { Task { await AppleSpeech.refreshLanguages() } }
+    }
 }

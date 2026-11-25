@@ -27,6 +27,14 @@ enum AppleSpeech {
         return supported.first { $0.language.languageCode?.identifier == language }
     }
 
+    /// The languages Apple's model reads on this Mac, by app id ("hi", "ur", ...). Filled once at launch by `refreshLanguages()`,
+    /// because the choice of session has to be made at once.
+    nonisolated(unsafe) static var languages: Set<String> = []
+    static func refreshLanguages() async {
+        let found = await SpeechTranscriber.supportedLocales.compactMap { $0.language.languageCode?.identifier }
+        languages = Set(found)
+    }
+
     static func isInstalled(_ locale: Locale) async -> Bool {
         await SpeechTranscriber.installedLocales.contains { $0.identifier(.bcp47) == locale.identifier(.bcp47) }
     }
@@ -80,6 +88,7 @@ enum AppleSpeech {
 @available(macOS 26.0, iOS 26.0, *)
 final class AppleEnglishSession: SttSession {
     private let handlers: SttHandlers
+    private let language: String
     private let lock = NSLock()
     private var samples: [Float] = []
     private var closed = false
@@ -88,10 +97,12 @@ final class AppleEnglishSession: SttSession {
 
     var finishGrace: TimeInterval { 60 }
 
-    init(handlers: SttHandlers) {
+    /// English, or an Indian language, which Apple's model writes in English letters ("main kal office jaunga").
+    init(language: String = "en", handlers: SttHandlers) {
         self.handlers = handlers
+        self.language = language
         Task { [weak self] in
-            guard let found = await AppleSpeech.locale(for: "en") else { self?.fail(AppleSpeech.Failure.unsupported); return }
+            guard let found = await AppleSpeech.locale(for: language) else { self?.fail(AppleSpeech.Failure.unsupported); return }
             do {
                 if !(await AppleSpeech.isInstalled(found)) { try await AppleSpeech.install(found) }
             } catch { self?.fail(error); return }
@@ -124,6 +135,8 @@ final class AppleEnglishSession: SttSession {
         Task { [weak self] in
             var text = "", failure: Error?
             do { text = try await AppleSpeech.transcribe(audio, locale: locale) } catch { failure = error }
+            // In English letters Apple capitalises words it takes for names ("Khoj Satrutapurn"); people text in lower case.
+            if self?.language != "en" { text = Self.texting(text) }
             await MainActor.run {
                 guard let self, !self.closed else { return }
                 if let failure { self.handlers.onError((failure as? LocalizedError)?.errorDescription ?? "Apple's speech model could not read that.") }
@@ -131,6 +144,16 @@ final class AppleEnglishSession: SttSession {
                 self.closeNow()
             }
         }
+    }
+
+    /// Lower case, except short forms such as "UPI" or "OK" and the first letter.
+    static func texting(_ text: String) -> String {
+        let words = text.split(separator: " ", omittingEmptySubsequences: false).map { w -> String in
+            let letters = w.filter(\.isLetter)
+            return letters.count >= 2 && letters.allSatisfy(\.isUppercase) ? String(w) : w.lowercased()
+        }
+        let joined = words.joined(separator: " ")
+        return joined.prefix(1).uppercased() + joined.dropFirst()
     }
 
     func close() {

@@ -40,6 +40,17 @@ final class LiteEngine: @unchecked Sendable {
     func preload(package: OfflinePackage, directory: URL) {
         load(package: package, directory: directory) { _ in }
     }
+
+    /// Reads a whole recording at once. Runs on the engine queue, with the model loaded.
+    func transcribeWhole(_ samples: [Float], language: String) -> String {
+        var out = [CChar](repeating: 0, count: 65536)
+        _ = samples.withUnsafeBufferPointer { p in
+            cactus_transcribe(p.baseAddress, Int32(samples.count), language, nil, 0, &out, Int32(out.count))
+        }
+        let json = String(cString: out)
+        guard let object = (try? JSONSerialization.jsonObject(with: Data(json.utf8))) as? [String: Any] else { return json }
+        return ((object["text"] as? String) ?? (object["response"] as? String) ?? json).trimmingCharacters(in: .whitespacesAndNewlines)
+    }
 }
 
 /// Offline transcription with a Lite model, shown while the person is still talking.
