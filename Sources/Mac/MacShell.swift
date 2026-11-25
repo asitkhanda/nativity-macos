@@ -90,7 +90,8 @@ struct MacShell: View {
         NavigationSplitView(columnVisibility: $columns) {
             sidebar.navigationSplitViewColumnWidth(Self.sidebarWidth).toolbar(removing: .sidebarToggle)
         } detail: {
-            ZStack { detail }
+            ZStack { detail.padding(.top, Self.contentTop - 14) }
+                .ignoresSafeArea(.container, edges: .top)
                 .background(NvBackdrop())
                 // No title and no bar behind the toolbar: the page runs right up to the top, with the glass buttons floating over it.
                 .toolbar(removing: .title)
@@ -201,9 +202,15 @@ struct MacShell: View {
             // What you have dictated, kept where it is always one click away.
             SidebarRow(title: Page.recent.title, symbol: Page.recent.symbol, selected: page == .recent) { page = .recent }
         }
-        .padding(.horizontal, 10).padding(.top, 14).padding(.bottom, 12)
+        .padding(.horizontal, 10).padding(.top, Self.contentTop).padding(.bottom, 12)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+        // The title bar is the tall kind (it places the window buttons like other Mac apps), but it is see-through: the rows start
+        // just below the window buttons, not below the full bar.
+        .ignoresSafeArea(.container, edges: .top)
     }
+
+    /// Where the sidebar rows and the page start, from the top of the window.
+    static let contentTop: CGFloat = 56
 
     /// Command-1 opens Voice typing.
     private var shortcuts: some View {
@@ -273,7 +280,7 @@ private struct TitlebarSidebarButton: NSViewRepresentable {
                 toolbar.showsBaselineSeparator = false
                 window.toolbar = toolbar
             }
-            window.toolbarStyle = .unifiedCompact
+            window.toolbarStyle = .unified
             window.titleVisibility = .hidden
             if c.button == nil, let zoom = window.standardWindowButton(.zoomButton), let bar = zoom.superview {
                 let button = NSButton(frame: .zero)
@@ -286,7 +293,7 @@ private struct TitlebarSidebarButton: NSViewRepresentable {
                 button.translatesAutoresizingMaskIntoConstraints = false
                 bar.addSubview(button)
                 NSLayoutConstraint.activate([
-                    button.leadingAnchor.constraint(equalTo: zoom.trailingAnchor, constant: 16),
+                    button.leadingAnchor.constraint(equalTo: zoom.trailingAnchor, constant: 12),
                     button.centerYAnchor.constraint(equalTo: zoom.centerYAnchor),
                     button.widthAnchor.constraint(equalToConstant: 24),
                     button.heightAnchor.constraint(equalToConstant: 24),
@@ -295,7 +302,7 @@ private struct TitlebarSidebarButton: NSViewRepresentable {
             }
             guard c.shownOpen != open, let button = c.button else { return }
             c.shownOpen = open
-            let renderer = ImageRenderer(content: NvIcon(name: open ? "sidebar.open" : "sidebar.closed", size: 18).foregroundStyle(.black))
+            let renderer = ImageRenderer(content: NvIcon(name: open ? "sidebar.open" : "sidebar.closed", size: 16).foregroundStyle(.black))
             renderer.scale = window.backingScaleFactor
             if let image = renderer.nsImage { image.isTemplate = true; button.image = image }
             // A quiet grey, like the window's own lettering: part of the window, not a control laid on it.
