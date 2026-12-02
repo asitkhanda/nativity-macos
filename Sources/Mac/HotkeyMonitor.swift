@@ -11,6 +11,8 @@ import CoreGraphics
 @MainActor
 final class HotkeyMonitor {
     var trigger: DictationTrigger = .fn { didSet { core.set(trigger: trigger) } }
+    /// The recorded key combination, watched when `trigger` is `.custom`.
+    var shortcut: CustomShortcut? { didSet { core.set(shortcut: shortcut) } }
     var onDown: (() -> Void)?
     var onUp: (() -> Void)?
     /// Escape was pressed.
@@ -41,6 +43,7 @@ final class HotkeyMonitor {
         guard thread == nil else { return true }
         guard CGPreflightListenEventAccess() else { return false }
         core.set(trigger: trigger)
+        core.set(shortcut: shortcut)
         let t = TapThread(core: core)
         guard t.start(waitingUpTo: 2) else { return false }
         thread = t
@@ -79,8 +82,10 @@ final class TapCore: @unchecked Sendable {
 
     private let lock = NSLock()
     private var _trigger: DictationTrigger = .fn
+    private var _shortcut: CustomShortcut?
     private var _down = false
     private var _swallows = false
+    private var keyHeld = false            // tap thread only: the shortcut's key went down and was taken
     private var sawFnFlag = false          // tap thread only
     var tap: CFMachPort?                    // tap thread only
     var deliver: ((Event, TimeInterval) -> Void)?
@@ -91,7 +96,9 @@ final class TapCore: @unchecked Sendable {
     var down: Bool { lock.lock(); defer { lock.unlock() }; return _down }
     var swallows: Bool { get { lock.lock(); defer { lock.unlock() }; return _swallows } set { lock.lock(); _swallows = newValue; lock.unlock() } }
     func set(trigger: DictationTrigger) { lock.lock(); _trigger = trigger; lock.unlock() }
-    func reset() { lock.lock(); _down = false; _swallows = false; sawFnFlag = false; lock.unlock() }
+    func set(shortcut: CustomShortcut?) { lock.lock(); _shortcut = shortcut; lock.unlock() }
+    private var shortcut: CustomShortcut? { lock.lock(); defer { lock.unlock() }; return _shortcut }
+    func reset() { lock.lock(); keyHeld = false; _down = false; _swallows = false; sawFnFlag = false; lock.unlock() }
     private var trigger: DictationTrigger { lock.lock(); defer { lock.unlock() }; return _trigger }
 
     private func setDown(_ value: Bool) -> Bool {
@@ -101,10 +108,41 @@ final class TapCore: @unchecked Sendable {
         return true
     }
 
+    /// A recorded combination: down when its key is pressed with exactly its modifiers, up when the key or any of those modifiers is let go.
+    /// Its key presses are taken (when Accessibility allows) so the app in front never sees them.
+    private func handleShortcut(type: CGEventType, keyCode: Int64, flags: CGEventFlags, autorepeat: Bool, seconds: Double) -> Bool {
+        guard let sc = shortcut else { return false }
+        let held = CustomShortcut.mask(flags)
+        switch type {
+        case .keyDown:
+            if keyCode == Int64(sc.keyCode), held == sc.modifiers {
+                keyHeld = swallows
+                if !autorepeat, setDown(true) { deliver?(.down, seconds) }
+                return swallows
+            }
+            if keyCode == 53 { deliver?(.escape, seconds) }
+        case .keyUp:
+            if keyCode == Int64(sc.keyCode) {
+                if setDown(false) { deliver?(.up, seconds) }
+                // The press was taken, so its release is too; otherwise the app would see a key come up that never went down.
+                let taken = keyHeld
+                keyHeld = false
+                return taken
+            }
+        case .flagsChanged:
+            if down, held & sc.modifiers != sc.modifiers, setDown(false) { deliver?(.up, seconds) }
+        default: break
+        }
+        return false
+    }
+
     /// Runs on the tap thread for every key event. Returns true to swallow it.
-    func handle(type: CGEventType, keyCode: Int64, flags: CGEventFlags, time: CGEventTimestamp) -> Bool {
+    func handle(type: CGEventType, keyCode: Int64, flags: CGEventFlags, time: CGEventTimestamp, autorepeat: Bool = false) -> Bool {
         let seconds = Double(time) / 1_000_000_000
         let trigger = self.trigger
+        if trigger == .custom, type != .tapDisabledByTimeout, type != .tapDisabledByUserInput {
+            return handleShortcut(type: type, keyCode: keyCode, flags: flags, autorepeat: autorepeat, seconds: seconds)
+        }
         switch type {
         case .tapDisabledByTimeout, .tapDisabledByUserInput:
             if let tap { CGEvent.tapEnable(tap: tap, enable: true) }
@@ -114,9 +152,10 @@ final class TapCore: @unchecked Sendable {
             let pressed: Bool
             switch trigger {
             case .fn: pressed = flags.contains(.maskSecondaryFn)
-            case .rightOption: pressed = flags.contains(.maskAlternate)
+            case .rightOption, .leftOption: pressed = flags.contains(.maskAlternate)
             case .rightCommand: pressed = flags.contains(.maskCommand)
-            case .rightControl: pressed = flags.contains(.maskControl)
+            case .rightControl, .leftControl: pressed = flags.contains(.maskControl)
+            case .custom: pressed = false
             }
             if setDown(pressed) { deliver?(pressed ? .down : .up, seconds) }
         case .keyDown, .keyUp:
@@ -170,7 +209,8 @@ private final class TapThread: Thread, @unchecked Sendable {
         let callback: CGEventTapCallBack = { _, type, event, refcon in
             guard let refcon else { return Unmanaged.passUnretained(event) }
             let core = Unmanaged<TapCore>.fromOpaque(refcon).takeUnretainedValue()
-            let swallow = core.handle(type: type, keyCode: event.getIntegerValueField(.keyboardEventKeycode), flags: event.flags, time: event.timestamp)
+            let swallow = core.handle(type: type, keyCode: event.getIntegerValueField(.keyboardEventKeycode), flags: event.flags, time: event.timestamp,
+                                      autorepeat: event.getIntegerValueField(.keyboardEventAutorepeat) != 0)
             return swallow ? nil : Unmanaged.passUnretained(event)
         }
         let info = Unmanaged.passUnretained(core).toOpaque()

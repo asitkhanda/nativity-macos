@@ -98,10 +98,11 @@ final class OfflineDictationSession: SttSession {
 
     /// Reads samples from `readUpTo` to `end`. Engine queue only.
     private func readPiece(upTo end: Int) {
-        let piece = Array(samples[readUpTo..<end])
+        // Quiet speech is lifted first, so a whisper reaches the detector and the model at a usable level.
+        let piece = SpeechCheck.lifted(Array(samples[readUpTo..<end]))
         readUpTo = end
         // A stretch with no speech in it (a held key in a quiet room) is not read: these models make up words for silence and noise.
-        guard SpeechCheck.shared.hasSpeech(piece) else { return }
+        guard SpeechCheck.shared.hasSpeech(piece, quiet: true) else { return }
         do {
             let text = try reader.read(piece).trimmingCharacters(in: .whitespacesAndNewlines)
             if !text.isEmpty { pieces.append(text) }

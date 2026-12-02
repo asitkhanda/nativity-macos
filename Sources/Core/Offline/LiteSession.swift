@@ -62,10 +62,18 @@ final class LiteSession: SttSession {
     private let language: String
     private let engine = LiteEngine.shared
     private var closed = false          // touched on the engine queue and on main only through `closeNow`
+    private var gateBuffer: [Float] = []
+    private var preRoll: [Float] = []
+    private var gate = VoiceGate()
+    private var inSpeech = false
+    private var rising = 0
+    private var quiet = 0
+    private var hadSpeech = false
     private var buffer: [Float] = []    // engine queue only
     private var spoke = false           // engine queue only
     private var lastPending = ""        // engine queue only
 
+    private static let frame = 1600     // 100 ms at 16 kHz for VoiceGate
     private static let chunk = 16000    // one second at 16 kHz
     private static let outputSize = 32768
 
@@ -94,7 +102,12 @@ final class LiteSession: SttSession {
         guard !floats.isEmpty else { return }
         engine.queue.async { [weak self] in
             guard let self, !self.closed else { return }
-            self.buffer.append(contentsOf: floats)
+            self.gateBuffer.append(contentsOf: floats)
+            while self.gateBuffer.count >= Self.frame {
+                let sub = Array(self.gateBuffer.prefix(Self.frame))
+                self.gateBuffer.removeFirst(Self.frame)
+                self.acceptFrame(sub)
+            }
             while self.buffer.count >= Self.chunk {
                 let piece = Array(self.buffer.prefix(Self.chunk))
                 self.buffer.removeFirst(Self.chunk)
@@ -106,6 +119,22 @@ final class LiteSession: SttSession {
     func finish() {
         engine.queue.async { [weak self] in
             guard let self, !self.closed else { return }
+            if !self.hadSpeech {
+                self.gateBuffer = []
+                self.preRoll = []
+                self.buffer = []
+                self.lastPending = ""
+                DispatchQueue.main.async {
+                    guard !self.closed else { return }
+                    self.handlers.onPartial("")
+                    self.closeNow()
+                }
+                return
+            }
+            if self.inSpeech, !self.gateBuffer.isEmpty {
+                self.buffer.append(contentsOf: self.gateBuffer)
+            }
+            self.gateBuffer = []
             if !self.buffer.isEmpty { let rest = self.buffer; self.buffer = []; self.read(rest) }
             var out = [CChar](repeating: 0, count: Self.outputSize)
             _ = cactus_stream_transcribe_stop(&out, Int32(out.count))
@@ -118,6 +147,39 @@ final class LiteSession: SttSession {
                 if !text.isEmpty { self.handlers.onDelta(text + "\n") } else if self.spoke { self.handlers.onDelta("\n") }
                 self.handlers.onPartial("")
                 self.closeNow()
+            }
+        }
+    }
+
+    private func acceptFrame(_ sub: [Float]) {
+        let level = VoiceGate.rms(sub)
+        gate.update(level: level, inSpeech: inSpeech)
+        if !inSpeech {
+            preRoll.append(contentsOf: sub)
+            if preRoll.count > Self.frame * 3 { preRoll.removeFirst(preRoll.count - Self.frame * 3) }
+            if level >= gate.startLevel {
+                rising += 1
+                if rising >= 2 {
+                    inSpeech = true
+                    hadSpeech = true
+                    quiet = 0
+                    buffer.append(contentsOf: preRoll)
+                    preRoll = []
+                }
+            } else {
+                rising = 0
+            }
+        } else {
+            buffer.append(contentsOf: sub)
+            if level < gate.keepLevel {
+                quiet += 1
+                if quiet >= 6 {
+                    inSpeech = false
+                    rising = 0
+                    quiet = 0
+                }
+            } else {
+                quiet = 0
             }
         }
     }

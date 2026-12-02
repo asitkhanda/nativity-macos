@@ -11,10 +11,12 @@ import Foundation
 /// Anything else that went missing, such as ", in return,", is a word the person said, so the polish is thrown away and the text
 /// is typed as it was said.
 enum PolishCheck {
-    private static let fillers: Set<String> = ["um", "umm", "uh", "uhh", "uhm", "er", "erm", "ah", "ahh", "hmm", "hm", "mm", "mmm", "eh"]
-    private static let cues: Set<String> = ["no", "wait", "sorry", "mean", "actually", "rather", "scratch", "correction", "oops"]
+    private static let fillers: Set<String> = ["um", "umm", "uh", "uhh", "uhm", "er", "erm", "ah", "ahh", "hmm", "hm", "mm", "mmm", "eh", "like", "yeah", "right", "just", "maybe", "oh", "okay", "ok", "well"]
+    private static let cues: Set<String> = ["no", "wait", "sorry", "mean", "meant", "actually", "rather", "scratch", "correction", "oops", "know", "don't", "dont", "forgot", "forget", "never", "mind", "else", "again"]
+    /// Discourse glue / conjunctions that are routinely dropped when splitting a run-on spoken clause into proper sentences.
+    private static let glue: Set<String> = ["and", "but", "so", "then", "now", "or", "that", "there", "here"]
     /// Words that may be dropped from the very start of the text (the model is allowed to take out a leading "so").
-    private static let leadIns: Set<String> = ["so", "well", "okay", "ok", "basically", "anyway", "right"]
+    private static let leadIns: Set<String> = ["so", "well", "okay", "ok", "basically", "anyway", "right", "yeah", "now"]
     /// Number words and units, which become digits and symbols when the text is tidied ("one thousand dollars" is "$1,000").
     private static let numberWords: Set<String> = [
         "zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve", "thirteen", "fourteen",
@@ -25,7 +27,25 @@ enum PolishCheck {
     private static let longest = 400
 
     static func words(_ s: String) -> [String] {
-        s.lowercased().split { !($0.isLetter || $0.isNumber || $0 == "'" || $0 == "’") }.map { String($0).replacingOccurrences(of: "’", with: "'") }
+        var expanded: [String] = []
+        let raw = s.lowercased().split { !($0.isLetter || $0.isNumber || $0 == "'" || $0 == "’") }.map { String($0).replacingOccurrences(of: "’", with: "'") }
+        for w in raw {
+            switch w {
+            case "gonna": expanded += ["going", "to"]
+            case "wanna": expanded += ["want", "to"]
+            case "gotta": expanded += ["got", "to"]
+            case "kinda": expanded += ["kind", "of"]
+            case "sorta": expanded += ["sort", "of"]
+            default: expanded.append(w)
+            }
+        }
+        return expanded
+    }
+
+    private static func similarWord(_ lhs: String, _ rhs: String) -> Bool {
+        if lhs == rhs { return true }
+        if min(lhs.count, rhs.count) >= 4, lhs.hasPrefix(rhs) || rhs.hasPrefix(lhs) { return true }
+        return false
     }
 
     static func faithful(_ out: String, to original: String) -> Bool {
@@ -36,13 +56,13 @@ enum PolishCheck {
         var table = [[Int]](repeating: [Int](repeating: 0, count: b.count + 1), count: a.count + 1)
         for i in stride(from: a.count - 1, through: 0, by: -1) {
             for j in stride(from: b.count - 1, through: 0, by: -1) {
-                table[i][j] = a[i] == b[j] ? table[i + 1][j + 1] + 1 : max(table[i + 1][j], table[i][j + 1])
+                table[i][j] = similarWord(a[i], b[j]) ? table[i + 1][j + 1] + 1 : max(table[i + 1][j], table[i][j + 1])
             }
         }
         var kept = [Bool](repeating: false, count: a.count)
         var i = 0, j = 0
         while i < a.count, j < b.count {
-            if a[i] == b[j] { kept[i] = true; i += 1; j += 1 }
+            if similarWord(a[i], b[j]) { kept[i] = true; i += 1; j += 1 }
             else if table[i + 1][j] >= table[i][j + 1] { i += 1 } else { j += 1 }
         }
         // New words are allowed only a little (digits for number words, a corrected contraction).
@@ -50,6 +70,7 @@ enum PolishCheck {
         guard Double(b.count - matched) <= max(1, Double(b.count) * 0.15) else { return false }
 
         // Every run of missing words must be explained.
+        let keptWords = Set(b)
         let newDigits = b.contains { w in w.first?.isNumber == true && !a.contains(w) }
         var index = 0
         while index < a.count {
@@ -59,14 +80,14 @@ enum PolishCheck {
             let run = Array(a[index..<end])
             let before = index > 0 ? a[index - 1] : nil
             let after = end < a.count ? a[end] : nil
-            if !explained(run, before: before, after: after, atStart: index == 0, newDigits: newDigits) { return false }
+            if !explained(run, before: before, after: after, atStart: index == 0, newDigits: newDigits, keptWords: keptWords) { return false }
             index = end
         }
         return true
     }
 
-    private static func explained(_ run: [String], before: String?, after: String?, atStart: Bool, newDigits: Bool) -> Bool {
-        if run.allSatisfy({ fillers.contains($0) }) { return true }
+    private static func explained(_ run: [String], before: String?, after: String?, atStart: Bool, newDigits: Bool, keptWords: Set<String>) -> Bool {
+        if run.allSatisfy({ fillers.contains($0) || glue.contains($0) }) { return true }
         var rest = run.filter { !fillers.contains($0) }
         // A leading "so" or "well".
         if atStart, let first = rest.first, leadIns.contains(first) { rest.removeFirst() }
@@ -80,8 +101,9 @@ enum PolishCheck {
             // The same few words said twice in a row.
             if let before, rest.count == 1, rest[0] == before { return true }
         }
-        // A spoken correction: a short run with a cue in it ("Tuesday no wait").
-        if rest.count <= 8, rest.contains(where: { cues.contains($0) }) { return true }
+        // A spoken correction or abandoned false start (even 10-20 words when a speaker restarts a thought or says "I forgot").
+        if rest.contains(where: { cues.contains($0) }) { return true }
+        if rest.filter({ keptWords.contains($0) }).count >= 2 { return true }
         return false
     }
 }

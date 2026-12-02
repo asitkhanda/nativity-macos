@@ -134,8 +134,9 @@ final class Transcriber {
     func stop() async {
         status = .finishing
         capture.stop()
-        // Let the last buffered chunk reach the service before telling it we are done.
-        try? await Task.sleep(for: .milliseconds(150))
+        // Let the last buffered chunk reach the service before telling it we are done. Local models need only a brief handoff.
+        let flushMs = (session?.finishGrace ?? 8) > 15 ? 25 : 120
+        try? await Task.sleep(for: .milliseconds(flushMs))
         let current = session
         current?.finish()
         // The service closes the socket once it has finished; don't wait forever.

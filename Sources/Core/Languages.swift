@@ -1,12 +1,13 @@
 import Foundation
 
 enum Provider: String, Codable, CaseIterable, Identifiable {
-    case sarvam, chariot, offline
+    case sarvam, chariot, elevenlabs, offline
     var id: String { rawValue }
     var name: String {
         switch self {
         case .sarvam: "Sarvam"
         case .chariot: "Chariot"
+        case .elevenlabs: "ElevenLabs"
         case .offline: "Offline"
         }
     }
@@ -14,17 +15,19 @@ enum Provider: String, Codable, CaseIterable, Identifiable {
         switch self {
         case .sarvam: "S"
         case .chariot: "C"
+        case .elevenlabs: "E"
         case .offline: "O"
         }
     }
     /// How many languages the service covers. Offline covers more than the others: SraVaani reads 45 more.
-    var count: Int { self == .chariot ? 11 : (self == .offline ? Languages.all.count : 22) }
-    /// Sarvam and Chariot need an account and a key; Offline runs on the phone and needs neither.
+    var count: Int { Languages.for(self).count }
+    /// Sarvam, Chariot, and ElevenLabs need an account and a key; Offline runs locally and needs neither.
     var needsKey: Bool { self != .offline }
     var docs: URL {
         switch self {
         case .sarvam: URL(string: "https://docs.sarvam.ai")!
         case .chariot: URL(string: "https://docs.chariot.in")!
+        case .elevenlabs: URL(string: "https://elevenlabs.io/docs/api-reference/speech-to-text/convert")!
         case .offline: URL(string: "https://ai4bharat.iitm.ac.in")!
         }
     }
@@ -39,10 +42,19 @@ struct Lang: Identifiable, Hashable {
     /// Code for Chariot, or nil when Chariot does not support the language.
     let chariot: String?
 
+    /// ISO 639-1/3 code for ElevenLabs Scribe Realtime, or nil when not supported.
+    var elevenlabs: String? {
+        switch id {
+        case "hi", "bn", "te", "mr", "ta", "ur", "gu", "kn", "or", "ml", "pa", "as", "ne", "sd", "en": id
+        default: nil
+        }
+    }
+
     func supports(_ p: Provider) -> Bool {
         switch p {
         case .sarvam: sarvam != nil
         case .chariot: chariot != nil
+        case .elevenlabs: elevenlabs != nil
         case .offline: true
         }
     }

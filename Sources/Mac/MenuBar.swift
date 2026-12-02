@@ -1,28 +1,32 @@
 import AppKit
 import SwiftUI
 
-/// The icon in the menu bar. It shows what Nativity is doing.
+/// The icon in the menu bar: a simplified B&W template version of the Nativity app icon, with a subtle live indicator when recording.
 struct MenuBarIcon: View {
     let dictation: DictationController
-    let meeting: MeetingController
+
+    private var active: Bool {
+        if case .listening = dictation.phase { return true }
+        return false
+    }
 
     var body: some View {
-        if meeting.isRecording {
-            Image(systemName: "record.circle.fill")
-        } else if case .listening = dictation.phase {
-            Image(systemName: "waveform")
-        } else {
-            Image(systemName: "mic.fill")
+        HStack(spacing: 3) {
+            Image("MenuBarIcon")
+                .renderingMode(.template)
+            if active {
+                Image(systemName: "circle.fill")
+                    .font(.system(size: 6))
+            }
         }
     }
 }
 
-/// What opens from the menu bar: dictate, take meeting notes, switch language, and the last things you dictated.
+/// What opens from the menu bar: dictate, switch language, and the last things you dictated.
 struct MenuBarContent: View {
     @Environment(AppSettings.self) private var settings
     @Environment(\.openWindow) private var openWindow
     let dictation: DictationController
-    let meeting: MeetingController
     private let perms = MacPermissions.shared
 
     var body: some View {
@@ -30,21 +34,18 @@ struct MenuBarContent: View {
             header
             Divider().padding(.vertical, 8)
             VStack(spacing: 6) {
-                row(dictationTitle, symbol: "mic.fill", hint: settings.dictation.trigger.short) {
+                row(dictationTitle, symbol: "mic.fill", hint: settings.dictation.triggerShort) {
                     if dictation.phase == .idle { dictation.start() } else if case .listening = dictation.phase { dictation.stopFromMenu() }
                 }
-                if settings.experimental.showsMeetings || meeting.isRecording { row(meeting.isRecording ? "Stop meeting notes" : "Take meeting notes", symbol: meeting.isRecording ? "stop.circle.fill" : "person.2.wave.2.fill") {
-                    if meeting.isRecording { Task { await meeting.stop() } } else { Task { await meeting.start() } }
-                } }
             }
             Divider().padding(.vertical, 8)
             languageRow
             if !dictation.history.isEmpty {
                 Divider().padding(.vertical, 8)
-                Text("RECENT").font(.system(size: 11, weight: .bold)).tracking(0.8).foregroundStyle(Color.nvMuted).padding(.horizontal, 10)
+                Text("RECENT").font(.nv(size: 11, weight: .bold)).tracking(0.8).foregroundStyle(Color.nvMuted).padding(.horizontal, 10)
                 ForEach(dictation.history.prefix(3)) { record in
                     Button { Platform.copy(record.text) } label: {
-                        Text(record.text).lineLimit(1).font(.system(size: 13)).foregroundStyle(Color.nvInk)
+                        Text(record.text).lineLimit(1).font(.nv(size: 13)).foregroundStyle(Color.nvInk)
                             .frame(maxWidth: .infinity, alignment: .leading)
                             .padding(.horizontal, 10).padding(.vertical, 5)
                             .contentShape(.rect)
@@ -58,7 +59,7 @@ struct MenuBarContent: View {
             row("Settings…", symbol: "gearshape") { openMain(); NotificationCenter.default.post(name: .nvOpenSettings, object: nil) }
             row("Check for Updates…", symbol: "arrow.down.circle") { AppUpdater.shared.checkForUpdates() }
                 .disabled(!AppUpdater.shared.canCheckForUpdates)
-            row("Quit Nativity", symbol: "power") { NSApp.terminate(nil) }
+            row("Quit Nativity", symbol: "power") { AppDelegate.quitCompletely() }
         }
         .padding(12)
         .frame(width: 300)
@@ -66,8 +67,8 @@ struct MenuBarContent: View {
 
     private var header: some View {
         VStack(alignment: .leading, spacing: 4) {
-            Text("Nativity").font(.system(size: 15, weight: .heavy))
-            Text(status).font(.system(size: 12)).foregroundStyle(statusIsProblem ? Color.nvDangerText : Color.nvMuted)
+            Text("Nativity").font(.nv(size: 15, weight: .heavy))
+            Text(status).font(.nv(size: 12)).foregroundStyle(statusIsProblem ? Color.nvDangerText : Color.nvMuted)
         }
         .padding(.horizontal, 10).padding(.top, 2)
     }
@@ -77,7 +78,7 @@ struct MenuBarContent: View {
         if !perms.dictationReady { return "Needs permission to type for you" }
         if !dictation.hotkeyActive { return "Starting up…" }
         let d = settings.dictation
-        return d.mode == .hold ? "Hold \(d.trigger.name) to dictate" : "Press \(d.trigger.name) to dictate"
+        return d.mode == .hold ? "Hold \(d.triggerName) to dictate" : "Press \(d.triggerName) to dictate"
     }
     private var statusIsProblem: Bool { settings.dictation.enabled && !perms.dictationReady }
 
@@ -99,8 +100,8 @@ struct MenuBarContent: View {
                 ForEach(Languages.all) { l in Button(l.name) { settings.data.language = l.id } }
             } label: {
                 HStack(spacing: 5) {
-                    Text(settings.language.name).font(.system(size: 12, weight: .medium)).lineLimit(1)
-                    Image(systemName: "chevron.up.chevron.down").font(.system(size: 8, weight: .semibold))
+                    Text(settings.language.name).font(.nv(size: 12, weight: .medium)).lineLimit(1)
+                    Image(systemName: "chevron.up.chevron.down").font(.nv(size: 8, weight: .semibold))
                 }
                 .foregroundStyle(Color.nvInk).padding(.horizontal, 10).frame(height: 26)
                 .background(Color.nvControl, in: .capsule)
@@ -108,7 +109,7 @@ struct MenuBarContent: View {
             }
             .menuStyle(.button).menuIndicator(.hidden).buttonStyle(.plain)
         }
-        .font(.system(size: 13, weight: .medium)).foregroundStyle(Color.nvInk)
+        .font(.nv(size: 13, weight: .medium)).foregroundStyle(Color.nvInk)
         .padding(.horizontal, 10).frame(height: 30)
     }
 
@@ -118,9 +119,9 @@ struct MenuBarContent: View {
                 Image(systemName: symbol).frame(width: 20)
                 Text(title)
                 Spacer()
-                if let hint { Text(hint).foregroundStyle(Color.nvMuted).font(.system(size: 12, weight: .medium)) }
+                if let hint { Text(hint).foregroundStyle(Color.nvMuted).font(.nv(size: 12, weight: .medium)) }
             }
-            .font(.system(size: 13, weight: .medium)).foregroundStyle(Color.nvInk)
+            .font(.nv(size: 13, weight: .medium)).foregroundStyle(Color.nvInk)
             .padding(.horizontal, 10).frame(height: 30)
             .frame(maxWidth: .infinity, alignment: .leading)
             .contentShape(.rect(cornerRadius: 8))
@@ -129,6 +130,7 @@ struct MenuBarContent: View {
     }
 
     private func openMain() {
+        if NSApp.activationPolicy() != .regular { NSApp.setActivationPolicy(.regular) }
         NSApp.activate()
         if let w = NSApp.windows.first(where: { $0.canBecomeMain }) { w.makeKeyAndOrderFront(nil) } else { openWindow(id: "main") }
     }

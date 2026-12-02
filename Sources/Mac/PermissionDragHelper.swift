@@ -33,11 +33,11 @@ private struct DragHelperView: View {
                 }
                 .help("Drag into the list")
             VStack(alignment: .leading, spacing: 2) {
-                Text("Not in the list? Drag me in.").font(.system(size: 14, weight: .bold)).foregroundStyle(Color.nvInk)
+                Text("Not in the list? Drag me in.").font(.nv(size: 14, weight: .bold)).foregroundStyle(Color.nvInk)
                 Text("Drop Nativity on the \(kind.title) list in System Settings, then switch it on.")
-                    .font(.system(size: 12)).foregroundStyle(Color.nvMuted).fixedSize(horizontal: false, vertical: true)
+                    .font(.nv(size: 12)).foregroundStyle(Color.nvMuted).fixedSize(horizontal: false, vertical: true)
             }
-            Button("Done", action: close).buttonStyle(.plain).font(.system(size: 13, weight: .semibold)).foregroundStyle(Color.nvAccentText)
+            Button("Done", action: close).buttonStyle(.plain).font(.nv(size: 13, weight: .semibold)).foregroundStyle(Color.nvAccentText)
         }
         .padding(14).frame(width: 420, height: 78)
         .nvGlassEffect(.regular, in: .rect(cornerRadius: 22))

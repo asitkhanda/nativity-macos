@@ -19,6 +19,10 @@ struct DictationSettingsPage: View {
                 VStack(alignment: .leading, spacing: 10) {
                 NvSection(title: "Key") {
                     NvPickerRow(symbol: "command", title: "Key", selection: $settings.dictation.trigger, options: DictationTrigger.allCases, label: { $0.name })
+                    if settings.dictation.trigger == .custom {
+                        NvDivider()
+                        ShortcutRecorder().padding(.horizontal, 16).padding(.vertical, 12)
+                    }
                     NvDivider()
                     NvPickerRow(symbol: "hand.tap", title: "Behaviour", selection: $settings.dictation.mode, options: DictationMode.allCases, label: { $0.name })
                 }
@@ -26,7 +30,7 @@ struct DictationSettingsPage: View {
                 }
 
                 NvSection(title: "Try it") {
-                    NvTextArea(text: $sample, placeholder: "Click here, then \(settings.dictation.mode == .hold ? "hold" : "press") \(settings.dictation.trigger.short) and speak")
+                    NvTextArea(text: $sample, placeholder: "Click here, then \(settings.dictation.mode == .hold ? "hold" : "press") \(settings.dictation.triggerShort) and speak")
                 }
 
                 // Apple's English speech model arrived in macOS 26; before that Parakeet is the only English model, so there is nothing to pick.
@@ -76,7 +80,7 @@ struct DictationSettingsPage: View {
                     }
                     HStack(spacing: 10) {
                         TextField("Heard as", text: $newHeard).textFieldStyle(.plain)
-                        Image(systemName: "arrow.right").font(.system(size: 11)).foregroundStyle(Color.nvMuted)
+                        Image(systemName: "arrow.right").font(.nv(size: 11)).foregroundStyle(Color.nvMuted)
                         TextField("Write", text: $newWrite).textFieldStyle(.plain)
                         Button("Add") {
                             settings.dictation.dictionary.append(DictionaryEntry(heard: newHeard, write: newWrite))
@@ -110,69 +114,6 @@ struct DictationSettingsPage: View {
         return base
     }
 }
-
-/// Settings, Meetings.
-struct MeetingSettingsPage: View {
-    @Environment(AppSettings.self) private var settings
-    private let perms = MacPermissions.shared
-
-    var body: some View {
-        @Bindable var settings = settings
-        NvPage(title: "Meetings") {
-            NvSection(footer: "Nativity notices when Zoom, Teams, Meet, FaceTime and others start using the microphone. Nothing is recorded until you say yes.") {
-                NvToggleRow(symbol: "bell", title: "Offer to take notes when a call starts", isOn: $settings.meetings.detectCalls)
-            }
-            NvSection(title: "Listen to", footer: settings.meetings.microphone && settings.meetings.systemAudio ? "Use headphones. On speakers the microphone hears the call a second time." : nil) {
-                NvToggleRow(symbol: "mic", title: "Microphone", isOn: $settings.meetings.microphone)
-                NvDivider()
-                NvToggleRow(symbol: "speaker.wave.2", title: "The Mac's sound", detail: "The other people on the call.", isOn: $settings.meetings.systemAudio)
-            }
-            NvSection(title: "Notes") {
-                NvToggleRow(symbol: "text.badge.checkmark", title: "Write the notes when the meeting ends", isOn: $settings.meetings.autoSummary)
-                NvDivider()
-                NvToggleRow(symbol: "timer", title: "Show the floating timer", isOn: $settings.meetings.showPill)
-                NvDivider()
-                NvToggleRow(symbol: "calendar", title: "Name meetings from my calendar", isOn: $settings.meetings.useCalendar)
-                    .onChange(of: settings.meetings.useCalendar) { _, on in if on { perms.request(.calendar) } }
-            }
-            NvSection(title: "Permissions") {
-                PermissionRow(kind: .microphone)
-                NvDivider()
-                SystemAudioRow()
-                NvDivider()
-                PermissionRow(kind: .calendar)
-            }
-        }
-        .onAppear { perms.refresh() }
-    }
-}
-
-/// System audio cannot be checked without listening, so this row tests it: play something and it says what it heard.
-struct SystemAudioRow: View {
-    private let perms = MacPermissions.shared
-    @State private var testing = false
-    @State private var heard: Bool?
-
-    var body: some View {
-        NvRow(symbol: "speaker.wave.2", title: "System audio",
-              detail: testing ? "Play something on your Mac…" : (heard == false ? "Nothing heard. Allow it in Privacy & Security, then try again." : MacPermissions.Kind.systemAudio.reason)) {
-            if testing {
-                ProgressView().controlSize(.small)
-            } else {
-                HStack(spacing: 8) {
-                    if perms.systemAudio { Label("Heard", systemImage: "checkmark").font(.system(size: 13, weight: .medium)).foregroundStyle(Color.green) }
-                    Button(perms.systemAudio ? "Test again" : "Test") {
-                        testing = true; heard = nil
-                        Task { heard = await SystemAudioProbe.run(); testing = false }
-                    }
-                    .buttonStyle(.glass(perms.systemAudio ? .secondary : .primary))
-                    if heard == false { Button("Open") { perms.open(.systemAudio) }.buttonStyle(.glass(.secondary)) }
-                }
-            }
-        }
-    }
-}
-
 
 /// Settings, Dictation: which microphone to record from.
 private struct MicrophoneSection: View {

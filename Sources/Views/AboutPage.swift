@@ -12,6 +12,8 @@ enum AppInfo {
 
 /// Settings, About: what the app is called, which version this is, who made it, and how to reach them.
 struct AboutPage: View {
+    @State private var showPrivacy = false
+
     var body: some View {
         PlatformList {
             Section {
@@ -32,6 +34,23 @@ Group {
                 LabeledContent("Support") {
                     Link(AppInfo.email, destination: URL(string: "mailto:\(AppInfo.email)")!)
                 }
+                Button { showPrivacy = true } label: {
+                    LabeledContent("Privacy Policy") {
+                        Text("On-device first").foregroundStyle(Color.nvMuted)
+                    }
+                    .contentShape(.rect)
+                }
+                .buttonStyle(.plain)
+                PushLink { LicensesPage() } label: {
+                    LabeledContent("Open-source licences") {
+                        Text("View").foregroundStyle(Color.nvMuted)
+                    }
+                }
+                PushLink { SupportPage() } label: {
+                    LabeledContent("Support Nativity") {
+                        Text("Optional gift").foregroundStyle(Color.nvMuted)
+                    }
+                }
             }.glassRows()
 } footer: {
                 Text("Questions, problems or ideas are welcome by email.")
@@ -39,12 +58,41 @@ Group {
         }
         .settingsListStyle()
         .macPage("About")
+        .sheet(isPresented: $showPrivacy) {
+            PrivacyPolicySheet()
+        }
     }
 
     private func row(_ title: String, _ value: String) -> some View {
         LabeledContent(title) {
             Text(value).foregroundStyle(Color.nvMuted).textSelection(.enabled)
         }
+    }
+}
+
+private struct PrivacyPolicySheet: View {
+    @Environment(\.dismiss) private var dismiss
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 18) {
+            HStack {
+                Text("Privacy Policy").font(.nv(size: 22, weight: .bold))
+                Spacer()
+                Button("Done") { dismiss() }.buttonStyle(.nvSmall(.secondary))
+            }
+            ScrollView {
+                VStack(alignment: .leading, spacing: 14) {
+                    Text("Nativity processes your speech on this Mac whenever an offline model is active. Audio never leaves your device in offline mode.")
+                    Text("When you choose an online speech service (Sarvam, Chariot, or ElevenLabs), audio is streamed directly from your Mac to that service using your own API key. Your API keys are stored locally on your device.")
+                    Text("Nativity does not collect analytics, usage telemetry, or account profiles. All Insights metrics are computed locally from your saved history and transcripts.")
+                }
+                .font(.nv(size: 14))
+                .foregroundStyle(Color.nvMuted)
+                .frame(maxWidth: .infinity, alignment: .leading)
+            }
+        }
+        .padding(24)
+        .frame(width: 460, height: 320)
     }
 }
 

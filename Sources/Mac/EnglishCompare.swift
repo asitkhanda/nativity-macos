@@ -103,7 +103,7 @@ struct EnglishCompareCard: View {
                     .buttonStyle(.glass(.secondary))
                     .disabled(compare.phase == .reading)
             }
-            if let note = compare.note { NvDivider(); Text(note).font(.system(size: 12)).foregroundStyle(Color.nvMuted).padding(18) }
+            if let note = compare.note { NvDivider(); Text(note).font(.nv(size: 12)).foregroundStyle(Color.nvMuted).padding(18) }
             if let r = compare.apple { NvDivider(); result("Apple", r) }
             if let r = compare.parakeet { NvDivider(); result("Parakeet", r) }
         }
@@ -112,13 +112,13 @@ struct EnglishCompareCard: View {
     private func result(_ name: String, _ r: EnglishCompare.Reading) -> some View {
         VStack(alignment: .leading, spacing: 6) {
             HStack {
-                Text(name).font(.system(size: 13, weight: .semibold))
-                if r.seconds > 0 { Text(String(format: "%.1f s", r.seconds)).font(.system(size: 12)).foregroundStyle(Color.nvMuted) }
+                Text(name).font(.nv(size: 13, weight: .semibold))
+                if r.seconds > 0 { Text(String(format: "%.1f s", r.seconds)).font(.nv(size: 12)).foregroundStyle(Color.nvMuted) }
                 Spacer()
                 Button("Copy") { NSPasteboard.general.clearContents(); NSPasteboard.general.setString(r.text, forType: .string) }
-                    .buttonStyle(.plain).font(.system(size: 12)).foregroundStyle(Color.nvMuted)
+                    .buttonStyle(.plain).font(.nv(size: 12)).foregroundStyle(Color.nvMuted)
             }
-            Text(r.text.isEmpty ? "(nothing)" : r.text).font(.system(size: 14)).textSelection(.enabled).fixedSize(horizontal: false, vertical: true)
+            Text(r.text.isEmpty ? "(nothing)" : r.text).font(.nv(size: 14)).textSelection(.enabled).fixedSize(horizontal: false, vertical: true)
         }
         .padding(18)
     }

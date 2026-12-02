@@ -70,6 +70,7 @@ final class EnglishSession: SttSession {
     private let engine = EnglishEngine.shared
     private var closed = false           // changed only on the main queue
     private var model: Model?            // engine queue only
+    private var preallocatedSession: TranscribeCpp.Session? // engine queue only
     private var samples: [Float] = []    // engine queue only
     private var dropped = false          // engine queue only
 
@@ -88,6 +89,7 @@ final class EnglishSession: SttSession {
             switch result {
             case .success(let model):
                 self.model = model
+                self.preallocatedSession = try? model.session()
                 DispatchQueue.main.async { if !self.closed { self.handlers.onStarted() } }
             case .failure(let error):
                 DispatchQueue.main.async {
@@ -128,11 +130,13 @@ final class EnglishSession: SttSession {
                 return
             }
             do {
-                let session = try model.session()
+                let session = try self.preallocatedSession ?? model.session()
+                self.preallocatedSession = nil
                 text = try session.run(audio).text.trimmingCharacters(in: .whitespacesAndNewlines)
             } catch {
                 failure = (error as? LocalizedError)?.errorDescription ?? "The English model could not read that."
             }
+            self.preallocatedSession = nil
             self.model = nil
             self.engine.scheduleUnload()
             DispatchQueue.main.async {
@@ -144,7 +148,7 @@ final class EnglishSession: SttSession {
     }
 
     func close() {
-        engine.queue.async { [weak self] in self?.samples = []; self?.model = nil }
+        engine.queue.async { [weak self] in self?.samples = []; self?.preallocatedSession = nil; self?.model = nil }
         DispatchQueue.main.async { self.closeNow() }
     }
 

@@ -47,7 +47,7 @@ struct DictationPill: View {
             Spacer(minLength: 0)
             if case .listening = phase, settings.dictation.liveText, !(tr.text + tr.partial).trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
                 Text(caption(tr))
-                    .font(.system(size: 15, weight: .medium))
+                    .font(.nv(size: 15, weight: .medium))
                     .foregroundStyle(Color.nvInk)
                     .lineLimit(2).multilineTextAlignment(.center)
                     .padding(.horizontal, 16).padding(.vertical, 10)
@@ -114,7 +114,7 @@ struct DictationPill: View {
     /// The round button that throws the dictation away. It only exists in hands-free, when the window can be clicked.
     private var closeButton: some View {
         Button { controller.cancel() } label: {
-            Image(systemName: "xmark").font(.system(size: 13, weight: .bold)).foregroundStyle(Color.white.opacity(0.92))
+            Image(systemName: "xmark").font(.nv(size: 13, weight: .bold)).foregroundStyle(Color.white.opacity(0.92))
                 .frame(width: 36, height: 36).contentShape(.circle)
         }
         .buttonStyle(.plain)
@@ -130,13 +130,13 @@ struct DictationPill: View {
             Circle().fill(tint.gradient).frame(width: 36, height: 36)
                 .scaleEffect(1 + (isListening(phase) ? level * 0.22 : 0))
                 .animation(.smooth(duration: 0.1), value: level)
-            Image(systemName: icon(phase)).font(.system(size: 15, weight: .semibold)).foregroundStyle(Color.nvInk)
+            Image(systemName: icon(phase)).font(.nv(size: 15, weight: .semibold)).foregroundStyle(Color.nvInk)
                 .contentTransition(.symbolEffect(.replace))
         }
     }
 
     private func label(_ text: String, danger: Bool = false) -> some View {
-        Text(text).font(.system(size: 13, weight: .semibold))
+        Text(text).font(.nv(size: 13, weight: .semibold))
             .foregroundStyle(danger ? Color.nvDangerText : Color.white.opacity(0.92))
             .lineLimit(1).fixedSize()
     }
@@ -153,7 +153,7 @@ struct DictationPill: View {
     }
 
     private func hint(locked: Bool) -> String {
-        let key = settings.dictation.trigger.short
+        let key = settings.dictation.triggerShort
         if locked { return "Press \(key) to finish" }
         return "Release \(key) to type"
     }

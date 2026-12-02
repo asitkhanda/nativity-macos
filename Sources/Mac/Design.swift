@@ -17,8 +17,8 @@ struct NvBackdrop: View {
     var body: some View {
         ZStack {
             Color.nvBg
-            RadialGradient(colors: [settings.theme.base.color(0.13), .clear], center: .topLeading, startRadius: 0, endRadius: 620)
-            RadialGradient(colors: [settings.theme.accents[3].color(0.09), .clear], center: .bottomTrailing, startRadius: 0, endRadius: 560)
+            RadialGradient(colors: [settings.theme.base.color(0.08), .clear], center: .topLeading, startRadius: 0, endRadius: 620)
+            RadialGradient(colors: [settings.theme.accents[3].color(0.05), .clear], center: .bottomTrailing, startRadius: 0, endRadius: 560)
         }
         .ignoresSafeArea()
     }
@@ -38,8 +38,8 @@ struct NvPage<Content: View, Action: View>: View {
             HStack(alignment: .center, spacing: 14) {
                 MacBackButton()
                 VStack(alignment: .leading, spacing: 6) {
-                    Text(title).font(.system(size: 32, weight: .bold)).tracking(-0.8)
-                    if let subtitle { Text(subtitle).font(.system(size: 15)).foregroundStyle(Color.nvMuted) }
+                    Text(title).font(.nv(size: 32, weight: .bold)).tracking(-0.8)
+                    if let subtitle { Text(subtitle).font(.nv(size: 15)).foregroundStyle(Color.nvMuted) }
                 }
                 Spacer(minLength: 16)
                 DictateHint()
@@ -92,11 +92,11 @@ struct NvSection<Content: View>: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
-            if let title { Text(title).font(.system(size: 13, weight: .medium)).foregroundStyle(Color.nvMuted).padding(.leading, 6) }
+            if let title { Text(title).font(.nv(size: 13, weight: .medium)).foregroundStyle(Color.nvMuted).padding(.leading, 6) }
             VStack(spacing: 0) { content }
                 .nvCard()
             if let footer {
-                Text(footer).font(.system(size: 12)).foregroundStyle(Color.nvMuted).padding(.horizontal, 6).fixedSize(horizontal: false, vertical: true)
+                Text(footer).font(.nv(size: 12)).foregroundStyle(Color.nvMuted).padding(.horizontal, 6).fixedSize(horizontal: false, vertical: true)
             }
         }
     }
@@ -131,8 +131,8 @@ struct NvRow<Trailing: View>: View {
                     .frame(width: 34, height: 34).background(Color.nvTint, in: .rect(cornerRadius: 10))
             }
             VStack(alignment: .leading, spacing: 2) {
-                Text(title).font(.system(size: 15, weight: .medium)).foregroundStyle(Color.nvInk)
-                if let detail { Text(detail).font(.system(size: 13)).foregroundStyle(Color.nvMuted).fixedSize(horizontal: false, vertical: true) }
+                Text(title).font(.nv(size: 15, weight: .medium)).foregroundStyle(Color.nvInk)
+                if let detail { Text(detail).font(.nv(size: 13)).foregroundStyle(Color.nvMuted).fixedSize(horizontal: false, vertical: true) }
             }
             Spacer(minLength: 16)
             trailing
@@ -179,8 +179,8 @@ struct NvPickerRow<Value: Hashable>: View {
                 ForEach(options, id: \.self) { o in Button(label(o)) { selection = o } }
             } label: {
                 HStack(spacing: 6) {
-                    Text(label(selection)).font(.system(size: 13, weight: .medium))
-                    Image(systemName: "chevron.up.chevron.down").font(.system(size: 9, weight: .semibold))
+                    Text(label(selection)).font(.nv(size: 13, weight: .medium))
+                    Image(systemName: "chevron.up.chevron.down").font(.nv(size: 9, weight: .semibold))
                 }
                 .foregroundStyle(Color.nvInk).padding(.horizontal, 14).frame(height: 32)
                 .nvGlassEffect(.regular.interactive(), in: .capsule)
@@ -199,7 +199,7 @@ struct NvGlassButtonStyle: ButtonStyle {
 
     func makeBody(configuration: Configuration) -> some View {
         let label = configuration.label
-            .font(.system(size: 13, weight: .semibold))
+            .font(.nv(size: 13, weight: .semibold))
             .foregroundStyle(kind == .primary ? Color.white : Color.nvInk)
             .padding(.horizontal, 16).frame(height: 32)
             .contentShape(.capsule)
@@ -232,8 +232,8 @@ struct NvNote: View {
         HStack(alignment: .top, spacing: 12) {
             NvIcon(name: symbol, size: 17).foregroundStyle(warning ? Color.orange : Color.nvAccentText)
             VStack(alignment: .leading, spacing: 6) {
-                Text(text).font(.system(size: 13)).foregroundStyle(Color.nvInk.opacity(0.85)).fixedSize(horizontal: false, vertical: true)
-                if let action { Button(action.0, action: action.1).buttonStyle(.plain).font(.system(size: 13, weight: .semibold)).foregroundStyle(Color.nvAccentText) }
+                Text(text).font(.nv(size: 13)).foregroundStyle(Color.nvInk.opacity(0.85)).fixedSize(horizontal: false, vertical: true)
+                if let action { Button(action.0, action: action.1).buttonStyle(.plain).font(.nv(size: 13, weight: .semibold)).foregroundStyle(Color.nvAccentText) }
             }
             Spacer(minLength: 0)
         }
@@ -318,11 +318,11 @@ struct NvTextArea: View {
 
     var body: some View {
         ZStack(alignment: centered ? .top : .topLeading) {
-            TextEditor(text: $text).font(.system(size: font)).scrollContentBackground(.hidden)
+            TextEditor(text: $text).font(.nv(size: font)).scrollContentBackground(.hidden)
                 .multilineTextAlignment(centered ? .center : .leading).writingToolsBehavior(.disabled)
                 .padding(.horizontal, 13).padding(.vertical, 10)
             if text.isEmpty {
-                Text(placeholder).font(.system(size: font)).foregroundStyle(Color.nvMuted.opacity(0.8))
+                Text(placeholder).font(.nv(size: font)).foregroundStyle(Color.nvMuted.opacity(0.8))
                     .padding(.horizontal, 18).padding(.vertical, 10).allowsHitTesting(false)
             }
         }
@@ -340,9 +340,9 @@ struct DictateHint: View {
         let d = settings.dictation
         let listening: Bool = { if case .listening = dictation.phase { true } else { false } }()
         HStack(spacing: 8) {
-            KeyCap(label: d.trigger.short, size: 26, pressed: listening)
-            Text(d.enabled ? "\(d.mode == .hold ? "Hold" : "Press") \(d.trigger.short) to dictate" : "Dictation is off")
-                .font(.system(size: 13, weight: .medium)).foregroundStyle(Color.nvMuted).lineLimit(1)
+            KeyCap(label: d.triggerShort, size: 26, pressed: listening)
+            Text(d.enabled ? "\(d.mode == .hold ? "Hold" : "Press") \(d.triggerShort) to dictate" : "Dictation is off")
+                .font(.nv(size: 13, weight: .medium)).foregroundStyle(Color.nvMuted).lineLimit(1)
         }
     }
 }
@@ -356,7 +356,7 @@ struct MacBackButton: View {
     var body: some View {
         if depth > 0, let pop {
             Button(action: pop) {
-                Image(systemName: "chevron.left").font(.system(size: 15, weight: .semibold)).frame(width: 34, height: 34).contentShape(.circle)
+                Image(systemName: "chevron.left").font(.nv(size: 15, weight: .semibold)).frame(width: 34, height: 34).contentShape(.circle)
             }
             .buttonStyle(.plain)
             .foregroundStyle(Color.nvInk)

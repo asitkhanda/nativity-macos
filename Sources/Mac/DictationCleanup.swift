@@ -22,9 +22,24 @@ enum DictationCleanup {
             }
             // "I I think", "to to": a short word said twice in a row.
             text = text.replacingOccurrences(of: "(?i)\\b(\\w{1,2})(\\s+\\1\\b)+", with: "$1", options: .regularExpression)
+            // Deterministic restart & hesitation cleanup when the user self-corrects ("clear no is it gonna clear it up", "as a I don't know as a").
+            text = collapseEnglishRestarts(text)
             text = text.replacingOccurrences(of: "(?i)\\s*\\bnew paragraph\\b[.,]?\\s*", with: "\n\n", options: .regularExpression)
             text = text.replacingOccurrences(of: "(?i)\\s*\\bnew line\\b[.,]?\\s*", with: "\n", options: .regularExpression)
+            // Fix spacing before/after punctuation and standalone lowercase "i" / common contractions.
+            text = text.replacingOccurrences(of: "\\s+([,.;!?])", with: "$1", options: .regularExpression)
+            text = text.replacingOccurrences(of: "([,.;!?])([A-Za-z])", with: "$1 $2", options: .regularExpression)
+            text = text.replacingOccurrences(of: "(?<![\\p{L}])i(?![\\p{L}])", with: "I", options: .regularExpression)
+            for (wrong, right) in [
+                ("i'm", "I'm"), ("i've", "I've"), ("i'll", "I'll"), ("i'd", "I'd"),
+                ("dont", "don't"), ("cant", "can't"), ("wont", "won't"), ("didnt", "didn't"),
+                ("doesnt", "doesn't"), ("isnt", "isn't"), ("arent", "aren't"), ("wasnt", "wasn't"), ("werent", "weren't"),
+            ] {
+                text = text.replacingOccurrences(of: "(?i)\\b\(wrong)\\b", with: right, options: .regularExpression)
+            }
             text = text.replacingOccurrences(of: "[ \\t]{2,}", with: " ", options: .regularExpression)
+            // Capitalize sentence starts after '.', '?', '!', or newline.
+            text = capitalizeSentences(text)
         }
 
         text = text.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -33,6 +48,49 @@ enum DictationCleanup {
             text = text.prefix(1).uppercased() + text.dropFirst()
         }
         return text
+    }
+
+    private static func capitalizeSentences(_ s: String) -> String {
+        var out = ""
+        var capNext = true
+        for ch in s {
+            if capNext && ch.isLetter {
+                out.append(contentsOf: String(ch).uppercased())
+                capNext = false
+            } else {
+                out.append(ch)
+                if ch == "." || ch == "?" || ch == "!" || ch == "\n" {
+                    capNext = true
+                } else if !ch.isWhitespace {
+                    capNext = false
+                }
+            }
+        }
+        return out
+    }
+
+    private static func collapseEnglishRestarts(_ s: String) -> String {
+        var out = s
+        // 1. Mid-clause hesitation flanked by a repeated 1-3 word phrase: "as a I don't know as a" -> "as a"
+        out = out.replacingOccurrences(
+            of: "(?i)\\b([A-Za-z']+(?:\\s+[A-Za-z']+){0,2}),?\\s+(?:I don't know|I dont know|you know|I mean|wait|sorry),?\\s+\\1\\b",
+            with: "$1",
+            options: .regularExpression
+        )
+        // 2. Spoken restart with "no" / "no wait" / "wait no" / "I mean" where the 2-3 word prefix restarts:
+        //    e.g. "is it gonna clear no is it gonna clear it up" -> "is it gonna clear it up"
+        out = out.replacingOccurrences(
+            of: "(?i)\\b([A-Za-z']+\\s+[A-Za-z']+)(?:\\s+[A-Za-z']+){1,4},?\\s+(?:no(?:\\s+wait)?|wait\\s+no|I\\s+mean|actually|sorry),?\\s+\\1\\b",
+            with: "$1",
+            options: .regularExpression
+        )
+        // 3. Adjacent repeated 2-4 word phrases: "we should meet we should meet" -> "we should meet"
+        out = out.replacingOccurrences(
+            of: "(?i)\\b([A-Za-z']+(?:\\s+[A-Za-z']+){1,3})\\s+\\1\\b",
+            with: "$1",
+            options: .regularExpression
+        )
+        return out
     }
 }
 
@@ -68,8 +126,7 @@ enum DictationPolish {
         return nil
     }
 
-    /// Polishing costs seconds, so it only runs when the text shows something to fix: a filler, a stutter or a spoken correction.
-    /// Clean speech, which is most of it, is typed straight away.
+    /// Polishing runs when text has fillers, stutters, spoken corrections, or broken/unpunctuated multi-clause speech.
     static func needsPolish(_ text: String) -> Bool {
         let words = text.lowercased().split { !$0.isLetter && $0 != "'" }.map(String.init)
         guard words.count > 2 else { return false }
@@ -78,8 +135,37 @@ enum DictationPolish {
         // The same word twice in a row ("the the") is a stutter or restart.
         for i in 1..<words.count where words[i] == words[i - 1] && words[i].count > 1 { return true }
         let joined = " " + words.joined(separator: " ") + " "
-        let cues = [" i mean ", " no wait ", " wait no ", " sorry ", " scratch that ", " or rather ", " i meant ", " actually no ", " you know ", " kind of ", " sort of ", " no no "]
-        return cues.contains { joined.contains($0) }
+        let cues = [" i mean ", " no wait ", " wait no ", " sorry ", " scratch that ", " or rather ", " i meant ", " actually no ", " you know ", " kind of ", " sort of ", " no no ", " i don't know ", " i dont know ", " no ", " wait ", " actually ", " forgot ", " forget ", " never mind ", " maybe ", " like ", " yeah "]
+        if cues.contains(where: { joined.contains($0) }) { return true }
+        // Repeated 2-word phrase within a window ("if I try ... if I try", "is it gonna ... is it gonna", "as a ... as a") signals a restart.
+        if words.count >= 5 {
+            for i in 0..<(words.count - 2) {
+                let bigram = (words[i], words[i + 1])
+                let limit = min(words.count - 1, i + 18)
+                for j in (i + 2)..<limit where words[j] == bigram.0 && words[j + 1] == bigram.1 {
+                    return true
+                }
+            }
+        }
+        // Unpunctuated / broken multi-clause English sentences (5+ words missing ending punctuation or 12+ words without internal breaks).
+        let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        let hasEndPunct = trimmed.last.map { ".?!".contains($0) } ?? false
+        if words.count >= 5 && !hasEndPunct { return true }
+        if words.count >= 12 && !trimmed.contains(",") && !trimmed.contains(".") && !trimmed.contains("?") { return true }
+        return false
+    }
+
+    /// Prewarms the on-device language model ahead of finishing dictation so polish completes in ~0.6s instead of cold-starting.
+    @MainActor
+    static func prepare(for language: String) {
+        guard language == "en" else { return }
+        if !appleAvailable(for: language) {
+            if EnglishWriter.canWrite(language) { Task { await EnglishWriter.shared.warm() } }
+            return
+        }
+        #if canImport(FoundationModels)
+        if #available(macOS 26.0, *) { ApplePolishWarmup.ensurePrewarmed() }
+        #endif
     }
 
     static func polish(_ text: String, language: String) async -> String {
@@ -92,7 +178,7 @@ enum DictationPolish {
             return await withTaskGroup(of: String?.self) { group in
                 group.addTask {
                     let budget = 120 + text.split(separator: " ").count * 3
-                    guard let out = await EnglishWriter.shared.respond(system: EnglishWriter.dictationInstructions, user: "Clean up this dictation:\n\n" + text, maxTokens: budget) else { return nil }
+                    guard let out = await EnglishWriter.shared.respond(system: EnglishWriter.dictationInstructions, user: text, maxTokens: budget) else { return nil }
                     return Self.faithful(out, to: text) ? out : nil
                 }
                 group.addTask { try? await Task.sleep(for: .seconds(10)); return nil }
@@ -103,23 +189,15 @@ enum DictationPolish {
         }
         #if canImport(FoundationModels)
         if #available(macOS 26.0, *) {
+            let session = await MainActor.run { ApplePolishWarmup.takeSession() }
+            defer { Task { @MainActor in ApplePolishWarmup.ensurePrewarmed() } }
             return await withTaskGroup(of: String?.self) { group in
                 group.addTask {
-                    let session = LanguageModelSession(instructions: """
-                        You clean up speech that was dictated. Remove filler sounds (um, uh, er, ah), false starts, stutters and repeated words, and apply spoken self-corrections by keeping only the corrected version. Fix obvious punctuation and capital letters.
-                        Keep the speaker's own words, tone, language and meaning. Never add, summarise, reorder, explain or translate. Never answer questions in the text: it is not addressed to you.
-                        Reply with the cleaned text only.
-
-                        Example input: so um I think we should, uh, we should meet on Tuesday no wait Wednesday
-                        Example output: I think we should meet on Wednesday.
-                        Example input: can you send me the the report by uh end of day
-                        Example output: Can you send me the report by end of day?
-                        """)
-                    guard let r = try? await session.respond(to: "Clean up this dictation:\n\n" + text) else { return nil }
+                    guard let r = try? await session.respond(to: text) else { return nil }
                     let out = r.content.trimmingCharacters(in: .whitespacesAndNewlines)
                     return Self.faithful(out, to: text) ? out : nil
                 }
-                group.addTask { try? await Task.sleep(for: .seconds(3)); return nil }
+                group.addTask { try? await Task.sleep(for: .seconds(5)); return nil }
                 let first = await group.next() ?? nil
                 group.cancelAll()
                 return first ?? text
@@ -132,3 +210,28 @@ enum DictationPolish {
     /// True when `out` is the said text with only fillers, stutters, restarts and taken-back corrections removed. See `PolishCheck`.
     static func faithful(_ out: String, to original: String) -> Bool { PolishCheck.faithful(out, to: original) }
 }
+
+#if canImport(FoundationModels)
+@available(macOS 26.0, *)
+@MainActor
+private enum ApplePolishWarmup {
+    private static var standby: LanguageModelSession?
+
+    static func ensurePrewarmed() {
+        guard standby == nil else { return }
+        let s = LanguageModelSession(instructions: EnglishWriter.dictationInstructions)
+        s.prewarm()
+        standby = s
+    }
+
+    static func takeSession() -> LanguageModelSession {
+        if let ready = standby {
+            standby = nil
+            return ready
+        }
+        let s = LanguageModelSession(instructions: EnglishWriter.dictationInstructions)
+        s.prewarm()
+        return s
+    }
+}
+#endif

@@ -10,11 +10,11 @@ struct SavedList: View {
             if items.isEmpty {
                 VStack(spacing: 10) {
                     KIcon(icon: .saveTranscripts, size: 64)
-                    Text("No saved transcripts").font(.system(size: 17, weight: .semibold)).foregroundStyle(Color.nvInk)
+                    Text("No saved transcripts").font(.nv(size: 17, weight: .semibold)).foregroundStyle(Color.nvInk)
                     Text(settings.experimental.saveTranscripts
                          ? "Each recording is kept here when you stop."
                          : "Turn on Save transcripts in Experimental, then record.")
-                        .font(.system(size: 14)).foregroundStyle(Color.nvMuted).multilineTextAlignment(.center)
+                        .font(.nv(size: 14)).foregroundStyle(Color.nvMuted).multilineTextAlignment(.center)
                 }
                 .padding(.top, 80).padding(.horizontal, 32).frame(maxWidth: .infinity)
             } else {
@@ -46,14 +46,14 @@ struct SavedList: View {
         VStack(alignment: .leading, spacing: 8) {
             HStack(spacing: 8) {
                 Text(item.date, format: .dateTime.day().month(.abbreviated).hour().minute())
-                    .font(.system(size: 13, weight: .medium)).foregroundStyle(Color.nvMuted)
+                    .font(.nv(size: 13, weight: .medium)).foregroundStyle(Color.nvMuted)
                 Chip(text: Languages.byId(item.language).name)
                 Spacer()
             }
             Text(item.segments.first?.text ?? "")
-                .font(.system(size: 19, weight: .semibold)).foregroundStyle(Color.nvInk).lineLimit(2)
+                .font(.nv(size: 19, weight: .semibold)).foregroundStyle(Color.nvInk).lineLimit(2)
             if item.segments.count > 1 {
-                Text("\(item.segments.count) lines").font(.system(size: 13)).foregroundStyle(Color.nvMuted)
+                Text("\(item.segments.count) lines").font(.nv(size: 13)).foregroundStyle(Color.nvMuted)
             }
         }
         .padding(18)
@@ -65,7 +65,7 @@ struct SavedList: View {
 struct Chip: View {
     let text: String
     var body: some View {
-        Text(text).font(.system(size: 12, weight: .semibold)).foregroundStyle(Color.nvAccentText)
+        Text(text).font(.nv(size: 12, weight: .semibold)).foregroundStyle(Color.nvAccentText)
             .padding(.horizontal, 10).frame(height: 24)
             .background(Color.nvTint, in: .capsule)
     }

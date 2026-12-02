@@ -57,6 +57,7 @@ struct NvIcon: View {
         "trash": "trash", "space": "space", "return": "enter", "magnifyingglass": "search", "arrow.clockwise": "refresh",
         "exclamationmark.triangle": "alert", "power": "power", "record.circle": "record", "stop.fill": "stop",
         "checkmark.circle": "check", "sidebar.left": "sidebar", "sidebar.open": "sidebar.open", "sidebar.closed": "sidebar.closed",
+        "chart.bar": "insights",
     ]
 
     var body: some View {
@@ -68,7 +69,7 @@ struct NvIcon: View {
             }
             .frame(width: size, height: size)
         } else {
-            Image(systemName: name).font(.system(size: size * 0.88, weight: .medium)).frame(width: size, height: size)
+            Image(systemName: name).font(.nv(size: size * 0.88, weight: .medium)).frame(width: size, height: size)
         }
     }
 }

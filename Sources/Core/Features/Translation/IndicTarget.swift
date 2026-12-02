@@ -27,10 +27,11 @@ extension IndicText {
             s = s.replacingOccurrences(of: " ؟", with: "؟", options: .literal).replacingOccurrences(of: " ۔", with: "۔", options: .literal)
                 .replacingOccurrences(of: " ،", with: "،", options: .literal).replacingOccurrences(of: "ٮ۪", with: "ؠ", options: .literal)
         }
-        if lang == "ory" { s = s.replacingOccurrences(of: "ଯ଼", with: "ୟ", options: .literal) }
         for (k, v) in placeholders { s = s.replacingOccurrences(of: k, with: v, options: .literal) }
         let iso = isoCode(targetFlores)
-        return IndicDetokenizer.detokenize(UnicodeTransliterator.transliterate(s, from: "hi", to: iso))
+        var out = UnicodeTransliterator.transliterate(s, from: "hi", to: iso)
+        if lang == "ory" { out = out.replacingOccurrences(of: "ଯ଼", with: "ୟ", options: .literal) }
+        return IndicDetokenizer.detokenize(out)
     }
 }
 

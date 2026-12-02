@@ -35,7 +35,7 @@ struct LetterRibbon: View {
             .frame(height: 58)
             .mask {
                 Text(Self.line)
-                    .font(.system(size: 28, weight: .semibold))
+                    .font(.nv(size: 28, weight: .semibold))
                     .lineLimit(1).minimumScaleFactor(0.2)
                     .frame(maxWidth: .infinity)
             }
@@ -73,7 +73,7 @@ struct FloatingWords: View {
                         let px: CGFloat = baseX + CGFloat(swayX)
                         let py: CGFloat = height * CGFloat(fy) + CGFloat(swayY)
                         Text(l.native)
-                            .font(.system(size: size, weight: .medium))
+                            .font(.nv(size: size, weight: .medium))
                             .foregroundStyle(Color(white: 0.72))
                             .opacity(alpha)
                             .position(x: px, y: py)

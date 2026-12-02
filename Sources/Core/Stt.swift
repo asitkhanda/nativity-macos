@@ -277,10 +277,78 @@ final class ChariotSession: SocketSession, SttSession {
     }
 }
 
+// MARK: - ElevenLabs
+// https://elevenlabs.io/docs/api-reference/speech-to-text/v-1-speech-to-text-realtime
+final class ElevenLabsSession: SocketSession, SttSession {
+    private var finishing = false
+    private var finishTimer: Timer?
+
+    init(options: SttOptions, handlers: SttHandlers) {
+        var c = URLComponents(string: "wss://api.elevenlabs.io/v1/speech-to-text/realtime")!
+        c.queryItems = [
+            .init(name: "model_id", value: "scribe_v2_realtime"),
+            .init(name: "audio_format", value: "pcm_\(sampleRate)"),
+            .init(name: "language_code", value: options.language.elevenlabs ?? "en"),
+        ]
+        super.init(url: c.url!, headers: ["xi-api-key": options.apiKey], handlers: handlers)
+    }
+
+    override func handle(text: String) {
+        guard let msg = json(text) else { return }
+        switch msg["message_type"] as? String {
+        case "session_started":
+            markReady()
+            handlers.onStarted()
+        case "committed_transcript":
+            if let t = msg["text"] as? String, !t.isEmpty {
+                handlers.onDelta(t.trimmingCharacters(in: .whitespacesAndNewlines) + "\n")
+            }
+            if finishing { armFinish(after: 0.7) }
+        case "error", "input_error":
+            handlers.onError((msg["error"] as? String) ?? (msg["message"] as? String) ?? "Unknown error from ElevenLabs")
+        default: break
+        }
+    }
+
+    func sendAudio(_ pcm: Data) {
+        guard isReady else { return }
+        let body: [String: Any] = [
+            "message_type": "input_audio_chunk",
+            "audio_base_64": pcm.base64EncodedString(),
+            "sample_rate": sampleRate,
+            "commit": false,
+        ]
+        if let d = try? JSONSerialization.data(withJSONObject: body), let s = String(data: d, encoding: .utf8) {
+            task.send(.string(s)) { _ in }
+        }
+    }
+
+    func finish() {
+        guard isReady else { return }
+        finishing = true
+        let body: [String: Any] = [
+            "message_type": "input_audio_chunk",
+            "audio_base_64": "",
+            "sample_rate": sampleRate,
+            "commit": true,
+        ]
+        if let d = try? JSONSerialization.data(withJSONObject: body), let s = String(data: d, encoding: .utf8) {
+            task.send(.string(s)) { _ in }
+        }
+        armFinish(after: 4)
+    }
+
+    private func armFinish(after s: TimeInterval) {
+        finishTimer?.invalidate()
+        finishTimer = Timer.scheduledTimer(withTimeInterval: s, repeats: false) { [weak self] _ in self?.close() }
+    }
+}
+
 func makeSession(provider: Provider, options: SttOptions, handlers: SttHandlers) -> SttSession {
     switch provider {
     case .sarvam: return options.sarvamDictate ? SarvamDictateSession(options: options, handlers: handlers) : SarvamSession(options: options, handlers: handlers)
     case .chariot: return ChariotSession(options: options, handlers: handlers)
+    case .elevenlabs: return ElevenLabsSession(options: options, handlers: handlers)
     case .offline:
         let catalog = OfflineCatalog.shared
         let language = options.language.id

@@ -19,6 +19,7 @@ struct NativityApp: App {
     #endif
 
     init() {
+        BrandFont.register()
         _ = OfflineModelStore.shared  // reattaches any download that was running when the app last closed
         _ = PackStore.shared          // reattaches any pack download that was running when the app last closed
         SupportStore.shared.startListening()  // finishes any gift that was approved while the app was closed
@@ -62,14 +63,11 @@ struct NativityApp: App {
                 await Self.debugWriterTest()
                 #endif
                 DictationController.shared.attach(settings: settings, main: transcriber)
-                MeetingController.shared.attach(settings: settings)
-                MeetingDetector.shared.attach(settings: settings)
                 BackgroundModels.shared.attach(settings: settings)
             }
             .onChange(of: settings.data.dictation) { DictationController.shared.reconfigure() }
-            .onChange(of: settings.data.meetings) { MeetingDetector.shared.reconfigure() }
-            .onChange(of: settings.data.onboarded) { DictationController.shared.reconfigure(); MeetingDetector.shared.reconfigure(); BackgroundModels.shared.attach(settings: settings) }
-            .onChange(of: settings.data.experimental) { BackgroundModels.shared.syncExperimental(); MeetingDetector.shared.reconfigure() }
+            .onChange(of: settings.data.onboarded) { DictationController.shared.reconfigure(); BackgroundModels.shared.attach(settings: settings) }
+            .onChange(of: settings.data.experimental) { BackgroundModels.shared.syncExperimental() }
             .onChange(of: settings.data.language) { BackgroundModels.shared.start() }
             #endif
         }
@@ -77,10 +75,10 @@ struct NativityApp: App {
         .defaultSize(width: 1060, height: 740)
         .commands { NativityCommands(tr: transcriber, settings: settings) }
         MenuBarExtra {
-            MenuBarContent(dictation: DictationController.shared, meeting: MeetingController.shared)
+            MenuBarContent(dictation: DictationController.shared)
                 .environment(settings)
         } label: {
-            MenuBarIcon(dictation: DictationController.shared, meeting: MeetingController.shared)
+            MenuBarIcon(dictation: DictationController.shared)
         }
         .menuBarExtraStyle(.window)
     }
@@ -118,9 +116,6 @@ extension NativityApp {
             let out = await DictationPolish.polish(text, language: "en")
             print(String(format: "WRITER %.1fs  %@  ->  %@", Date().timeIntervalSince(t), text, out))
         }
-        let t = Date()
-        let notes = await MeetingNotes.enhance(transcript: "okay let's get started so the main thing today is the launch timeline we agreed we ship the mac app on Friday asit will write the release notes by Thursday noon priya finishes the help article by Wednesday and rahul sends screenshots on Tuesday no pricing at launch", notes: "Friday ship", language: "en", title: "Launch sync")
-        print(String(format: "WRITER notes %.1fs (%@)\n%@", Date().timeIntervalSince(t), notes.method, notes.text))
         print("WRITER done")
     }
 }

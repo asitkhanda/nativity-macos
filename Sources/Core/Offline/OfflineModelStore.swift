@@ -341,9 +341,47 @@ final class AppDelegate: NSObject, UIApplicationDelegate {
 }
 #else
 /// macOS keeps the app running (or relaunches it) for background downloads, so there is nothing to hand back.
+@MainActor
 final class AppDelegate: NSObject, NSApplicationDelegate {
-    /// Nativity stays in the menu bar when its window is closed, so dictation and call prompts keep working. Quit from the menu.
+    private static var explicitQuit = false
+
+    static func quitCompletely() {
+        explicitQuit = true
+        NSApp.terminate(nil)
+    }
+
+    func applicationDidFinishLaunching(_ notification: Notification) {
+        NotificationCenter.default.addObserver(forName: NSWindow.didBecomeKeyNotification, object: nil, queue: .main) { [weak self] note in
+            guard let w = note.object as? NSWindow, w.canBecomeMain else { return }
+            self?.syncDockVisibility()
+        }
+        NotificationCenter.default.addObserver(forName: NSWindow.willCloseNotification, object: nil, queue: .main) { [weak self] note in
+            guard let w = note.object as? NSWindow, w.canBecomeMain else { return }
+            DispatchQueue.main.async { self?.syncDockVisibility(closing: w) }
+        }
+    }
+
+    private func syncDockVisibility(closing: NSWindow? = nil) {
+        let hasMain = NSApp.windows.contains { $0 !== closing && $0.canBecomeMain && $0.isVisible }
+        let target: NSApplication.ActivationPolicy = hasMain ? .regular : .accessory
+        if NSApp.activationPolicy() != target {
+            NSApp.setActivationPolicy(target)
+        }
+    }
+
+    /// Nativity stays in the menu bar when its window is closed or when quit from the Dock/Cmd+Q (Granola-style).
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { false }
+
+    func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
+        if Self.explicitQuit { return .terminateNow }
+        for w in sender.windows where w.canBecomeMain && w.isVisible {
+            w.orderOut(nil)
+        }
+        if sender.activationPolicy() != .accessory {
+            sender.setActivationPolicy(.accessory)
+        }
+        return .terminateCancel
+    }
 }
 #endif
 

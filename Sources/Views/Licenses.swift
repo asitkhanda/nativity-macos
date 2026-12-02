@@ -93,7 +93,7 @@ struct LicensesPage: View {
             Section {
 Group {
                 Text("Nativity runs on the work of many people who shared their software and models openly. Thank you.")
-                    .font(.system(size: 14)).foregroundStyle(Color.nvMuted)
+                    .font(.nv(size: 14)).foregroundStyle(Color.nvMuted)
             }.glassRows()
 }
             ForEach(LicenseCatalog.groups) { group in
@@ -101,8 +101,8 @@ Group {
                     ForEach(group.entries) { entry in
                         PushLink { LicenseDetail(entry: entry) } label: {
                             VStack(alignment: .leading, spacing: 2) {
-                                Text(entry.name).font(.system(size: 16, weight: .semibold)).foregroundStyle(Color.nvInk)
-                                Text(entry.kindName).font(.system(size: 13)).foregroundStyle(Color.nvMuted)
+                                Text(entry.name).font(.nv(size: 16, weight: .semibold)).foregroundStyle(Color.nvInk)
+                                Text(entry.kindName).font(.nv(size: 13)).foregroundStyle(Color.nvMuted)
                             }
                         }
                     }
@@ -120,14 +120,14 @@ struct LicenseDetail: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 14) {
-                Text(entry.role).font(.system(size: 16)).foregroundStyle(Color.nvInk)
-                Text("By \(entry.author)").font(.system(size: 14)).foregroundStyle(Color.nvMuted)
+                Text(entry.role).font(.nv(size: 16)).foregroundStyle(Color.nvInk)
+                Text("By \(entry.author)").font(.nv(size: 14)).foregroundStyle(Color.nvMuted)
                 if let link = entry.link, let url = URL(string: link) {
-                    Link(link, destination: url).font(.system(size: 14))
+                    Link(link, destination: url).font(.nv(size: 14))
                 }
                 Divider()
-                Text(entry.kindName).font(.system(size: 15, weight: .semibold)).foregroundStyle(Color.nvInk)
-                Text(licenseText).font(.system(size: 12, design: .monospaced)).foregroundStyle(Color.nvMuted).textSelection(.enabled)
+                Text(entry.kindName).font(.nv(size: 15, weight: .semibold)).foregroundStyle(Color.nvInk)
+                Text(licenseText).font(.nv(size: 12, design: .monospaced)).foregroundStyle(Color.nvMuted).textSelection(.enabled)
             }
             .padding(20)
             .frame(maxWidth: Platform.contentWidth, alignment: .leading).frame(maxWidth: .infinity)

@@ -9,13 +9,13 @@ struct ClearSheet: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 24) {
             VStack(alignment: .leading, spacing: 10) {
-                Text("Clear this transcript?").font(.system(size: 24, weight: .heavy)).tracking(-0.4)
+                Text("Clear this transcript?").font(.nv(size: 24, weight: .heavy)).tracking(-0.4)
                 if settings.experimental.saveTranscripts {
                     Text("This only clears the screen. Each recording is saved when it ends, and you can read it later in Settings, Experimental, Saved transcripts.")
-                        .font(.system(size: 16)).foregroundStyle(Color.nvMuted)
+                        .font(.nv(size: 16)).foregroundStyle(Color.nvMuted)
                 } else {
                     Text("All the text on screen will be removed. This can't be undone. To keep it, press and hold the text, select it and copy it first.")
-                        .font(.system(size: 16)).foregroundStyle(Color.nvMuted)
+                        .font(.nv(size: 16)).foregroundStyle(Color.nvMuted)
                 }
             }
             VStack(spacing: 10) {
@@ -39,9 +39,9 @@ struct SavedToast: View {
     var body: some View {
         HStack(spacing: 10) {
             Image(systemName: "checkmark.circle.fill").foregroundStyle(.green)
-            Text("Saved").font(.system(size: 16, weight: .semibold)).foregroundStyle(Color.nvInk)
+            Text("Saved").font(.nv(size: 16, weight: .semibold)).foregroundStyle(Color.nvInk)
             Button(action: open) {
-                Text("View").font(.system(size: 16, weight: .semibold)).foregroundStyle(Color.nvAccentText).padding(.leading, 6)
+                Text("View").font(.nv(size: 16, weight: .semibold)).foregroundStyle(Color.nvAccentText).padding(.leading, 6)
             }
             .accessibilityLabel("View the saved transcript")
         }
@@ -66,9 +66,9 @@ struct MicDeniedView: View {
             VStack(alignment: .leading, spacing: 12) {
                 ForEach(Array(steps.enumerated()), id: \.offset) { i, s in
                     HStack(spacing: 14) {
-                        Text("\(i + 1)").font(.system(size: 14, weight: .bold)).foregroundStyle(Color.nvAccentText)
+                        Text("\(i + 1)").font(.nv(size: 14, weight: .bold)).foregroundStyle(Color.nvAccentText)
                             .frame(width: 28, height: 28).background(Color.nvTint, in: .circle)
-                        Text(s).font(.system(size: 16))
+                        Text(s).font(.nv(size: 16))
                     }
                 }
             }

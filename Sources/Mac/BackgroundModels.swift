@@ -78,6 +78,7 @@ final class BackgroundModels {
             let wanted = queue().filter { !store.isInstalled($0) && !removed.contains($0.id) }
             if wanted.isEmpty { note = nil; return }
             if !NetworkStatus.shared.online { note = "Waiting for a connection."; try? await Task.sleep(for: .seconds(20)); continue }
+            if NetworkStatus.shared.metered { note = "Paused on a metered connection."; try? await Task.sleep(for: .seconds(30)); continue }
             if ProcessInfo.processInfo.isLowPowerModeEnabled { note = "Paused while Low Power Mode is on."; try? await Task.sleep(for: .seconds(60)); continue }
             note = nil
 
@@ -153,11 +154,16 @@ final class BackgroundModels {
 
     // MARK: Experimental packs
 
-    /// With any Experimental feature on, the packs they use come down too: translation both ways, speaker labels and the
-    /// English summary model. A pack that is not published yet stays quiet and is tried again next time.
+    /// Prefetches the English writing pack (for voice-typing cleanup when Apple Intelligence is absent) plus core translation packs.
     func syncExperimental() {
-        guard let settings, settings.data.onboarded, settings.experimental.anyOn else { return }
-        for pack in FeaturePack.forMac where !pack.isInstalled {
+        guard let settings, settings.data.onboarded else { return }
+        guard NetworkStatus.shared.online, !NetworkStatus.shared.metered else { return }
+        var wanted: [FeaturePack] = [.translation, .translationOut]
+        if !Summarizer.appleModelStatus.available { wanted.insert(.writer, at: 0) }
+        if settings.experimental.anyOn {
+            for p in FeaturePack.forMac where !wanted.contains(p) { wanted.append(p) }
+        }
+        for pack in wanted where !pack.isInstalled {
             if case .downloading = PackStore.shared.state(pack) { continue }
             PackStore.shared.get(pack)
         }

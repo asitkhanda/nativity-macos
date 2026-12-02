@@ -4,7 +4,7 @@ import SwiftUI
 enum SettingsPage: Hashable {
     case service, language, layout, appearance, theme, visualizer, textSize, experimental, about, support, licences
     #if os(macOS)
-    case dictation, meetings
+    case dictation
     /// A page to open when Settings next appears, set by whatever sent the person here.
     nonisolated(unsafe) static var pending: SettingsPage?
     #endif
@@ -140,7 +140,6 @@ struct SettingsView: View {
         case .licences: LicensesPage()
         #if os(macOS)
         case .dictation: DictationSettingsPage()
-        case .meetings: MeetingSettingsPage()
         #endif
         }
     }
@@ -153,8 +152,7 @@ struct SettingsView: View {
         [
             Tile(page: .service, icon: .service, title: "Service", value: serviceValue(settings)),
             Tile(page: .language, icon: .language, title: "Language", value: settings.language.native),
-            Tile(page: .dictation, icon: .mic, title: "Dictation", value: settings.dictation.enabled ? "\(settings.dictation.trigger.short) · \(settings.dictation.mode == .hold ? "hold" : "toggle")" : "Off"),
-            Tile(page: .meetings, icon: .speakers, title: "Meetings", value: settings.meetings.detectCalls ? "Detects calls" : "Manual"),
+            Tile(page: .dictation, icon: .mic, title: "Dictation", value: settings.dictation.enabled ? "\(settings.dictation.triggerShort) · \(settings.dictation.mode == .hold ? "hold" : "toggle")" : "Off"),
             Tile(page: .layout, icon: .layout, title: "Layout", value: settings.data.hand == .right ? "Right hand" : "Left hand"),
             Tile(page: .appearance, icon: .appearance, title: "Appearance", value: settings.data.appearance.rawValue.capitalized),
             Tile(page: .theme, icon: .theme, title: "Theme", value: settings.theme.name),
@@ -213,7 +211,7 @@ struct SettingsView: View {
         .onAppear {
             let a = CommandLine.arguments
             guard let i = a.firstIndex(of: "-page"), i + 1 < a.count else { return }
-            let all: [String: SettingsPage] = ["dictation": .dictation, "meetings": .meetings, "service": .service, "language": .language, "appearance": .appearance, "theme": .theme, "visualizer": .visualizer, "textsize": .textSize, "experimental": .experimental, "about": .about, "support": .support, "licences": .licences]
+            let all: [String: SettingsPage] = ["dictation": .dictation, "service": .service, "language": .language, "appearance": .appearance, "theme": .theme, "visualizer": .visualizer, "textsize": .textSize, "experimental": .experimental, "about": .about, "support": .support, "licences": .licences]
             if let page = all[a[i + 1]] { selection = page }
         }
         #endif
@@ -225,8 +223,8 @@ struct SettingsView: View {
             HStack(spacing: 10) {
                 KIcon(icon: tile.icon, size: 30, active: on)
                 VStack(alignment: .leading, spacing: 1) {
-                    Text(tile.title).font(.system(size: 15, weight: .semibold)).foregroundStyle(Color.nvInk)
-                    Text(tile.value).font(.system(size: 12)).foregroundStyle(Color.nvMuted).lineLimit(1)
+                    Text(tile.title).font(.nv(size: 15, weight: .semibold)).foregroundStyle(Color.nvInk)
+                    Text(tile.value).font(.nv(size: 12)).foregroundStyle(Color.nvMuted).lineLimit(1)
                 }
                 Spacer(minLength: 0)
             }
@@ -251,7 +249,7 @@ struct SettingsView: View {
                 }
         }
         .buttonStyle(.plain)
-        .font(.system(size: 13)).foregroundStyle(Color.nvMuted)
+        .font(.nv(size: 13)).foregroundStyle(Color.nvMuted)
         .padding(.horizontal, 10).padding(.bottom, 4)
     }
     #endif
@@ -315,10 +313,10 @@ private struct SettingsTile: View {
                 .padding(.leading, -4)
             Spacer(minLength: 12)
             Text(title)
-                .font(.system(size: 17, weight: .semibold))
+                .font(.nv(size: 17, weight: .semibold))
                 .foregroundStyle(Color.nvInk)
             Text(value)
-                .font(.system(size: 14))
+                .font(.nv(size: 14))
                 .foregroundStyle(Color.nvMuted)
                 .lineLimit(1)
                 .minimumScaleFactor(0.8)
@@ -358,7 +356,7 @@ Group {
             // Online services are your own account today. Paid plans can join this section later.
             Section {
 Group {
-                ForEach([Provider.sarvam, .chariot]) { p in
+                ForEach([Provider.sarvam, .chariot, .elevenlabs]) { p in
                     // A service that does not read the chosen language is shown but cannot be opened, with the reason.
                     let reads = settings.language.supports(p)
                     PushLink { OnlineServicePage(provider: p) } label: { serviceRow(p) }
@@ -381,17 +379,14 @@ Group {
     private func serviceRow(_ p: Provider) -> some View {
         let active = settings.data.provider == p
         return HStack(spacing: 14) {
-            Text(p.letter).font(.system(size: 18, weight: .bold))
-                .foregroundStyle(active ? .white : Color.nvAccentText)
-                .frame(width: 40, height: 40)
-                .background(active ? Color.accent600 : Color.nvTint, in: .circle)
+            ProviderMark(provider: p, active: active, size: 40)
             VStack(alignment: .leading, spacing: 2) {
-                Text(p.name).font(.system(size: 16, weight: .semibold))
-                Text(status(p)).font(.system(size: 14)).foregroundStyle(Color.nvMuted)
+                Text(p.name).font(.nv(size: 16, weight: .semibold))
+                Text(status(p)).font(.nv(size: 14)).foregroundStyle(Color.nvMuted)
             }
             Spacer()
             if active {
-                Text("Active").font(.system(size: 13, weight: .bold)).foregroundStyle(Color.nvAccentText)
+                Text("Active").font(.nv(size: 13, weight: .bold)).foregroundStyle(Color.nvAccentText)
                     .padding(.horizontal, 10).padding(.vertical, 5).background(Color.nvTint, in: .capsule)
             }
         }
@@ -466,12 +461,12 @@ Group {
             VStack(spacing: 8) {
                 if active {
                     Label("\(provider.name) is in use", systemImage: "checkmark.circle.fill")
-                        .font(.system(size: 16, weight: .semibold)).foregroundStyle(Color.nvAccentText)
+                        .font(.nv(size: 16, weight: .semibold)).foregroundStyle(Color.nvAccentText)
                         .frame(maxWidth: .infinity).frame(height: 56)
                         .nvGlassEffect(.regular, in: .capsule)
                 } else {
                     if !settings.hasKey(provider) {
-                        Text("Add a key first to use \(provider.name).").font(.system(size: 14)).foregroundStyle(Color.nvMuted)
+                        Text("Add a key first to use \(provider.name).").font(.nv(size: 14)).foregroundStyle(Color.nvMuted)
                     }
                     NvButton(title: "Use \(provider.name)") { use() }.disabled(!settings.hasKey(provider))
                 }
@@ -505,7 +500,7 @@ struct OfflineServicePage: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
                 Text("A model is downloaded once and then works without internet. Each one shows how it compares for your language.")
-                    .font(.system(size: 15)).foregroundStyle(Color.nvMuted)
+                    .font(.nv(size: 15)).foregroundStyle(Color.nvMuted)
                 OfflineModelContent()
             }
             .padding(.horizontal, 28).padding(.vertical, 12).padding(.bottom, 70)
@@ -518,12 +513,12 @@ struct OfflineServicePage: View {
             VStack(spacing: 8) {
                 if active {
                     Label("Offline is in use", systemImage: "checkmark.circle.fill")
-                        .font(.system(size: 16, weight: .semibold)).foregroundStyle(Color.nvAccentText)
+                        .font(.nv(size: 16, weight: .semibold)).foregroundStyle(Color.nvAccentText)
                         .frame(maxWidth: .infinity).frame(height: 56)
                         .nvGlassEffect(.regular, in: .capsule)
                 } else if waiting {
                     Label("Switches to Offline when the download finishes", systemImage: "arrow.down.circle")
-                        .font(.system(size: 15)).foregroundStyle(Color.nvMuted)
+                        .font(.nv(size: 15)).foregroundStyle(Color.nvMuted)
                         .frame(maxWidth: .infinity).frame(minHeight: 56)
                         .nvGlassEffect(.regular, in: .capsule)
                 } else {
@@ -567,16 +562,16 @@ private struct LanguagePage: View {
                     HStack(spacing: 12) {
                         VStack(alignment: .leading, spacing: 3) {
                             HStack(alignment: .firstTextBaseline, spacing: 8) {
-                                Text(lang.native).font(.system(size: 17, weight: .semibold)).foregroundStyle(Color.nvInk)
-                                if lang.name != lang.native { Text(lang.name).font(.system(size: 14)).foregroundStyle(Color.nvMuted) }
+                                Text(lang.native).font(.nv(size: 17, weight: .semibold)).foregroundStyle(Color.nvInk)
+                                if lang.name != lang.native { Text(lang.name).font(.nv(size: 14)).foregroundStyle(Color.nvMuted) }
                             }
-                            Text(support(lang)).font(.system(size: 12)).foregroundStyle(Color.nvMuted)
+                            Text(support(lang)).font(.nv(size: 12)).foregroundStyle(Color.nvMuted)
                         }
                         Spacer()
                         if settings.data.language == lang.id {
-                            Image(systemName: "checkmark").font(.system(size: 16, weight: .semibold)).foregroundStyle(Color.nvAccentText)
+                            Image(systemName: "checkmark").font(.nv(size: 16, weight: .semibold)).foregroundStyle(Color.nvAccentText)
                         } else if !usable {
-                            Text(lang.sarvam == nil ? "Offline only" : "Needs Sarvam").font(.system(size: 12, weight: .medium)).foregroundStyle(Color.nvMuted)
+                            Text(lang.sarvam == nil ? "Offline only" : "Needs Sarvam").font(.nv(size: 12, weight: .medium)).foregroundStyle(Color.nvMuted)
                         }
                     }
                     .contentShape(.rect)
@@ -708,7 +703,7 @@ private struct TextSizePage: View {
             Section {
 Group {
                 Text(Languages.sample[lang.id] ?? lang.native)
-                    .font(.system(size: current.points, weight: .semibold))
+                    .font(.nv(size: current.points, weight: .semibold))
                     .foregroundStyle(Color.nvAccentText)
                     .lineLimit(3)
                     .minimumScaleFactor(0.5)
@@ -724,7 +719,7 @@ Group {
                         settings.data.fontSize = size.points
                     } label: {
                         HStack {
-                            Text(size.label).font(.system(size: 15, weight: .bold)).frame(width: 44, alignment: .leading)
+                            Text(size.label).font(.nv(size: 15, weight: .bold)).frame(width: 44, alignment: .leading)
                             Text(size.name)
                             Spacer()
                             if size == current { Image(systemName: "checkmark").foregroundStyle(Color.nvAccentText) }
@@ -858,7 +853,6 @@ struct MacSettingsSidebar: View {
         case .service: "waveform"
         case .language: "globe"
         case .dictation: "keyboard"
-        case .meetings: "person.2.wave.2"
         case .layout: "hand.point.up.left"
         case .appearance: "circle.lefthalf.filled"
         case .theme: "paintpalette"
@@ -898,6 +892,7 @@ struct MacSettingsDetail: View {
             case "offline": OfflineServicePage()
             case "sarvam": OnlineServicePage(provider: .sarvam)
             case "chariot": OnlineServicePage(provider: .chariot)
+            case "elevenlabs": OnlineServicePage(provider: .elevenlabs)
             case "saved": SavedList()
             case "saveddetail": SavedDetail(id: TranscriptStore.shared.all().first(where: { !$0.isMeeting })?.id ?? UUID())
             default: SettingsView.destination(page)

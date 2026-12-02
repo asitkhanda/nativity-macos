@@ -66,7 +66,7 @@ struct SavedDetail: View {
         VStack(alignment: .leading, spacing: 8) {
             HStack(spacing: 8) {
                 Text(item.date, format: .dateTime.weekday(.wide).day().month(.wide).hour().minute())
-                    .font(.system(size: 14)).foregroundStyle(Color.nvMuted)
+                    .font(.nv(size: 14)).foregroundStyle(Color.nvMuted)
             }
             HStack(spacing: 8) {
                 Chip(text: Languages.byId(item.language).name)
@@ -102,7 +102,7 @@ struct SavedDetail: View {
                         HStack(spacing: 8) {
                             ForEach(modes) { m in
                                 Button { choose(m, item) } label: {
-                                    Text(label(m)).font(.system(size: 15, weight: .semibold))
+                                    Text(label(m)).font(.nv(size: 15, weight: .semibold))
                                         .foregroundStyle(mode == m ? Color.white : Color.nvInk)
                                         .padding(.horizontal, 16).frame(height: 40)
                                 }
@@ -143,14 +143,14 @@ struct SavedDetail: View {
         if busy {
             VStack(alignment: .leading, spacing: 10) {
                 ProgressView(value: progress > 0 ? progress : nil)
-                Text(targetId(mode) != nil ? "Translating on this \(Platform.device)…" : "Working…").font(.system(size: 14)).foregroundStyle(Color.nvMuted)
+                Text(targetId(mode) != nil ? "Translating on this \(Platform.device)…" : "Working…").font(.nv(size: 14)).foregroundStyle(Color.nvMuted)
             }
             .padding(.vertical, 24)
         } else {
             let lines = toLines(shownText(item))
             VStack(alignment: .leading, spacing: 14) {
                 ForEach(Array(lines.enumerated()), id: \.offset) { _, line in
-                    Text(line).font(.system(size: size, weight: .regular)).lineSpacing(size * 0.3).textSelection(.enabled)
+                    Text(line).font(.nv(size: size, weight: .regular)).lineSpacing(size * 0.3).textSelection(.enabled)
                         .foregroundStyle(Color.nvInk).frame(maxWidth: .infinity, alignment: .leading)
                 }
             }
@@ -240,7 +240,7 @@ private struct Note: View {
     let text: String
     var body: some View {
         Label(text, systemImage: "info.circle")
-            .font(.system(size: 13)).foregroundStyle(Color.nvMuted)
+            .font(.nv(size: 13)).foregroundStyle(Color.nvMuted)
             .padding(14).frame(maxWidth: .infinity, alignment: .leading)
             .nvGlassEffect(.regular, in: .rect(cornerRadius: 18))
     }

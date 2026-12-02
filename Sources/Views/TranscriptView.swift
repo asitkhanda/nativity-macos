@@ -34,7 +34,7 @@ struct TranscriptView: View {
                         let fromEnd = lines.count - 1 - i
                         let hot = live && !browsing && fromEnd == 0
                         lineText(line, tentative: fromEnd == 0 ? partial : "", hot: hot)
-                            .font(.system(size: hot ? size : size * 0.78, weight: hot ? .semibold : .regular))
+                            .font(.nv(size: hot ? size : size * 0.78, weight: hot ? .semibold : .regular))
                             .lineSpacing(size * 0.3)
                             .opacity(browsing || !live ? 1 : fade[min(fromEnd, fade.count - 1)])
                             .padding(.vertical, 8)
@@ -44,6 +44,7 @@ struct TranscriptView: View {
                             .animation(.smooth(duration: 0.4), value: browsing)
                             .id(i)
                     }
+                    Color.clear.frame(height: 1).id("liveAnchor")
                     Color.clear.frame(height: max(0, height / 2 - 24))
                 }
                 .padding(.horizontal, 4)
@@ -54,16 +55,16 @@ struct TranscriptView: View {
             .onChange(of: tr.text + tr.partial) {
                 browsing = false
                 guard !lines.isEmpty else { return }
-                withAnimation(.smooth(duration: 0.45)) { proxy.scrollTo(lines.count - 1, anchor: .center) }
+                withAnimation(.smooth(duration: 0.45)) { proxy.scrollTo("liveAnchor", anchor: .center) }
             }
             .overlay(alignment: .bottom) {
                 if live && browsing {
                     Button {
                         browsing = false
-                        withAnimation(.smooth) { proxy.scrollTo(lines.count - 1, anchor: .center) }
+                        withAnimation(.smooth) { proxy.scrollTo("liveAnchor", anchor: .center) }
                     } label: {
                         Label("Back to live", systemImage: "arrow.down")
-                            .font(.system(size: 15, weight: .semibold))
+                            .font(.nv(size: 15, weight: .semibold))
                             .padding(.horizontal, 20).frame(height: 44)
                     }
                     .buttonStyle(.plain)
@@ -78,8 +79,9 @@ struct TranscriptView: View {
         .frame(height: height)
         .mask(
             VStack(spacing: 0) {
-                LinearGradient(colors: [.clear, .black], startPoint: .top, endPoint: .bottom).frame(height: min(120, height * 0.3))
+                LinearGradient(colors: [.clear, .black], startPoint: .top, endPoint: .bottom).frame(height: min(110, height * 0.25))
                 Color.black
+                LinearGradient(colors: [.black, .clear], startPoint: .top, endPoint: .bottom).frame(height: min(72, height * 0.16))
             }
         )
     }

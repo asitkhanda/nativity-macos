@@ -1,6 +1,12 @@
 # Nativity for Mac
 
-Native macOS app (SwiftUI, macOS 15+, Apple Silicon; Liquid Glass and Apple Intelligence features light up on macOS 26), at feature parity with Nativity-iOS. Forked from the iOS sources; platform differences live in `Sources/Core/Platform.swift` and `#if os()` blocks.
+Native macOS app (SwiftUI, macOS 15+, Apple Silicon; Liquid Glass and Apple Intelligence features light up on macOS 26), built as a dictation-first Mac companion alongside Transcribe and Meetings. Forked from the iOS sources; platform differences live in `Sources/Core/Platform.swift` and `#if os()` blocks.
+
+## Highlights
+
+- **Dictation-first & Menu Bar lifecycle:** Closing or quitting from the Dock (`Cmd+Q` / Dock Quit) hides the window and removes Nativity from the Dock while keeping Voice Typing and the template B&W Menu Bar icon active in the background (use **Quit Nativity** in the Menu Bar to exit completely).
+- **English Voice Typing clean-up & gating:** `DictationCleanup` normalizes punctuation, contractions, standalone `i`, and sentence casing, paired with `DictationPolish` (Apple Intelligence or local writer model) and 100 ms RMS `VoiceGate` + 300 ms pre-roll in `LiteSession`.
+- **Feature parity:** On-device `UsageStats` powering the **Insights** page (words, time saved, WPM, 28-day heatmap & streaks, mode & language breakdowns), background model prefetching on unmetered networks, **ElevenLabs** (`scribe_v2_realtime`) support, and centered live speech with soft edge fade in **Transcribe**.
 
 ```bash
 xcodegen generate

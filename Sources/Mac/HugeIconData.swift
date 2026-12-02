@@ -4,6 +4,12 @@ import SwiftUI
 /// Hugeicons, stroke rounded, drawn as SwiftUI shapes. Each icon is paths on a 24 by 24 grid, stroked 1.5 wide.
 enum HugeIconData {
     static let all: [String: [(path: String, filled: Bool)]] = [
+        "insights": [
+            ("M 3 3 L 3 21 L 21 21", false),
+            ("M 8 17 L 8 13", false),
+            ("M 13 17 L 13 8", false),
+            ("M 18 17 L 18 11", false),
+        ],
         "waveform": [
             ("M 9 3 L 9 21", false),
             ("M 6 7 L 6 17", false),

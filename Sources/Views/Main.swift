@@ -259,7 +259,7 @@ struct MainView: View {
                 .frame(height: 32)
             if Diagnostics.shared.enabled && !Diagnostics.shared.latest.isEmpty {
                 Text(Diagnostics.shared.latest)
-                    .font(.system(size: 11, design: .monospaced))
+                    .font(.nv(size: 11, design: .monospaced))
                     .foregroundStyle(Color.nvMuted)
             }
         }
@@ -403,7 +403,7 @@ private struct StatusLine: View {
         HStack(spacing: 8) {
             if listening { Circle().fill(Color.nvAccentText).frame(width: 8, height: 8).transition(.scale.combined(with: .opacity)) }
             Text("\(listening ? "Listening" : "Ready") · \(Text(lang.native).fontWeight(.regular))")
-                .font(.system(size: 14, weight: .medium))
+                .font(.nv(size: 14, weight: .medium))
                 .foregroundStyle(Color.nvMuted)
                 .contentTransition(.opacity)
         }
@@ -423,9 +423,9 @@ private struct TranscriptArea: View {
             ZStack {
                 if !tr.hasText && !showError {
                     VStack(spacing: 12) {
-                        Text("Tap the mic to begin").font(.system(size: 26, weight: .semibold)).tracking(-0.2)
+                        Text("Tap the mic to begin").font(.nv(size: 26, weight: .semibold)).tracking(-0.2)
                         Text("Words appear here as they are spoken, and stay centred so your eyes don't have to move.")
-                            .font(.system(size: 16)).foregroundStyle(Color.nvMuted).multilineTextAlignment(.center)
+                            .font(.nv(size: 16)).foregroundStyle(Color.nvMuted).multilineTextAlignment(.center)
                     }
                     .padding(.horizontal, 24)
                     .transition(.opacity.combined(with: .offset(y: -14)))
@@ -449,13 +449,13 @@ private struct TranscriptArea: View {
         return VStack(alignment: .leading, spacing: 14) {
             HStack(alignment: .top, spacing: 12) {
                 Image(systemName: offline ? "arrow.down.circle.fill" : "wifi.exclamationmark")
-                    .font(.system(size: 22, weight: .semibold)).foregroundStyle(Color.nvDangerText)
+                    .font(.nv(size: 22, weight: .semibold)).foregroundStyle(Color.nvDangerText)
                     .frame(width: 28)
                 VStack(alignment: .leading, spacing: 6) {
                     Text(offline ? "Offline isn't ready yet" : "We lost the connection")
-                        .font(.system(size: 18, weight: .bold)).foregroundStyle(Color.nvInk)
+                        .font(.nv(size: 18, weight: .bold)).foregroundStyle(Color.nvInk)
                     Text(tr.hasText ? "\(tr.error ?? "") Your text is safe above." : (tr.error ?? ""))
-                        .font(.system(size: 15)).foregroundStyle(Color.nvInk.opacity(0.8))
+                        .font(.nv(size: 15)).foregroundStyle(Color.nvInk.opacity(0.8))
                         .fixedSize(horizontal: false, vertical: true)
                 }
             }

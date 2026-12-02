@@ -21,7 +21,7 @@ struct OfflineModelContent: View {
             ForEach(ordered(for: lang)) { tierCard($0, lang: lang) }
             if let hint = ModelAdvice.hint(for: settings.offlineTier, language: lang) {
                 Label(hint, systemImage: "lightbulb")
-                    .font(.system(size: 14)).foregroundStyle(Color.nvMuted)
+                    .font(.nv(size: 14)).foregroundStyle(Color.nvMuted)
                     .padding(.horizontal, 4)
             }
         }
@@ -64,7 +64,7 @@ struct OfflineModelContent: View {
             } label: {
                 VStack(alignment: .leading, spacing: 10) {
                     HStack(spacing: 8) {
-                        Text(tier.title).font(.system(size: 20, weight: .bold)).foregroundStyle(Color.nvInk)
+                        Text(tier.title).font(.nv(size: 20, weight: .bold)).foregroundStyle(Color.nvInk)
                         if recommended && available && many {
                             chip("Recommended", fg: Color.nvAccentText, bg: Color.nvTint)
                         }
@@ -73,20 +73,20 @@ struct OfflineModelContent: View {
                         }
                         Spacer()
                         Image(systemName: selected ? "checkmark.circle.fill" : "circle")
-                            .font(.system(size: 22)).foregroundStyle(selected ? Color.accent600 : Color.nvLine)
+                            .font(.nv(size: 22)).foregroundStyle(selected ? Color.accent600 : Color.nvLine)
                     }
                     if available {
                         Text([tagline, detail].compactMap { $0 }.joined(separator: " · "))
-                            .font(.system(size: 15)).foregroundStyle(Color.nvMuted)
+                            .font(.nv(size: 15)).foregroundStyle(Color.nvMuted)
                         HStack(spacing: 8) {
-                            Text("by \(tier.maker)").font(.system(size: 13)).foregroundStyle(Color.nvMuted.opacity(0.8))
+                            Text("by \(tier.maker)").font(.nv(size: 13)).foregroundStyle(Color.nvMuted.opacity(0.8))
                             Spacer()
                             statusLabel(state)
                         }
                     } else {
-                        Text(lang.id == "en" ? "Doesn't read English" : "Doesn't read \(lang.name) yet").font(.system(size: 15, weight: .medium)).foregroundStyle(Color.nvInk.opacity(0.75))
-                        Text(coverage(tier)).font(.system(size: 15)).foregroundStyle(Color.nvMuted)
-                        Text("by \(tier.maker)").font(.system(size: 13)).foregroundStyle(Color.nvMuted.opacity(0.8))
+                        Text(lang.id == "en" ? "Doesn't read English" : "Doesn't read \(lang.name) yet").font(.nv(size: 15, weight: .medium)).foregroundStyle(Color.nvInk.opacity(0.75))
+                        Text(coverage(tier)).font(.nv(size: 15)).foregroundStyle(Color.nvMuted)
+                        Text("by \(tier.maker)").font(.nv(size: 13)).foregroundStyle(Color.nvMuted.opacity(0.8))
                     }
                 }
                 .padding(18)
@@ -126,7 +126,7 @@ struct OfflineModelContent: View {
     }
 
     private func chip(_ text: String, fg: Color, bg: Color) -> some View {
-        Text(text).font(.system(size: 12, weight: .semibold)).foregroundStyle(fg)
+        Text(text).font(.nv(size: 12, weight: .semibold)).foregroundStyle(fg)
             .padding(.horizontal, 9).padding(.vertical, 4).background(bg, in: .capsule)
     }
 
@@ -134,11 +134,11 @@ struct OfflineModelContent: View {
     @ViewBuilder
     private func statusLabel(_ state: OfflineModelStore.State) -> some View {
         switch state {
-        case .installed: Label("On this \(Platform.device)", systemImage: "checkmark.circle.fill").font(.system(size: 13, weight: .semibold)).foregroundStyle(ready)
-        case .downloading(let p): Text("Downloading \(Int(p * 100))%").font(.system(size: 13, weight: .semibold)).foregroundStyle(Color.nvAccentText)
-        case .verifying: Text("Checking…").font(.system(size: 13, weight: .semibold)).foregroundStyle(Color.nvAccentText)
-        case .failed: Text("Download failed").font(.system(size: 13, weight: .semibold)).foregroundStyle(Color.nvDangerText)
-        case .notInstalled: Text("Not downloaded").font(.system(size: 13)).foregroundStyle(Color.nvMuted)
+        case .installed: Label("On this \(Platform.device)", systemImage: "checkmark.circle.fill").font(.nv(size: 13, weight: .semibold)).foregroundStyle(ready)
+        case .downloading(let p): Text("Downloading \(Int(p * 100))%").font(.nv(size: 13, weight: .semibold)).foregroundStyle(Color.nvAccentText)
+        case .verifying: Text("Checking…").font(.nv(size: 13, weight: .semibold)).foregroundStyle(Color.nvAccentText)
+        case .failed: Text("Download failed").font(.nv(size: 13, weight: .semibold)).foregroundStyle(Color.nvDangerText)
+        case .notInstalled: Text("Not downloaded").font(.nv(size: 13)).foregroundStyle(Color.nvMuted)
         }
     }
 
@@ -153,36 +153,36 @@ struct OfflineModelContent: View {
                 NvButton(title: "Download · \(ByteFormat.megabytes(package.totalBytes))", kind: .tint) { store.download(package) }
                 if Platform.hasMobileData {
                     Toggle("Download over mobile data", isOn: $store.allowsCellular)
-                        .font(.system(size: 15)).tint(Color.accent600)
+                        .font(.nv(size: 15)).tint(Color.accent600)
                 }
             case .downloading(let p):
                 VStack(alignment: .leading, spacing: 8) {
                     ProgressView(value: p).tint(Color.accent600)
                     HStack {
-                        Text("Downloading \(Int(p * 100))%").font(.system(size: 15, weight: .semibold))
+                        Text("Downloading \(Int(p * 100))%").font(.nv(size: 15, weight: .semibold))
                         Spacer()
                         Button("Cancel") { store.cancel(package); settings.data.pendingProvider = nil }
-                            .font(.system(size: 15, weight: .medium)).foregroundStyle(Color.nvMuted)
+                            .font(.nv(size: 15, weight: .medium)).foregroundStyle(Color.nvMuted)
                     }
                     Text(settings.data.pendingProvider == .offline ? "Your current service keeps listening until this finishes." : "It keeps going if you leave the app.")
-                        .font(.system(size: 14)).foregroundStyle(Color.nvMuted)
+                        .font(.nv(size: 14)).foregroundStyle(Color.nvMuted)
                 }
             case .verifying:
-                Label("Checking the download…", systemImage: "checkmark.shield").font(.system(size: 15, weight: .semibold))
+                Label("Checking the download…", systemImage: "checkmark.shield").font(.nv(size: 15, weight: .semibold))
             case .installed:
                 HStack {
                     Label("Ready · works without internet", systemImage: "checkmark.circle.fill")
-                        .font(.system(size: 15, weight: .semibold)).foregroundStyle(ready)
+                        .font(.nv(size: 15, weight: .semibold)).foregroundStyle(ready)
                     Spacer()
                     Button("Delete", role: .destructive) { store.delete(package); settings.offlineModelRemoved() }
-                        .font(.system(size: 15, weight: .medium))
+                        .font(.nv(size: 15, weight: .medium))
                 }
             case .failed(let message):
-                Text(message).font(.system(size: 15)).foregroundStyle(Color.nvDangerText)
+                Text(message).font(.nv(size: 15)).foregroundStyle(Color.nvDangerText)
                 NvButton(title: "Try again", kind: .tint) { store.cancel(package); store.download(package) }
                 if Platform.hasMobileData {
                     Toggle("Download over mobile data", isOn: $store.allowsCellular)
-                        .font(.system(size: 15)).tint(Color.accent600)
+                        .font(.nv(size: 15)).tint(Color.accent600)
                 }
             }
         }
@@ -209,18 +209,18 @@ struct OfflineModelContent: View {
             HStack(spacing: 12) {
                 VStack(alignment: .leading, spacing: 3) {
                     Text(missing.isEmpty ? "All languages are here" : "Keep every language")
-                        .font(.system(size: 15, weight: .semibold)).foregroundStyle(Color.nvInk)
+                        .font(.nv(size: 15, weight: .semibold)).foregroundStyle(Color.nvInk)
                     Text(missing.isEmpty ? "No internet needed to switch." : "\(ready) of \(packages.count) on this \(Platform.device)")
-                        .font(.system(size: 13)).foregroundStyle(Color.nvMuted)
+                        .font(.nv(size: 13)).foregroundStyle(Color.nvMuted)
                 }
                 Spacer(minLength: 8)
                 if missing.isEmpty {
-                    Image(systemName: "checkmark.circle.fill").font(.system(size: 20)).foregroundStyle(Color(red: 0x12 / 255, green: 0xB7 / 255, blue: 0x6A / 255))
+                    Image(systemName: "checkmark.circle.fill").font(.nv(size: 20)).foregroundStyle(Color(red: 0x12 / 255, green: 0xB7 / 255, blue: 0x6A / 255))
                 } else if busy {
                     ProgressView()
                 } else {
                     Button { for p in missing { store.download(p) } } label: {
-                        Text("Get · \(ByteFormat.megabytes(bytes))").font(.system(size: 14, weight: .semibold)).foregroundStyle(Color.nvAccentText)
+                        Text("Get · \(ByteFormat.megabytes(bytes))").font(.nv(size: 14, weight: .semibold)).foregroundStyle(Color.nvAccentText)
                             .padding(.horizontal, 12).padding(.vertical, 8).background(Color.nvTint, in: .capsule)
                     }
                     .buttonStyle(.plain)
@@ -237,7 +237,7 @@ struct OfflineModelSettingsScreen: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
                 Text("Works without internet once downloaded.")
-                    .font(.system(size: 15)).foregroundStyle(Color.nvMuted)
+                    .font(.nv(size: 15)).foregroundStyle(Color.nvMuted)
                 OfflineModelContent()
             }
             .padding(20)
@@ -259,15 +259,15 @@ private struct KeepEverythingCard: View {
         @Bindable var background = background
         HStack(alignment: .top, spacing: 14) {
             VStack(alignment: .leading, spacing: 4) {
-                Text("Keep every language ready").font(.system(size: 16, weight: .semibold)).foregroundStyle(Color.nvInk)
-                Text(detail).font(.system(size: 13)).foregroundStyle(Color.nvMuted).fixedSize(horizontal: false, vertical: true)
+                Text("Keep every language ready").font(.nv(size: 16, weight: .semibold)).foregroundStyle(Color.nvInk)
+                Text(detail).font(.nv(size: 13)).foregroundStyle(Color.nvMuted).fixedSize(horizontal: false, vertical: true)
                 if background.isWorking && background.total > 0 {
                     ProgressView(value: Double(background.installed), total: Double(background.total)).tint(Color.accent600).padding(.top, 4)
                 }
             }
             Spacer(minLength: 8)
             if background.isComplete {
-                Image(systemName: "checkmark.circle.fill").font(.system(size: 20)).foregroundStyle(ready)
+                Image(systemName: "checkmark.circle.fill").font(.nv(size: 20)).foregroundStyle(ready)
             }
             Toggle("Keep every language ready", isOn: $background.enabled).labelsHidden().toggleStyle(.switch)
         }

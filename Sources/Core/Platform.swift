@@ -73,7 +73,7 @@ extension Text {
         #if canImport(UIKit)
         self
         #else
-        self.font(.system(size: 13, weight: .medium)).foregroundStyle(Color.nvMuted).textCase(nil)
+        self.font(.nv(size: 13, weight: .medium)).foregroundStyle(Color.nvMuted).textCase(nil)
         #endif
     }
 }
@@ -88,7 +88,7 @@ extension View {
         VStack(spacing: 0) {
             HStack(alignment: .center, spacing: 14) {
                 MacBackButton()
-                Text(title).font(.system(size: 32, weight: .bold)).tracking(-0.8).lineLimit(1)
+                Text(title).font(.nv(size: 32, weight: .bold)).tracking(-0.8).lineLimit(1)
                 Spacer(minLength: 16)
                 DictateHint()
             }

@@ -10,7 +10,7 @@ struct NvButtonStyle: ButtonStyle {
 
     func makeBody(configuration: Configuration) -> some View {
         let label = configuration.label
-            .font(.system(size: kind == .text ? 16 : 17, weight: kind == .text ? .medium : .semibold))
+            .font(.nv(size: kind == .text ? 16 : 17, weight: kind == .text ? .medium : .semibold))
             .foregroundStyle(fg)
             .frame(maxWidth: .infinity)
             .frame(height: kind == .text ? 48 : 56)
@@ -90,10 +90,10 @@ struct StepHeader: View {
     var center = false
     var body: some View {
         VStack(alignment: center ? .center : .leading, spacing: 12) {
-            Text(title).font(.system(size: 30, weight: .heavy)).tracking(-0.6).multilineTextAlignment(center ? .center : .leading)
+            Text(title).font(.nv(size: 30, weight: .heavy)).tracking(-0.6).multilineTextAlignment(center ? .center : .leading)
                 .fixedSize(horizontal: false, vertical: true)
             if let subtitle {
-                Text(subtitle).font(.system(size: 17)).foregroundStyle(Color.nvMuted).multilineTextAlignment(center ? .center : .leading)
+                Text(subtitle).font(.nv(size: 17)).foregroundStyle(Color.nvMuted).multilineTextAlignment(center ? .center : .leading)
                     .fixedSize(horizontal: false, vertical: true)
             }
         }
@@ -138,7 +138,7 @@ struct GlassOrb: View {
                     KIcon(icon: .mic, size: size * 0.5)
                 } else {
                     Image(systemName: symbol)
-                        .font(.system(size: size * 0.38, weight: .medium))
+                        .font(.nv(size: size * 0.38, weight: .medium))
                         .foregroundStyle(.white)
                 }
             }
@@ -184,7 +184,7 @@ struct NvSmallButtonStyle: ButtonStyle {
 
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .font(.system(size: 13, weight: .semibold))
+            .font(.nv(size: 13, weight: .semibold))
             .foregroundStyle(kind == .primary ? Color.white : Color.nvInk)
             .padding(.horizontal, 16).frame(height: 32).frame(minWidth: 72)
             .background(kind == .primary ? Color.accent600 : Color.nvControl, in: .capsule)
@@ -196,4 +196,77 @@ struct NvSmallButtonStyle: ButtonStyle {
 
 extension ButtonStyle where Self == NvSmallButtonStyle {
     static func nvSmall(_ kind: NvSmallButtonStyle.Kind = .primary) -> NvSmallButtonStyle { NvSmallButtonStyle(kind: kind) }
+}
+
+/// Provider badge used across model pickers and API key onboarding.
+struct ProviderMark: View {
+    let provider: Provider
+    var active = false
+    var size: CGFloat = 40
+
+    var body: some View {
+        ZStack {
+            Circle()
+                .fill(active ? Color.accent600 : Color.nvTint)
+            mark
+                .foregroundStyle(active ? Color.white : Color.nvAccentText)
+        }
+        .frame(width: size, height: size)
+    }
+
+    @ViewBuilder private var mark: some View {
+        let fg: Color = active ? .white : Color.nvAccentText
+        switch provider {
+        case .elevenlabs:
+            HStack(spacing: size * 0.11) {
+                RoundedRectangle(cornerRadius: size * 0.04)
+                    .frame(width: size * 0.11, height: size * 0.42)
+                RoundedRectangle(cornerRadius: size * 0.04)
+                    .frame(width: size * 0.11, height: size * 0.42)
+            }
+            .foregroundStyle(fg)
+        case .offline:
+            Image(systemName: "laptopcomputer")
+                .font(.nv(size: size * 0.42, weight: .semibold))
+                .foregroundStyle(fg)
+        case .sarvam:
+            SarvamGlyph()
+                .stroke(fg, style: StrokeStyle(lineWidth: max(1.6, size * 0.055), lineCap: .round, lineJoin: .round))
+                .frame(width: size * 0.50, height: size * 0.50)
+        case .chariot:
+            ChariotGlyph()
+                .stroke(fg, style: StrokeStyle(lineWidth: max(1.6, size * 0.055), lineCap: .round, lineJoin: .round))
+                .frame(width: size * 0.50, height: size * 0.50)
+        }
+    }
+}
+
+private struct SarvamGlyph: Shape {
+    func path(in r: CGRect) -> Path {
+        var p = Path()
+        let c = CGPoint(x: r.midX, y: r.midY)
+        let rad = min(r.width, r.height) * 0.46
+        p.addEllipse(in: CGRect(x: c.x - rad * 0.34, y: c.y - rad * 0.34, width: rad * 0.68, height: rad * 0.68))
+        for i in 0..<6 {
+            let a = Double(i) * .pi / 3
+            let p1 = CGPoint(x: c.x + CGFloat(cos(a)) * rad * 0.48, y: c.y + CGFloat(sin(a)) * rad * 0.48)
+            let p2 = CGPoint(x: c.x + CGFloat(cos(a)) * rad, y: c.y + CGFloat(sin(a)) * rad)
+            p.move(to: p1)
+            p.addLine(to: p2)
+        }
+        return p
+    }
+}
+
+private struct ChariotGlyph: Shape {
+    func path(in r: CGRect) -> Path {
+        var p = Path()
+        let c = CGPoint(x: r.midX, y: r.midY)
+        let rad = min(r.width, r.height) * 0.46
+        p.addArc(center: c, radius: rad, startAngle: .degrees(35), endAngle: .degrees(325), clockwise: false)
+        p.move(to: CGPoint(x: c.x - rad * 0.25, y: c.y - rad * 0.32))
+        p.addLine(to: CGPoint(x: c.x + rad * 0.38, y: c.y))
+        p.addLine(to: CGPoint(x: c.x - rad * 0.25, y: c.y + rad * 0.32))
+        return p
+    }
 }

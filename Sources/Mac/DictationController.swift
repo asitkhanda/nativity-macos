@@ -26,12 +26,19 @@ final class DictationController {
     var preview = false { didSet { reconfigure() } }
     /// The app the words are going into, by name.
     private(set) var targetName: String?
-    @ObservationIgnored let transcriber: Transcriber = {
+    /// The recording in progress (or about to be). When one is let go it is handed to a background job to be read and typed, and a
+    /// fresh one takes its place, so the key can start the next dictation without waiting for the last to be read.
+    private(set) var transcriber: Transcriber = DictationController.makeTranscriber()
+    private static func makeTranscriber() -> Transcriber {
         let t = Transcriber()
         t.savesTranscripts = false
         t.forDictation = true
         return t
-    }()
+    }
+    /// Bumped by every new recording, so a job that was still finishing an earlier one knows the pill is no longer its to change.
+    @ObservationIgnored private var generation = 0
+    /// The latest finishing job. The next one waits for it before typing, so dictations are typed in the order they were spoken.
+    @ObservationIgnored private var typingChain: Task<Void, Never>?
 
     @ObservationIgnored private var settings: AppSettings?
     @ObservationIgnored private var main: Transcriber?
@@ -78,6 +85,7 @@ final class DictationController {
     func reconfigure() {
         guard let settings else { return }
         let d = settings.dictation
+        hotkey.shortcut = d.shortcut
         hotkey.trigger = d.trigger
         #if DEBUG
         // `NV_TRIGGER=rightOption` tries the key with synthetic key events, which fn cannot be given.
@@ -112,7 +120,9 @@ final class DictationController {
     /// changes. Without it the first press of the day loads the model first, and "listening" shows late.
     @ObservationIgnored private var warmedKey: String?
     private func warmModel() {
-        guard let settings, settings.dictation.enabled, hotkey.isRunning, settings.data.provider == .offline else { return }
+        guard let settings, settings.dictation.enabled, hotkey.isRunning else { return }
+        if settings.dictation.polish { DictationPolish.prepare(for: settings.data.language) }
+        guard settings.data.provider == .offline else { return }
         if AppleSpeech26.needsRefresh { AppleSpeech26.refresh() }
         let language = settings.data.language
         if language == "en" {
@@ -138,10 +148,14 @@ final class DictationController {
     private static let pop = NSSound(named: "Pop")
     private static func play(_ sound: NSSound?) { DispatchQueue.global(qos: .userInitiated).async { sound?.stop(); sound?.play() } }
 
+    /// True while the person is recording a new shortcut, so pressing keys then does not start a dictation.
+    @ObservationIgnored var recordingShortcut = false
+
     private func triggerDown() {
-        guard let settings, settings.dictation.enabled else { return }
+        guard let settings, settings.dictation.enabled, !recordingShortcut else { return }
         switch phase {
-        case .idle:
+        case .idle, .finishing, .done, .failed:
+            // Also while the last dictation is still being read or shown: the next one starts at once.
             pressedAt = hotkey.eventTime
             begin(locked: settings.dictation.mode == .toggle)
         case .listening(locked: true):
@@ -236,7 +250,10 @@ final class DictationController {
     #endif
 
     func start(locked: Bool = true) {
-        guard phase == .idle else { return }
+        switch phase {
+        case .idle, .finishing, .done, .failed: break
+        default: return
+        }
         pressedAt = -1e9
         begin(locked: locked)
     }
@@ -247,7 +264,7 @@ final class DictationController {
         guard let settings else { return }
         resetTask?.cancel()
         if let main, main.isActive { fail("Stop listening in the Nativity window first."); return }
-        if MeetingController.shared.isRecording { fail("A meeting is being recorded."); return }
+        generation += 1
         target = NSWorkspace.shared.frontmostApplication
         targetName = target?.localizedName
         wantStop = false
@@ -255,6 +272,7 @@ final class DictationController {
         startedAt = Date()
         set(.starting)
         if settings.dictation.sounds { Self.play(Self.tink) }
+        if settings.dictation.polish { DictationPolish.prepare(for: settings.data.language) }
         transcriber.clear()
         run = Task { @MainActor in
             let result = await transcriber.start(settings)
@@ -305,28 +323,43 @@ final class DictationController {
         guard let settings, phase != .finishing else { return }
         set(.finishing)
         let seconds = Date().timeIntervalSince(startedAt)
-        run = Task { @MainActor in
-            await transcriber.stop()
+        // This recording goes to its own job; the next one gets a fresh transcriber and can start straight away.
+        let t = transcriber
+        transcriber = Self.makeTranscriber()
+        let mine = generation
+        let target = self.target
+        let targetName = self.targetName
+        let previous = typingChain
+        let job = Task { @MainActor in
+            await t.stop()
             // The speech model closes by itself once it has said the last words; don't wait forever.
             var waited = 0.0
             // The offline models read the whole recording once the key is let go, so a long one takes longer than the online services.
             let limit = settings.data.provider == .offline ? 60.0 : 12.0
-            while transcriber.status != .idle, waited < limit { try? await Task.sleep(for: .milliseconds(100)); waited += 0.1 }
-            let raw = transcriber.text
-            transcriber.clear()
+            while t.status != .idle, waited < limit { try? await Task.sleep(for: .milliseconds(10)); waited += 0.01 }
+            let raw = t.text
+            let error = t.error
+            t.clear()
+            t.releaseMicrophone()
+            // Typed in the order spoken: wait for an earlier dictation that is still being typed.
+            await previous?.value
+            // Escape while it was being read: nothing is typed.
+            if Task.isCancelled { if self.generation == mine { set(.idle) }; return }
+            let current = { self.generation == mine }
             let d = settings.dictation
             let lang = settings.data.language
             var text = d.tidy ? DictationCleanup.tidy(raw, language: lang, dictionary: d.dictionary)
                               : raw.trimmingCharacters(in: .whitespacesAndNewlines)
             guard !text.isEmpty else {
-                fail(transcriber.error ?? "Didn't catch anything.")
+                if current() { fail(error ?? "Didn't catch anything.") }
                 return
             }
             if d.polish { text = await DictationPolish.polish(text, language: lang) }
             // Experimental: the way people text, in English letters ("main kal office jaunga"). Words already in English letters stay.
             if settings.experimental.typesInEnglishLetters, IndicRoman.supports(lang) { text = IndicRoman.convert(text, language: lang) }
             if d.trailingSpace, !text.hasSuffix("\n") { text += " " }
-            // Make sure the app the person was in is still in front before typing into it.
+            // Make sure the app the person was in is still in front before typing into it. (If they have already started the next
+            // dictation somewhere else, the words still go where they were spoken.)
             if let target, target != NSWorkspace.shared.frontmostApplication, !target.isTerminated {
                 target.activate()
                 try? await Task.sleep(for: .milliseconds(120))
@@ -336,24 +369,26 @@ final class DictationController {
             if ProcessInfo.processInfo.environment["NV_NO_INSERT"] != nil {
                 if let file = ProcessInfo.processInfo.environment["NV_RESULT_FILE"] { try? text.write(toFile: file, atomically: true, encoding: .utf8) }
                 if d.sounds { Self.play(Self.pop) }
-                set(.done("Typed")); scheduleReset(after: 0.9)
+                if current() { set(.done("Typed")); scheduleReset(after: 0.9) }
                 return
             }
             #endif
             let outcome = await TextInserter.insert(text, restoreClipboard: d.restoreClipboard, pressReturn: d.pressReturn)
             switch outcome {
             case .typed:
-                record(text.trimmingCharacters(in: .whitespacesAndNewlines), language: lang, seconds: seconds)
+                record(text.trimmingCharacters(in: .whitespacesAndNewlines), language: lang, seconds: seconds, app: targetName)
                 if d.sounds { Self.play(Self.pop) }
-                set(.done("Typed"))
+                if current() { set(.done("Typed")) }
             case .copied(let why):
-                record(text.trimmingCharacters(in: .whitespacesAndNewlines), language: lang, seconds: seconds)
-                set(.done(why))
+                record(text.trimmingCharacters(in: .whitespacesAndNewlines), language: lang, seconds: seconds, app: targetName)
+                if current() { set(.done(why)) }
             case .refused(let why):
-                set(.failed(why))
+                if current() { set(.failed(why)) }
             }
-            scheduleReset(after: outcome == .typed ? 0.9 : 2.8)
+            if current() { scheduleReset(after: outcome == .typed ? 0.9 : 2.8) }
         }
+        run = job
+        typingChain = job
     }
 
     private func fail(_ message: String) {
@@ -372,10 +407,10 @@ final class DictationController {
 
     // MARK: History
 
-    private func record(_ text: String, language: String, seconds: Double) {
+    private func record(_ text: String, language: String, seconds: Double, app: String?) {
         guard let settings, settings.dictation.keepHistory, !text.isEmpty else { return }
         let words = text.split { $0.isWhitespace }.count
-        history.insert(DictationRecord(text: text, language: language, app: targetName, seconds: seconds, words: words), at: 0)
+        history.insert(DictationRecord(text: text, language: language, app: app, seconds: seconds, words: words), at: 0)
         if history.count > 300 { history.removeLast(history.count - 300) }
         Self.save(history)
     }
@@ -408,9 +443,7 @@ final class DictationController {
 extension Notification.Name {
     static let nvDictationPhase = Notification.Name("nativity.dictationPhase")
     static let nvClosePages = Notification.Name("nativity.closePages")
-    static let nvOpenMeetings = Notification.Name("nativity.openMeetings")
     static let nvOpenDictation = Notification.Name("nativity.openDictation")
-    static let nvStartMeeting = Notification.Name("nativity.startMeeting")
 }
 
 /// Learns once which languages Apple's speech model reads on this Mac (macOS 26 and later).

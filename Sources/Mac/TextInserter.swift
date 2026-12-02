@@ -16,6 +16,9 @@ enum TextInserter {
 
     private static let concealed = NSPasteboard.PasteboardType("org.nspasteboard.ConcealedType")
     private static let transient = NSPasteboard.PasteboardType("org.nspasteboard.TransientType")
+    private static var pendingSaved: [NSPasteboardItem] = []
+    private static var hasPendingRestore = false
+    private static var restoreTask: Task<Void, Never>?
 
     static func insert(_ text: String, restoreClipboard: Bool, pressReturn: Bool) async -> Outcome {
         guard AXIsProcessTrusted() else {
@@ -26,7 +29,21 @@ enum TextInserter {
         if IsSecureEventInputEnabled() || focusedElementIsPassword() { return .refused("Not typed into a password field.") }
 
         let board = NSPasteboard.general
-        let saved = restoreClipboard ? snapshot(board) : []
+        restoreTask?.cancel()
+        let saved: [NSPasteboardItem]
+        if restoreClipboard {
+            if hasPendingRestore {
+                saved = pendingSaved
+            } else {
+                saved = snapshot(board)
+                pendingSaved = saved
+                hasPendingRestore = true
+            }
+        } else {
+            saved = []
+            pendingSaved = []
+            hasPendingRestore = false
+        }
         board.clearContents()
         board.setString(text, forType: .string)
         // Tells clipboard managers not to keep this one.
@@ -36,14 +53,21 @@ enum TextInserter {
 
         post(key: pasteKeyCode(), flags: .maskCommand)
         if pressReturn {
-            try? await Task.sleep(for: .milliseconds(120))
+            try? await Task.sleep(for: .milliseconds(60))
             post(key: CGKeyCode(kVK_Return), flags: [])
         }
-        // Give the app time to read the clipboard before it is put back.
-        try? await Task.sleep(for: .milliseconds(450))
-        if restoreClipboard, board.changeCount == ours {
-            board.clearContents()
-            if !saved.isEmpty { board.writeObjects(saved) }
+        if restoreClipboard {
+            // Restore the user's prior clipboard asynchronously so feedback sound and pill update without blocking for 450 ms.
+            restoreTask = Task { @MainActor in
+                try? await Task.sleep(for: .milliseconds(450))
+                guard !Task.isCancelled else { return }
+                if board.changeCount == ours {
+                    board.clearContents()
+                    if !saved.isEmpty { board.writeObjects(saved) }
+                }
+                pendingSaved = []
+                hasPendingRestore = false
+            }
         }
         return .typed
     }

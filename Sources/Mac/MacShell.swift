@@ -4,11 +4,13 @@ import SwiftUI
 /// features still being tested (and their settings); there is no separate Settings area to go into and come back out of.
 struct MacShell: View {
     enum Page: Hashable {
-        case voiceTyping, model, language, appearance, experimental, about, licences, recent, transcribe, meetings
+        case voiceTyping, insights, transcribe, model, language, appearance, experimental, about, licences, recent
 
         var title: String {
             switch self {
             case .voiceTyping: "Voice typing"
+            case .insights: "Insights"
+            case .transcribe: "Transcribe"
             case .model: "Model"
             case .language: "Language"
             case .appearance: "Appearance"
@@ -16,14 +18,14 @@ struct MacShell: View {
             case .about: "About"
             case .licences: "Licences"
             case .recent: "Recent"
-            case .transcribe: "Transcribe"
-            case .meetings: "Meetings"
             }
         }
 
         var symbol: String {
             switch self {
             case .voiceTyping: "mic"
+            case .insights: "chart.bar"
+            case .transcribe: "text.alignleft"
             case .model: "ai.model"
             case .language: "globe"
             case .appearance: "circle.lefthalf.filled"
@@ -31,8 +33,6 @@ struct MacShell: View {
             case .about: "info.circle"
             case .licences: "doc.text"
             case .recent: "clock"
-            case .transcribe: "text.alignleft"
-            case .meetings: "person.2.wave.2"
             }
         }
 
@@ -42,7 +42,7 @@ struct MacShell: View {
             case .service: self = .model
             case .language: self = .language
             case .appearance, .theme, .visualizer, .textSize, .layout: self = .appearance
-            case .experimental, .meetings: self = .experimental
+            case .experimental: self = .experimental
             case .about, .support: self = .about
             case .licences: self = .licences
             default: self = .voiceTyping
@@ -65,21 +65,16 @@ struct MacShell: View {
 
     @Environment(AppSettings.self) private var settings
     @State private var page: Page = .voiceTyping
-    @State private var openMeeting: UUID?
     @State private var columns: NavigationSplitViewVisibility = .all
     /// Pages opened from the current page, newest last. Choosing anything in the sidebar starts afresh.
     @State private var stack: [AnyView] = []
-    private let meeting = MeetingController.shared
     #if DEBUG
     @State private var menuPanel: FloatingPanel<AnyView>?
     #endif
 
-    /// The rows of the sidebar, in order. Transcribe and Meetings appear only once they are switched on under Experimental.
+    /// The rows of the sidebar, in order. Voice typing and Insights lead; Transcribe sits right below as a secondary mode.
     private var rows: [Page] {
-        var list: [Page] = [.voiceTyping, .model, .language, .appearance, .experimental]
-        if settings.experimental.showsTranscribe { list.append(.transcribe) }
-        if settings.experimental.showsMeetings { list.append(.meetings) }
-        return list + [.about, .licences]
+        [.voiceTyping, .insights, .transcribe, .model, .language, .appearance, .experimental, .about]
     }
 
     /// The sidebar does not resize: wide enough for every name on one line ("Experimental", "Meetings", "Transcribe"), with room
@@ -111,14 +106,13 @@ struct MacShell: View {
             // `-settings` and `-page dictation` open a page straight away, for checking it.
             let a = CommandLine.arguments
             if let i = a.firstIndex(of: "-page"), i + 1 < a.count {
-                let all: [String: SettingsPage] = ["dictation": .dictation, "meetings": .meetings, "service": .service, "language": .language, "appearance": .appearance, "theme": .theme, "visualizer": .visualizer, "textsize": .textSize, "experimental": .experimental, "about": .about, "licences": .licences]
+                let all: [String: SettingsPage] = ["dictation": .dictation, "service": .service, "language": .language, "appearance": .appearance, "theme": .theme, "visualizer": .visualizer, "textsize": .textSize, "experimental": .experimental, "about": .about, "licences": .licences]
                 if let p = all[a[i + 1]] { page = Page(p) }
                 if a[i + 1] == "recent" { page = .recent }
             }
-            if a.contains("-openmeeting") { page = .meetings; openMeeting = TranscriptStore.shared.all().first(where: \.isMeeting)?.id }
             if a.contains("-menubarpanel") {
                 menuPanel = FloatingPanel(size: NSSize(width: 320, height: 560), anchor: .topRight(inset: 8), clickThrough: false,
-                                          content: AnyView(MenuBarContent(dictation: DictationController.shared, meeting: MeetingController.shared).environment(settings).background(Color.nvBg).preferredColorScheme(settings.colorScheme)))
+                                          content: AnyView(MenuBarContent(dictation: DictationController.shared).environment(settings).background(Color.nvBg).preferredColorScheme(settings.colorScheme)))
                 menuPanel?.show()
             }
             if let i = a.firstIndex(of: "-pillphase"), i + 1 < a.count {
@@ -137,13 +131,8 @@ struct MacShell: View {
             }
             if a.contains("-gatetest") { GateTest.start(settings: settings) }
             if a.contains("-draghelper") { PermissionDragHelper.shared.show(for: .inputMonitoring) }
-            if a.contains("-livepill") { MeetingController.shared.debugLive() }
-            if a.contains("-pills") {
-                DictationController.shared.debugShow(.listening(locked: true))
-                MeetingDetector.shared.debugOffer()
-            }
             if let i = a.firstIndex(of: "-tab"), i + 1 < a.count {
-                switch a[i + 1] { case "transcribe": page = .transcribe; case "meetings": page = .meetings; default: page = .voiceTyping }
+                switch a[i + 1] { case "transcribe": page = .transcribe; default: page = .voiceTyping }
             }
         }
         #endif
@@ -152,16 +141,8 @@ struct MacShell: View {
             if let p = SettingsPage.pending { page = Page(p); SettingsPage.pending = nil } else { page = .voiceTyping }
         }
         .onReceive(NotificationCenter.default.publisher(for: .nvClosePages)) { _ in page = .voiceTyping }
-        .onReceive(NotificationCenter.default.publisher(for: .nvOpenMeetings)) { note in
-            page = settings.experimental.showsMeetings ? .meetings : .experimental
-            if let id = note.object as? UUID { openMeeting = id }
-        }
         .onReceive(NotificationCenter.default.publisher(for: .nvOpenDictation)) { _ in page = .voiceTyping }
-        .onReceive(NotificationCenter.default.publisher(for: .nvToggleListening)) { _ in page = settings.experimental.showsTranscribe ? .transcribe : .voiceTyping }
-        .onReceive(NotificationCenter.default.publisher(for: .nvStartMeeting)) { _ in
-            page = settings.experimental.showsMeetings ? .meetings : .experimental
-            if settings.experimental.showsMeetings { Task { await meeting.start() } }
-        }
+        .onReceive(NotificationCenter.default.publisher(for: .nvToggleListening)) { _ in page = .transcribe }
         .background { shortcuts }
     }
 
@@ -180,9 +161,9 @@ struct MacShell: View {
     @ViewBuilder private var root: some View {
         switch page {
         case .voiceTyping: DictationSettingsPage().transition(.opacity)
+        case .insights: InsightsPage().transition(.opacity)
         case .recent: RecentPage().transition(.opacity)
         case .transcribe: MainView().transition(.opacity)
-        case .meetings: MeetingsPage(openMeeting: $openMeeting).transition(.opacity)
         default:
             if let settingsPage = page.settingsPage { SettingsView.destination(settingsPage).id(page).transition(.opacity) }
         }
@@ -196,7 +177,7 @@ struct MacShell: View {
         // width of that column.
         VStack(spacing: 3) {
             ForEach(rows, id: \.self) { p in
-                SidebarRow(title: p.title, symbol: p.symbol, selected: page == p, badge: p == .meetings ? meeting.isRecording : false) { page = p }
+                SidebarRow(title: p.title, symbol: p.symbol, selected: page == p) { page = p }
             }
             Spacer(minLength: 12)
             // What you have dictated, kept where it is always one click away.
@@ -232,7 +213,7 @@ struct SidebarRow: View {
         Button(action: action) {
             HStack(spacing: 10) {
                 NvIcon(name: symbol, size: 18).frame(width: 22)
-                Text(title).font(.system(size: 14, weight: selected ? .semibold : .regular)).lineLimit(1)
+                Text(title).font(.nv(size: 14, weight: selected ? .semibold : .regular)).lineLimit(1)
                 Spacer(minLength: 0)
                 if badge { Circle().fill(Color.nvDanger).frame(width: 7, height: 7) }
             }

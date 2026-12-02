@@ -9,7 +9,7 @@ struct SupportPage: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 14) {
                 Text("Nativity is free, and every feature stays free. If it helps you, you can say thanks with a one-time gift. It is entirely optional and unlocks nothing.")
-                    .font(.system(size: 15)).foregroundStyle(Color.nvMuted)
+                    .font(.nv(size: 15)).foregroundStyle(Color.nvMuted)
                     .padding(.horizontal, 4)
 
                 switch store.load {
@@ -18,7 +18,7 @@ struct SupportPage: View {
                 case .unavailable:
                     VStack(spacing: 12) {
                         Text("Gifts are not available right now. Check your connection and try again.")
-                            .font(.system(size: 15)).foregroundStyle(Color.nvMuted).multilineTextAlignment(.center)
+                            .font(.nv(size: 15)).foregroundStyle(Color.nvMuted).multilineTextAlignment(.center)
                         Button("Try again") { Task { await store.loadProducts() } }.buttonStyle(.bordered).buttonBorderShape(.capsule)
                     }
                     .frame(maxWidth: .infinity).padding(.vertical, 30)
@@ -29,7 +29,7 @@ struct SupportPage: View {
                         }
                     }
                     Text("Prices are shown in your own currency by the App Store.")
-                        .font(.system(size: 13)).foregroundStyle(Color.nvMuted).padding(.horizontal, 4)
+                        .font(.nv(size: 13)).foregroundStyle(Color.nvMuted).padding(.horizontal, 4)
                 }
             }
             .padding(.horizontal, 20).padding(.top, 8).padding(.bottom, 32)
@@ -58,13 +58,13 @@ private struct TipRow: View {
     var body: some View {
         HStack(spacing: 14) {
             KIcon(icon: tip.icon, size: 52, active: store.buying == tip.id)
-            Text(tip.title).font(.system(size: 17, weight: .semibold)).foregroundStyle(Color.nvInk)
+            Text(tip.title).font(.nv(size: 17, weight: .semibold)).foregroundStyle(Color.nvInk)
             Spacer(minLength: 8)
             Button {
                 Task { await store.buy(tip) }
             } label: {
                 if store.buying == tip.id { ProgressView().frame(minWidth: 56) }
-                else { Text(store.price(of: tip)).font(.system(size: 15, weight: .semibold)).frame(minWidth: 56) }
+                else { Text(store.price(of: tip)).font(.nv(size: 15, weight: .semibold)).frame(minWidth: 56) }
             }
             .buttonStyle(.borderedProminent)
             .buttonBorderShape(.capsule)

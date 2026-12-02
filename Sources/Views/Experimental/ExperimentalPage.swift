@@ -12,30 +12,12 @@ struct ExperimentalPage: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 14) {
                 Text("These features are still being tested. They are off until you switch them on, and each one says when it may be wrong for \(lang.name).")
-                    .font(.system(size: 15)).foregroundStyle(Color.nvMuted)
+                    .font(.nv(size: 15)).foregroundStyle(Color.nvMuted)
                     .padding(.horizontal, 4)
 
                 NvGlassContainer(spacing: 14) {
                     VStack(spacing: 14) {
                         #if os(macOS)
-                        FeatureCard(icon: .saveTranscripts, title: "Transcribe screen",
-                                    blurb: "Show the Transcribe screen in the sidebar, for reading a longer talk as it happens.",
-                                    isOn: Binding(get: { settings.experimental.showsTranscribe }, set: { settings.experimental.transcribeTab = $0 }), feature: nil, language: lang)
-                        FeatureCard(icon: .speakers, title: "Meeting notes",
-                                    blurb: "Show Meetings in the sidebar and in the menu bar, and offer to take notes when a call starts. Asks for System audio.",
-                                    isOn: Binding(get: { settings.experimental.showsMeetings }, set: { settings.experimental.meetingsTab = $0 }), feature: nil, language: lang)
-                        if settings.experimental.showsMeetings {
-                            PushLink { MeetingSettingsPage() } label: {
-                                HStack {
-                                    Label("Meeting settings", systemImage: "slider.horizontal.3").font(.system(size: 15, weight: .medium))
-                                    Spacer()
-                                    Image(systemName: "chevron.right").font(.system(size: 12, weight: .semibold)).foregroundStyle(Color.nvMuted)
-                                }
-                                .padding(.horizontal, 20).padding(.vertical, 16).frame(maxWidth: .infinity)
-                                .nvGlassEffect(.regular, in: .rect(cornerRadius: 22))
-                            }
-                            .buttonStyle(.plain)
-                        }
                         FeatureCard(icon: .languageHints, title: "Type in English letters",
                                     blurb: IndicRoman.supports(lang.id)
                                         ? "Speak \(lang.name) and it is typed the way people text it, in English letters: \"main kal office jaunga\". Spellings follow rules and a word list, so a few may differ from how you would write them."
@@ -71,11 +53,11 @@ struct ExperimentalPage: View {
                     HStack {
                         KIcon(icon: .savedList, size: 40).frame(width: 36)
                         VStack(alignment: .leading, spacing: 2) {
-                            Text("Saved transcripts").font(.system(size: 17, weight: .semibold)).foregroundStyle(Color.nvInk)
-                            Text(savedCount == 0 ? "None yet" : "\(savedCount) on this \(Platform.device)").font(.system(size: 14)).foregroundStyle(Color.nvMuted)
+                            Text("Saved transcripts").font(.nv(size: 17, weight: .semibold)).foregroundStyle(Color.nvInk)
+                            Text(savedCount == 0 ? "None yet" : "\(savedCount) on this \(Platform.device)").font(.nv(size: 14)).foregroundStyle(Color.nvMuted)
                         }
                         Spacer()
-                        Image(systemName: "chevron.right").font(.system(size: 14, weight: .semibold)).foregroundStyle(Color.nvMuted)
+                        Image(systemName: "chevron.right").font(.nv(size: 14, weight: .semibold)).foregroundStyle(Color.nvMuted)
                     }
                     .padding(18)
                     .nvGlassEffect(.regular.interactive(), in: .rect(cornerRadius: Space.card))
@@ -119,8 +101,8 @@ private struct FeatureCard: View {
             HStack(alignment: .top, spacing: 14) {
                 KIcon(icon: icon, size: 44, active: isOn).frame(width: 36, height: 36)
                 VStack(alignment: .leading, spacing: 3) {
-                    Text(title).font(.system(size: 17, weight: .semibold)).foregroundStyle(Color.nvInk)
-                    Text(blurb).font(.system(size: 14)).foregroundStyle(Color.nvMuted).fixedSize(horizontal: false, vertical: true)
+                    Text(title).font(.nv(size: 17, weight: .semibold)).foregroundStyle(Color.nvInk)
+                    Text(blurb).font(.nv(size: 14)).foregroundStyle(Color.nvMuted).fixedSize(horizontal: false, vertical: true)
                 }
                 Spacer(minLength: 8)
                 Toggle(title, isOn: $isOn).labelsHidden().toggleStyle(.switch).disabled(blocked)
@@ -152,7 +134,7 @@ struct StatusChip: View {
             }
         }()
         Label {
-            Text(text).font(.system(size: 13)).foregroundStyle(Color.nvMuted).fixedSize(horizontal: false, vertical: true)
+            Text(text).font(.nv(size: 13)).foregroundStyle(Color.nvMuted).fixedSize(horizontal: false, vertical: true)
         } icon: {
             Image(systemName: icon).foregroundStyle(color)
         }
@@ -175,8 +157,8 @@ private struct PackRow: View {
                 Image(systemName: pack.isInstalled ? "checkmark.seal" : "arrow.down.circle")
                     .foregroundStyle(pack.isInstalled ? Color.green : Color.nvMuted)
                 VStack(alignment: .leading, spacing: 1) {
-                    Text("\(pack.title) · about \(pack.approximateMB) MB").font(.system(size: 13, weight: .medium)).foregroundStyle(Color.nvInk)
-                    Text(subtitle(state)).font(.system(size: 12)).foregroundStyle(Color.nvMuted).fixedSize(horizontal: false, vertical: true)
+                    Text("\(pack.title) · about \(pack.approximateMB) MB").font(.nv(size: 13, weight: .medium)).foregroundStyle(Color.nvInk)
+                    Text(subtitle(state)).font(.nv(size: 12)).foregroundStyle(Color.nvMuted).fixedSize(horizontal: false, vertical: true)
                     // What can be done with the pack, on a line of its own under its name and state.
                     actions(state).padding(.top, 6)
                 }
@@ -229,7 +211,7 @@ private struct PackRow: View {
         }
         .buttonBorderShape(.capsule)
         .controlSize(.small)
-        .font(.system(size: 13, weight: .semibold))
+        .font(.nv(size: 13, weight: .semibold))
     }
 }
 
@@ -242,14 +224,14 @@ private struct MyLanguageCard: View {
             HStack(alignment: .top, spacing: 14) {
                 KIcon(icon: .myLanguage, size: 44).frame(width: 36, height: 36)
                 VStack(alignment: .leading, spacing: 3) {
-                    Text("My language").font(.system(size: 17, weight: .semibold)).foregroundStyle(Color.nvInk)
+                    Text("My language").font(.nv(size: 17, weight: .semibold)).foregroundStyle(Color.nvInk)
                     Text(selected.map { "\(Languages.byId($0).native) · \(Languages.byId($0).name)" } ?? "Not chosen yet")
-                        .font(.system(size: 14)).foregroundStyle(Color.nvMuted)
+                        .font(.nv(size: 14)).foregroundStyle(Color.nvMuted)
                     Text("Your mother tongue, or the language you read best. Transcripts in other languages can be read in it.")
-                        .font(.system(size: 13)).foregroundStyle(Color.nvMuted).fixedSize(horizontal: false, vertical: true).padding(.top, 2)
+                        .font(.nv(size: 13)).foregroundStyle(Color.nvMuted).fixedSize(horizontal: false, vertical: true).padding(.top, 2)
                 }
                 Spacer(minLength: 8)
-                Image(systemName: "chevron.right").font(.system(size: 14, weight: .semibold)).foregroundStyle(Color.nvMuted).padding(.top, 8)
+                Image(systemName: "chevron.right").font(.nv(size: 14, weight: .semibold)).foregroundStyle(Color.nvMuted).padding(.top, 8)
             }
             .padding(18)
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -273,7 +255,7 @@ struct MyLanguagePage: View {
             Section {
 Group {
                 Text("Translation covers the 22 scheduled languages. Pick the one you read best.")
-                    .font(.system(size: 14)).foregroundStyle(Color.nvMuted)
+                    .font(.nv(size: 14)).foregroundStyle(Color.nvMuted)
             }.glassRows()
 }
             Section {
@@ -293,8 +275,8 @@ Group {
         } label: {
             HStack {
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(title).font(.system(size: 17)).foregroundStyle(Color.nvInk)
-                    if let subtitle { Text(subtitle).font(.system(size: 13)).foregroundStyle(Color.nvMuted) }
+                    Text(title).font(.nv(size: 17)).foregroundStyle(Color.nvInk)
+                    if let subtitle { Text(subtitle).font(.nv(size: 13)).foregroundStyle(Color.nvMuted) }
                 }
                 Spacer()
                 if settings.experimental.myLanguage == id { Image(systemName: "checkmark").foregroundStyle(Color.nvAccentText) }

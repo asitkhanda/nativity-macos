@@ -13,7 +13,8 @@ struct KeyCap: View {
                 .fill(LinearGradient(colors: [settings.theme.accents[2].color(), settings.theme.base.color()], startPoint: .top, endPoint: .bottom))
                 .shadow(color: settings.theme.base.color(0.45), radius: pressed ? 16 : 9, y: pressed ? 2 : 7)
             RoundedRectangle(cornerRadius: size * 0.24).strokeBorder(.white.opacity(0.35), lineWidth: 1)
-            Text(label).font(.system(size: size * 0.36, weight: .bold, design: .rounded)).foregroundStyle(settings.theme.ink)
+            Text(label).font(.nv(size: size * 0.36, weight: .bold, design: .rounded)).foregroundStyle(settings.theme.ink)
+                .lineLimit(1).minimumScaleFactor(0.4).padding(.horizontal, size * 0.08)
         }
         .frame(width: size, height: size * 0.9)
         .offset(y: pressed ? 4 : 0)
@@ -31,8 +32,6 @@ struct PermissionRow: View {
         case .microphone: "mic"
         case .accessibility: "hand.raised"
         case .inputMonitoring: "keyboard"
-        case .systemAudio: "speaker.wave.2"
-        case .calendar: "calendar"
         }
     }
 
@@ -40,7 +39,9 @@ struct PermissionRow: View {
         let ok = perms.granted(kind)
         NvRow(symbol: symbol, title: kind.title, detail: kind.reason) {
             if ok {
-                Label("Allowed", systemImage: "checkmark").font(.system(size: 13, weight: .medium)).foregroundStyle(Color.green)
+                Label("Allowed", systemImage: "checkmark").font(.nv(size: 13, weight: .medium)).foregroundStyle(Color.green)
+            } else if kind == .microphone && perms.microphoneDenied {
+                Button("Open Settings") { perms.open(kind) }.buttonStyle(.glass(.primary))
             } else {
                 Button("Allow") { perms.request(kind) }.buttonStyle(.glass(.primary))
             }
@@ -63,11 +64,11 @@ struct DictationPage: View {
             Toggle("", isOn: $settings.dictation.enabled).labelsHidden().toggleStyle(.switch)
         } content: {
             HStack(spacing: 22) {
-                KeyCap(label: d.trigger.short, size: 64, pressed: holding)
+                KeyCap(label: d.triggerShort, size: 64, pressed: holding)
                 VStack(alignment: .leading, spacing: 4) {
-                    Text(d.mode == .hold ? "Hold \(d.trigger.name), speak, let go" : "Press \(d.trigger.name) to start and again to stop")
-                        .font(.system(size: 17, weight: .semibold))
-                    Text("Tap it quickly to keep listening hands-free. Escape cancels.").font(.system(size: 13)).foregroundStyle(Color.nvMuted)
+                    Text(d.mode == .hold ? "Hold \(d.triggerName), speak, let go" : "Press \(d.triggerName) to start and again to stop")
+                        .font(.nv(size: 17, weight: .semibold))
+                    Text("Tap it quickly to keep listening hands-free. Escape cancels.").font(.nv(size: 13)).foregroundStyle(Color.nvMuted)
                 }
                 Spacer(minLength: 0)
             }
@@ -86,7 +87,7 @@ struct DictationPage: View {
             }
 
             NvSection(title: "Try it") {
-                NvTextArea(text: $sample, placeholder: "Click here, then hold \(d.trigger.short) and speak")
+                NvTextArea(text: $sample, placeholder: "Click here, then hold \(d.triggerShort) and speak")
             }
 
             recent
@@ -99,16 +100,16 @@ struct DictationPage: View {
         if !settings.dictation.keepHistory {
             EmptyView()
         } else if items.isEmpty {
-            Text("What you dictate shows up here.").font(.system(size: 13)).foregroundStyle(Color.nvMuted).padding(.leading, 6)
+            Text("What you dictate shows up here.").font(.nv(size: 13)).foregroundStyle(Color.nvMuted).padding(.leading, 6)
         } else {
             NvSection(title: "Recent · \(dictation.wordsToday) words today") {
                 ForEach(Array(items.enumerated()), id: \.element.id) { i, record in
                     if i > 0 { NvDivider(inset: 18) }
                     HStack(spacing: 14) {
                         VStack(alignment: .leading, spacing: 3) {
-                            Text(record.text).font(.system(size: 15)).lineLimit(2)
+                            Text(record.text).font(.nv(size: 15)).lineLimit(2)
                             Text([record.date.formatted(.dateTime.hour().minute()), record.app].compactMap { $0 }.joined(separator: " · "))
-                                .font(.system(size: 12)).foregroundStyle(Color.nvMuted)
+                                .font(.nv(size: 12)).foregroundStyle(Color.nvMuted)
                         }
                         Spacer(minLength: 12)
                         Button { Platform.copy(record.text) } label: { Image(systemName: "doc.on.doc") }.buttonStyle(.plain).foregroundStyle(Color.nvMuted).help("Copy")
@@ -131,18 +132,18 @@ struct RecentPage: View {
         NvPage(title: "Recent", subtitle: settings.dictation.keepHistory ? "\(dictation.wordsToday) words today" : nil) {
             let items = Array(dictation.history.prefix(100))
             if !settings.dictation.keepHistory {
-                Text("History is switched off. Turn it on in Voice typing to keep what you dictate here.").font(.system(size: 13)).foregroundStyle(Color.nvMuted).padding(.leading, 6)
+                Text("History is switched off. Turn it on in Voice typing to keep what you dictate here.").font(.nv(size: 13)).foregroundStyle(Color.nvMuted).padding(.leading, 6)
             } else if items.isEmpty {
-                Text("What you dictate shows up here.").font(.system(size: 13)).foregroundStyle(Color.nvMuted).padding(.leading, 6)
+                Text("What you dictate shows up here.").font(.nv(size: 13)).foregroundStyle(Color.nvMuted).padding(.leading, 6)
             } else {
                 NvSection {
                     ForEach(Array(items.enumerated()), id: \.element.id) { i, record in
                         if i > 0 { NvDivider(inset: 18) }
                         HStack(spacing: 14) {
                             VStack(alignment: .leading, spacing: 3) {
-                                Text(record.text).font(.system(size: 15)).lineLimit(3)
+                                Text(record.text).font(.nv(size: 15)).lineLimit(3)
                                 Text([record.date.formatted(.dateTime.hour().minute()), record.app].compactMap { $0 }.joined(separator: " · "))
-                                    .font(.system(size: 12)).foregroundStyle(Color.nvMuted)
+                                    .font(.nv(size: 12)).foregroundStyle(Color.nvMuted)
                             }
                             Spacer(minLength: 12)
                             Button { Platform.copy(record.text) } label: { Image(systemName: "doc.on.doc") }.buttonStyle(.plain).foregroundStyle(Color.nvMuted).help("Copy")
