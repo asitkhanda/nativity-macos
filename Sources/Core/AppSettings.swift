@@ -27,7 +27,7 @@ struct Experimental: Codable, Equatable {
     var meetingsTab: Bool?
     var showsTranscribe: Bool { transcribeTab ?? false }
     var showsMeetings: Bool { meetingsTab ?? false }
-    /// Mac only: dictation in an Indian language is typed in English letters. Optional so older settings still load.
+    /// Mac only: dictation in an Indian language is typed in English letters (Voice typing). Kept here so the saved choice still loads; optional so older settings still load.
     var englishLetters: Bool?
     var typesInEnglishLetters: Bool { englishLetters ?? false }
     var anyOn: Bool { saveTranscripts || scriptConversion || translation || summary || languageHints || speakerLabels }
@@ -62,6 +62,8 @@ struct SettingsData: Codable, Equatable {
     var pendingProvider: Provider?
     /// Experimental features. Nil means all off; it stays optional so settings saved before these existed still load.
     var experimental: Experimental?
+    /// Keep the text of each recording on this device. Nil means on; optional so older saved settings still load.
+    var saveTranscripts: Bool?
     /// Dictating into other apps, and meeting notes (Mac). Nil means the defaults; optional so older saved settings still load.
     var dictation: DictationSettings?
     var meetings: MeetingSettings?
@@ -71,7 +73,8 @@ struct SettingsData: Codable, Equatable {
 final class AppSettings {
     #if DEBUG
     // `-scratch` keeps a test run's settings apart from the real ones, so walking through onboarding changes nothing that matters.
-    private static let account = CommandLine.arguments.contains("-scratch") ? "nativity.settings.scratch" : "nativity.settings.v1"
+    // `-demo` does the same: it sets a placeholder key and the Sarvam service, which must never be saved over the real settings.
+    private static let account = CommandLine.arguments.contains("-scratch") || CommandLine.arguments.contains("-demo") ? "nativity.settings.scratch" : "nativity.settings.v1"
     #else
     private static let account = "nativity.settings.v1"
     #endif
@@ -86,6 +89,10 @@ final class AppSettings {
         } else {
             data = SettingsData()
         }
+        // Settings saved by an earlier `-demo` run: its placeholder key is not a key, and an online service with no key cannot be the
+        // one in use, so the placeholder goes and the service falls back to Offline.
+        if data.keys["sarvam"] == "debug-placeholder-key" { data.keys["sarvam"] = nil }
+        if let p = data.provider, p.needsKey, !hasKey(p) { data.provider = .offline }
         #if DEBUG
         // `-reset` starts from a clean slate, to walk through onboarding again.
         if CommandLine.arguments.contains("-reset") { data = SettingsData() }
@@ -148,6 +155,11 @@ final class AppSettings {
     var meetings: MeetingSettings {
         get { data.meetings ?? MeetingSettings() }
         set { data.meetings = newValue }
+    }
+    /// Recordings on the Transcribe screen are kept, unless the person switched that off on the Saved transcripts page.
+    var saveTranscripts: Bool {
+        get { data.saveTranscripts ?? true }
+        set { data.saveTranscripts = newValue }
     }
     var theme: GlowTheme { data.theme ?? .standard }
     var visualizer: Visualizer { data.visualizer ?? .colorful }

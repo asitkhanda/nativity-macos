@@ -255,6 +255,7 @@ final class DictationController {
         default: return
         }
         pressedAt = -1e9
+        Diagnostics.log("dictation start (menu or shortcut, locked \(locked))")
         begin(locked: locked)
     }
 
@@ -376,6 +377,7 @@ final class DictationController {
             let outcome = await TextInserter.insert(text, restoreClipboard: d.restoreClipboard, pressReturn: d.pressReturn)
             switch outcome {
             case .typed:
+                Diagnostics.log("dictation typed into \(targetName ?? "an app"): \(text.count) characters in \(String(format: "%.1f", seconds)) s, language \(lang)")
                 record(text.trimmingCharacters(in: .whitespacesAndNewlines), language: lang, seconds: seconds, app: targetName)
                 if d.sounds { Self.play(Self.pop) }
                 if current() { set(.done("Typed")) }
@@ -383,6 +385,7 @@ final class DictationController {
                 record(text.trimmingCharacters(in: .whitespacesAndNewlines), language: lang, seconds: seconds, app: targetName)
                 if current() { set(.done(why)) }
             case .refused(let why):
+                Diagnostics.log("dictation could not type: \(why)")
                 if current() { set(.failed(why)) }
             }
             if current() { scheduleReset(after: outcome == .typed ? 0.9 : 2.8) }
@@ -392,6 +395,7 @@ final class DictationController {
     }
 
     private func fail(_ message: String) {
+        Diagnostics.log("dictation failed: \(message)")
         transcriber.clear()
         set(.failed(message))
         scheduleReset(after: 2.8)

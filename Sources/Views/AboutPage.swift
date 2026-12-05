@@ -13,8 +13,55 @@ enum AppInfo {
 /// Settings, About: what the app is called, which version this is, who made it, and how to reach them.
 struct AboutPage: View {
     @State private var showPrivacy = false
+    @State private var versionTaps = 0
+    @State private var note: String?
+    private let diagnostics = Diagnostics.shared
+    @Environment(\.openURL) private var openURL
 
     var body: some View {
+        #if os(macOS)
+        NvPage(title: "About") {
+            if let note { NvChip(label: note) }
+        } content: {
+            NvSection {
+                NvRow(title: "App") { value(AppInfo.name) }
+                NvDivider(inset: 16)
+                // Tap the version number five times: debug mode, on or off. There is nothing to see until you do.
+                NvRow(title: "Version") { value(AppInfo.version) }
+                    .contentShape(.rect)
+                    .onTapGesture {
+                        versionTaps += 1
+                        if versionTaps >= 5 {
+                            versionTaps = 0
+                            diagnostics.enabled.toggle()
+                            flash(diagnostics.enabled ? "Debug mode on" : "Debug mode off")
+                        }
+                    }
+                NvDivider(inset: 16)
+                // Double tap the build number: there is nothing to see until you do.
+                NvRow(title: "Build") { value(AppInfo.build) }
+                    .contentShape(.rect)
+                    .onTapGesture(count: 2) { openURL(URL(string: "https://www.youtube.com/watch?v=dQw4w9WgXcQ")!) }
+            }
+            if diagnostics.enabled { debugSection }
+            UpdatesSection()
+            NvSection(footer: "Questions, problems or ideas are welcome by email.") {
+                NvRow(title: "Created by") { Link(AppInfo.creator, destination: AppInfo.website).font(.nv(size: 13)) }
+                NvDivider(inset: 16)
+                NvRow(title: "Support") { Link(AppInfo.email, destination: URL(string: "mailto:\(AppInfo.email)")!).font(.nv(size: 13)) }
+                NvDivider(inset: 16)
+                Button { showPrivacy = true } label: { NvLinkRow(title: "Privacy Policy", value: "On-device first") }.buttonStyle(.plain)
+                NvDivider(inset: 16)
+                PushLink { LicensesPage() } label: { NvLinkRow(title: "Open-source licences", value: "View") }
+                NvDivider(inset: 16)
+                PushLink { SupportPage() } label: { NvLinkRow(title: "Support Nativity", value: "Optional gift") }
+            }
+        }
+        .sheet(isPresented: $showPrivacy) { PrivacyPolicySheet() }
+        #if DEBUG
+        .onAppear { if CommandLine.arguments.contains("-privacysheet") { DispatchQueue.main.asyncAfter(deadline: .now() + 1) { showPrivacy = true } } }
+        #endif
+        #else
         PlatformList {
             Section {
 Group {
@@ -61,7 +108,35 @@ Group {
         .sheet(isPresented: $showPrivacy) {
             PrivacyPolicySheet()
         }
+        #endif
     }
+
+    #if os(macOS)
+    /// A line that shows for a moment beside the page title.
+    private func flash(_ text: String) {
+        withAnimation(.smooth) { note = text }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 2.5) { withAnimation(.smooth) { note = nil } }
+    }
+
+    /// Only while debug mode is on: where the log is kept, and ways to get it out.
+    private var debugSection: some View {
+        NvSection(title: "Debug mode", footer: "Timing and events are written to this file on this Mac. Nothing is sent anywhere. Tap the version number five times to switch this off.") {
+            NvRow(symbol: "doc.text", title: "Log file", detail: Diagnostics.displayPath)
+            NvDivider(inset: 16)
+            HStack(spacing: 8) {
+                Spacer(minLength: 0)
+                Button("Clear") { diagnostics.clear(); flash("Log cleared") }.buttonStyle(.glass(.secondary))
+                Button("Copy log") { Platform.copy(diagnostics.report); flash("Copied") }.buttonStyle(.glass(.secondary))
+                Button("Show in Finder") { Platform.reveal(Diagnostics.fileURL) }.buttonStyle(.glass(.primary))
+            }
+            .padding(.horizontal, 16).padding(.vertical, 10)
+        }
+    }
+
+    private func value(_ text: String) -> some View {
+        Text(text).font(.nv(size: 13)).foregroundStyle(Color.nvMuted).textSelection(.enabled)
+    }
+    #endif
 
     private func row(_ title: String, _ value: String) -> some View {
         LabeledContent(title) {
@@ -74,25 +149,15 @@ private struct PrivacyPolicySheet: View {
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 18) {
-            HStack {
-                Text("Privacy Policy").font(.nv(size: 22, weight: .bold))
-                Spacer()
-                Button("Done") { dismiss() }.buttonStyle(.nvSmall(.secondary))
+        NvSheet(title: "Privacy Policy", width: 460) {
+            VStack(alignment: .leading, spacing: 12) {
+                Text("Nativity processes your speech on this Mac whenever an offline model is active. Audio never leaves your device in offline mode.")
+                Text("When you choose an online speech service (Sarvam, Chariot, or ElevenLabs), audio is streamed directly from your Mac to that service using your own API key. Your API keys are stored locally on your device.")
+                Text("Nativity does not collect analytics, usage telemetry, or account profiles. All Insights metrics are computed locally from your saved history and transcripts.")
             }
-            ScrollView {
-                VStack(alignment: .leading, spacing: 14) {
-                    Text("Nativity processes your speech on this Mac whenever an offline model is active. Audio never leaves your device in offline mode.")
-                    Text("When you choose an online speech service (Sarvam, Chariot, or ElevenLabs), audio is streamed directly from your Mac to that service using your own API key. Your API keys are stored locally on your device.")
-                    Text("Nativity does not collect analytics, usage telemetry, or account profiles. All Insights metrics are computed locally from your saved history and transcripts.")
-                }
-                .font(.nv(size: 14))
-                .foregroundStyle(Color.nvMuted)
-                .frame(maxWidth: .infinity, alignment: .leading)
-            }
+        } actions: {
+            Button("Done") { dismiss() }.buttonStyle(.glass(.primary)).keyboardShortcut(.defaultAction)
         }
-        .padding(24)
-        .frame(width: 460, height: 320)
     }
 }
 
@@ -102,16 +167,14 @@ private struct UpdatesSection: View {
     @Bindable private var updater = AppUpdater.shared
 
     var body: some View {
-        Section {
-Group {
-            Toggle("Automatically download and install updates", isOn: $updater.automaticallyInstalls)
-            LabeledContent("Updates") {
+        NvSection(footer: "Nativity checks for a new version once a day. When this is off, it asks before downloading anything.") {
+            NvToggleRow(title: "Automatically download and install updates", isOn: $updater.automaticallyInstalls)
+            NvDivider(inset: 16)
+            NvRow(title: "Updates") {
                 Button("Check for Updates…") { updater.checkForUpdates() }
+                    .buttonStyle(.glass(.secondary))
                     .disabled(!updater.canCheckForUpdates)
             }
-        }.glassRows()
-} footer: {
-            Text("Nativity checks for a new version once a day. When this is off, it asks before downloading anything.")
         }
     }
 }

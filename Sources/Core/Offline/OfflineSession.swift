@@ -135,7 +135,7 @@ final class OfflineSession: SttSession {
         // A reference: the same audio read in one go, to tell the model's own mistakes from streaming ones.
         if !finishing, let d = decoder, everything.count > 8000 {
             let all = everything, lang = language
-            OfflineEngine.shared.queue.async { NSLog("[oneshot] %@", (try? d.transcribe(all, language: lang)) ?? "(failed)") }
+            OfflineEngine.shared.queue.async { let text = (try? d.transcribe(all, language: lang)) ?? "(failed)"; NSLog("[oneshot] %@", text); Diagnostics.log("one-shot read: \(text.count) characters") }
         }
         #endif
         finishing = true

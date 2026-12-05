@@ -1,31 +1,29 @@
 import CoreGraphics
 import Foundation
 
-/// The key that is held to dictate. Modifier keys only, because they can be held alone without typing anything.
+/// The key that is held to dictate: Fn / Globe, or a combination the person records.
 enum DictationTrigger: String, Codable, CaseIterable, Identifiable {
-    case fn, rightOption, rightCommand, rightControl, leftControl, leftOption
+    case fn
     /// A key combination the person records, kept in `DictationSettings.shortcut`.
     case custom
     var id: String { rawValue }
 
+    /// Settings saved when the modifier keys (Right Option, Right Command, Control…) could be chosen alone still load: such a
+    /// value reads as Fn, and everything else that was saved stays.
+    init(from decoder: Decoder) throws {
+        let raw = try decoder.singleValueContainer().decode(String.self)
+        self = DictationTrigger(rawValue: raw) ?? .fn
+    }
+
     var name: String {
         switch self {
         case .fn: "Fn / Globe"
-        case .rightOption: "Right Option ⌥"
-        case .rightCommand: "Right Command ⌘"
-        case .rightControl: "Right Control ⌃"
-        case .leftControl: "Left Control ⌃"
-        case .leftOption: "Left Option ⌥"
         case .custom: "Custom shortcut"
         }
     }
     var short: String {
         switch self {
         case .fn: "fn"
-        case .rightOption: "⌥"
-        case .rightCommand: "⌘"
-        case .rightControl, .leftControl: "⌃"
-        case .leftOption: "⌥"
         case .custom: "⌨"
         }
     }
@@ -33,11 +31,6 @@ enum DictationTrigger: String, Codable, CaseIterable, Identifiable {
     var keyCode: Int64 {
         switch self {
         case .fn: 63
-        case .rightOption: 61
-        case .rightCommand: 54
-        case .rightControl: 62
-        case .leftControl: 59
-        case .leftOption: 58
         case .custom: -1
         }
     }

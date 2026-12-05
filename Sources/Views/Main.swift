@@ -9,6 +9,7 @@ struct MainView: View {
     @State private var showDenied = false
     @State private var path: [Route] = []
     @State private var follower = LevelFollower()
+    @Environment(\.macPush) private var push
 
     enum Route: Hashable {
         case settings, experimental, saved, licenses
@@ -39,41 +40,20 @@ struct MainView: View {
     #endif
 
     var body: some View {
-        NavigationStack(path: $path) {
+        VStack(spacing: 0) {
+            header
             GeometryReader { geo in
-                // A wide window held sideways gets a side panel for the controls, on the side of the hand that holds the device.
-                #if os(macOS)
-                let split = true
-                #else
-                let split = geo.size.width >= 700 && geo.size.width > geo.size.height
-                #endif
-                Group {
-                    if split { splitLayout(geo) } else { stackedLayout(geo) }
-                }
-                .overlay(alignment: .top) {
-                    if let id = savedToast {
-                        SavedToast { savedToast = nil; path.append(.detail(id)) }
-                            .padding(.top, geo.safeAreaInsets.top + 8)
-                            .transition(.move(edge: .top).combined(with: .opacity))
+                stackedLayout(geo)
+                    .overlay(alignment: .top) {
+                        if let id = savedToast {
+                            SavedToast { savedToast = nil; openSaved(id) }
+                                .padding(.top, 8)
+                                .transition(.move(edge: .top).combined(with: .opacity))
+                        }
                     }
-                }
             }
-            .navigationDestination(for: Route.self) { route in
-                switch route {
-                case .settings: SettingsView()
-                case .experimental: ExperimentalPage()
-                case .saved: SavedList()
-                case .licenses: LicensesPage()
-                #if DEBUG
-                case .about: AboutPage()
-                case .support: SupportPage()
-                case .licenseDetail(let name): LicenseDetail(entry: LicenseCatalog.groups.flatMap(\.entries).first { $0.name == name } ?? LicenseCatalog.groups[0].entries[0])
-                #endif
-                case .detail(let id): SavedDetail(id: id)
-                }
-            }
-            .hideNavBar()
         }
+        .background(NvBackdrop())
         // With Offline chosen and its model installed, load the model while the screen is open, so listening starts at once.
         .task(id: warmKey) {
             guard settings.data.provider == .offline, let package = settings.offlinePackage, OfflineModelStore.shared.isInstalled(package) else { return }
@@ -190,66 +170,52 @@ struct MainView: View {
         }
         #if os(macOS)
         .onReceive(NotificationCenter.default.publisher(for: .nvToggleListening)) { _ in toggle() }
-        .onReceive(NotificationCenter.default.publisher(for: .nvClearTranscript)) { _ in if tr.hasText { showClear = true } }
-        .onReceive(NotificationCenter.default.publisher(for: .nvOpenSaved)) { _ in path = [.settings, .experimental, .saved] }
-        .onReceive(NotificationCenter.default.publisher(for: .nvOpenLicences)) { _ in path = [.settings, .licenses] }
-        .onReceive(NotificationCenter.default.publisher(for: .nvClosePages)) { _ in path = [] }
+        .onReceive(NotificationCenter.default.publisher(for: .nvClearTranscript)) { _ in if tr.hasText { clearTapped() } }
+        .onReceive(NotificationCenter.default.publisher(for: .nvOpenSaved)) { _ in openSaved(nil) }
         #endif
         .onChange(of: path) { onPageChange(!path.isEmpty) }
         .sheet(isPresented: $showClear) { ClearSheet() }
+        #if DEBUG
+        .onAppear {
+            if CommandLine.arguments.contains("-clearsheet") { DispatchQueue.main.asyncAfter(deadline: .now() + 1) { showClear = true } }
+            if CommandLine.arguments.contains("-micdenied") { DispatchQueue.main.asyncAfter(deadline: .now() + 1) { showDenied = true } }
+        }
+        #endif
         .fullScreenOrSheet(isPresented: $showDenied) { MicDeniedView() }
     }
 
-    /// Portrait, and phones: the glow and controls along the bottom, the transcript above.
-    private func stackedLayout(_ geo: GeometryProxy) -> some View {
-        ZStack(alignment: .bottom) {
-            Color.nvBg.ignoresSafeArea()
-            let glowH = stripHeight(geo)
-            stage(bottomInset: geo.safeAreaInsets.bottom, glowH: glowH)
-            transcriptColumn(status: false)
-                // Ends above the glow and the status line, so neither the words nor the status ever sit on the colour.
-                .padding(.bottom, glowH + 40)
-                .readableWidth(760)
-            // The status always sits in the same place, just above the mic.
-            status
-                .padding(.bottom, geo.safeAreaInsets.bottom + 20 + 84 + 18)
-                .ignoresSafeArea(edges: .bottom)
-            controls
+    /// The page heading, like every other page's: the title, and the language that is being listened for.
+    private var header: some View {
+        HStack(alignment: .center, spacing: 12) {
+            Text("Transcribe").font(.nv(size: Space.headerTitle, weight: .semibold)).tracking(-0.3).lineLimit(1)
+            Spacer(minLength: 16)
+            Button {
+                SettingsPage.pending = .language
+                NotificationCenter.default.post(name: .nvOpenSettings, object: nil)
+            } label: { NvChip(label: settings.language.native, dot: false) }
+                .buttonStyle(.plain).help("Language")
         }
+        .padding(.horizontal, Space.page).padding(.top, 20).padding(.bottom, 12)
+        .frame(maxWidth: Space.column, alignment: .leading).frame(maxWidth: .infinity)
     }
 
-    /// Landscape on a wide screen: the gradient, mic, settings and clear in a panel at one side, the transcript on the other.
-    private func splitLayout(_ geo: GeometryProxy) -> some View {
-        // The panel takes a fifth of the width.
-        let panelW = geo.size.width * 0.2
-        let rightHanded = settings.data.hand == .right
-        return ZStack(alignment: .bottom) {
-            Color.nvBg.ignoresSafeArea()
-            #if os(macOS)
-            if settings.visualizer == .thin {
-                // Like the colourful glow, it sits on the edge the mic panel is on and rises toward the transcript, so with the
-                // panel on the right it runs along the right edge and grows leftward. The phone's bottom-edge glow, turned a quarter.
-                GeometryReader { g in
-                    ThinGlow(level: simulate ? { MicOrb.fakeVoice(Date.timeIntervalSinceReferenceDate) } : { [tr] in tr.level }, active: listening, cornerRadius: 26)
-                        .frame(width: g.size.height, height: g.size.width)
-                        .rotationEffect(.degrees(rightHanded ? -90 : 90))
-                        .frame(width: g.size.width, height: g.size.height)
-                }
-                .ignoresSafeArea()
-                .allowsHitTesting(false)
-            }
-            #endif
-            HStack(spacing: 0) {
-                if !rightHanded { panel(width: panelW, bottomInset: geo.safeAreaInsets.bottom, fadeLeading: false) }
-                transcriptColumn(status: true)
-                    .padding(.bottom, 24)
-                    .frame(maxWidth: 900)
-                    .frame(maxWidth: .infinity)
-                if rightHanded { panel(width: panelW, bottomInset: geo.safeAreaInsets.bottom, fadeLeading: true) }
-            }
-            // The row must fill the whole window, as the panel lays its buttons out from the bottom edge.
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
+    /// The glow and controls along the bottom, the transcript above, as on the phone.
+    private func stackedLayout(_ geo: GeometryProxy) -> some View {
+        ZStack(alignment: .bottom) {
+            let glowH = stripHeight(geo)
+            stage(bottomInset: 0, glowH: glowH)
+            transcriptColumn(status: false)
+                // Ends above the glow, the clear link and the status line, so neither the words nor the status sit on the colour.
+                .padding(.bottom, glowH + 40)
+                .readableWidth(760)
+            // The status and the clear link always sit in the same place, just above the mic.
+            clearLink
+                .padding(.bottom, 20 + 84 + 18 + 32)
+            status
+                .padding(.bottom, 20 + 84 + 18)
+            controls(width: geo.size.width)
         }
+        .clipped()
     }
 
     /// The status line, with the diagnostics readout under it when that is switched on.
@@ -268,58 +234,24 @@ struct MainView: View {
     /// The transcript, with the status line under it when the layout does not place the status itself.
     private func transcriptColumn(status showStatus: Bool) -> some View {
         VStack(spacing: 0) {
-            TranscriptArea(listening: listening, onReconnect: toggle, onSettings: { NotificationCenter.default.post(name: .nvOpenSettings, object: nil) })
-                .padding(.top, 16)
+            TranscriptArea(listening: listening, onReconnect: toggle, onSettings: { openSettings() })
+                .padding(.top, 8)
             if showStatus { status }
         }
         .padding(.horizontal, 20)
     }
 
-    /// The side panel. The glow fills the whole column and rises from the mic at the bottom, where the thumb rests; Settings
-    /// and Clear stack above it, with Clear farthest from the thumb.
-    private func panel(width: CGFloat, bottomInset: CGFloat, fadeLeading: Bool) -> some View {
-        GeometryReader { pg in
-            let bottomPad = bottomInset + 28
-            let full = pg.size.height + pg.safeAreaInsets.top + pg.safeAreaInsets.bottom
-            ZStack(alignment: .bottom) {
-                if settings.visualizer == .thin {
-                    // On a Mac the thin glow runs along the window's whole bottom edge instead (see splitLayout).
-                    #if !os(macOS)
-                    thinGlow.ignoresSafeArea()
-                    #endif
-                } else {
-                    StageGlow(p: listening ? 1 : 0, trace: tr.trace, theme: settings.theme, simulate: simulate, vertical: true, waveLeading: fadeLeading, glowH: full, oy: full - bottomPad - 42)
-                        .animation(stageTiming, value: listening)
-                        .frame(maxHeight: .infinity, alignment: .bottom)
-                        .ignoresSafeArea()
-                }
-                NvGlassContainer(spacing: 24) {
-                    VStack(spacing: 22) {
-                        // While listening, Clear and Settings slide off toward the outer edge of the screen, leaving only the mic.
-                        clearButton.away(listening, by: fadeLeading ? width : -width)
-                        orb
-                    }
-                }
-                // The glow expects the mic's centre bottomPad + 42 above the screen edge. Both are laid out in the same full-screen
-                // frame (the safe area is ignored for the whole panel), so the inset is added here explicitly.
-                .padding(.bottom, bottomPad)
-            }
-            // Always the panel's full height, so the buttons stay anchored to the bottom whichever visualizer is chosen.
-            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
-            .ignoresSafeArea()
-        }
-        .frame(width: width)
-    }
-
-    private var controls: some View {
-        NvGlassContainer(spacing: 24) {
+    private func controls(width: CGFloat) -> some View {
+        // Far enough to leave the page, whatever its width.
+        let away = width / 2 + 100
+        return NvGlassContainer(spacing: 24) {
             HStack {
                 // While listening, the two side buttons slide off their own sides, leaving only the mic.
-                if settings.data.hand == .right {
-                    clearButton.away(listening, by: -160); Spacer(); orb
-                } else {
-                    orb; Spacer(); clearButton.away(listening, by: 160)
-                }
+                savedButton.away(listening, by: -away)
+                Spacer()
+                orb
+                Spacer()
+                settingsButton.away(listening, by: away)
             }
         }
         .padding(.horizontal, 24)
@@ -327,27 +259,52 @@ struct MainView: View {
         .padding(.bottom, 20)
     }
 
+    private func openSettings() {
+        SettingsPage.pending = .dictation
+        NotificationCenter.default.post(name: .nvOpenSettings, object: nil)
+    }
+
+    /// Opens the saved transcripts, or one of them, as a page over this one.
+    private func openSaved(_ id: UUID?) {
+        guard let push else { return }
+        if let id { push(AnyView(SavedDetail(id: id))) } else { push(AnyView(SavedList())) }
+    }
+
     private var settingsButton: some View {
-        Button { path.append(.settings) } label: {
-            KIcon(icon: .settings, size: 40).frame(width: 64, height: 64)
-                .macSurface(.circle)
+        Button { openSettings() } label: {
+            HIcon(name: "settings", size: 40).frame(width: 64, height: 64)
         }
         .buttonStyle(KubaiPressStyle())
         .nvGlassEffect(.regular.interactive(), in: .circle)
         .accessibilityLabel("Settings")
     }
 
-    private var clearButton: some View {
-        Button { showClear = true } label: {
-            KIcon(icon: .trash, size: 40).frame(width: 64, height: 64)
-                .macSurface(.circle)
+    private var savedButton: some View {
+        Button { openSaved(nil) } label: {
+            HIcon(name: "savedList", size: 40).frame(width: 64, height: 64)
         }
         .buttonStyle(KubaiPressStyle())
         .nvGlassEffect(.regular.interactive(), in: .circle)
-        .disabled(!tr.hasText)
-        .opacity(tr.hasText ? 1 : 0.45)
+        .accessibilityLabel("Saved transcripts")
+    }
+
+    /// "Clear" as a quiet red link above the status, only when there is text and nobody is speaking.
+    private var clearLink: some View {
+        Button { clearTapped() } label: {
+            Text("Clear").font(.nv(size: 14, weight: .medium)).foregroundStyle(Color.nvDangerText)
+                .padding(.horizontal, 14).frame(height: 28).contentShape(.capsule)
+        }
+        .buttonStyle(.plain)
+        .opacity(tr.hasText && !listening ? 1 : 0)
+        .allowsHitTesting(tr.hasText && !listening)
         .animation(.smooth, value: tr.hasText)
+        .animation(.smooth, value: listening)
         .accessibilityLabel("Clear text")
+    }
+
+    /// With saving on, what was said is already kept, so it clears at once; otherwise the person is asked first.
+    private func clearTapped() {
+        if settings.saveTranscripts { tr.clear() } else { showClear = true }
     }
 
     private var orb: some View {
@@ -449,13 +406,13 @@ private struct TranscriptArea: View {
         return VStack(alignment: .leading, spacing: 14) {
             HStack(alignment: .top, spacing: 12) {
                 Image(systemName: offline ? "arrow.down.circle.fill" : "wifi.exclamationmark")
-                    .font(.nv(size: 22, weight: .semibold)).foregroundStyle(Color.nvDangerText)
+                    .font(.nv(size: Self.errorIcon, weight: .semibold)).foregroundStyle(Color.nvDangerText)
                     .frame(width: 28)
                 VStack(alignment: .leading, spacing: 6) {
                     Text(offline ? "Offline isn't ready yet" : "We lost the connection")
-                        .font(.nv(size: 18, weight: .bold)).foregroundStyle(Color.nvInk)
+                        .font(.nv(size: Self.errorTitle, weight: Self.errorWeight)).foregroundStyle(Color.nvInk)
                     Text(tr.hasText ? "\(tr.error ?? "") Your text is safe above." : (tr.error ?? ""))
-                        .font(.nv(size: 15)).foregroundStyle(Color.nvInk.opacity(0.8))
+                        .font(.nv(size: Self.errorBody)).foregroundStyle(Color.nvInk.opacity(0.8))
                         .fixedSize(horizontal: false, vertical: true)
                 }
             }
@@ -471,9 +428,17 @@ private struct TranscriptArea: View {
                 }
             }
         }
-        .padding(18)
-        .nvGlassEffect(.regular, in: .rect(cornerRadius: 28))
+        .padding(Self.errorPad)
+        .nvGlassEffect(.regular, in: .rect(cornerRadius: Self.errorRadius))
     }
+
+    #if os(macOS)
+    private static let errorIcon: CGFloat = 18, errorTitle: CGFloat = 15, errorBody: CGFloat = 13, errorPad: CGFloat = 14, errorRadius: CGFloat = Space.card
+    private static let errorWeight = Font.Weight.semibold
+    #else
+    private static let errorIcon: CGFloat = 22, errorTitle: CGFloat = 18, errorBody: CGFloat = 15, errorPad: CGFloat = 18, errorRadius: CGFloat = 28
+    private static let errorWeight = Font.Weight.bold
+    #endif
 }
 
 private extension View {

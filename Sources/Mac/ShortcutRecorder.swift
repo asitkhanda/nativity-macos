@@ -18,8 +18,8 @@ struct ShortcutRecorder: View {
                     .font(.nv(size: 17, weight: .semibold))
                     .foregroundStyle(recording ? Color.nvAccentText : (current == nil ? Color.nvMuted : Color.nvInk))
                     .frame(maxWidth: .infinity, minHeight: 44)
-                    .background(Color.nvControl, in: .rect(cornerRadius: 12))
-                    .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(recording ? Color.accent600.opacity(0.7) : Color.nvLine.opacity(0.7), lineWidth: recording ? 1.5 : 1))
+                    .background(Color.nvBg, in: .rect(cornerRadius: 12))
+                    .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(recording ? Color.accent600 : Color.nvPanelEdge, lineWidth: recording ? 2 : 1))
                 Button(recording ? "Cancel" : (current == nil ? "Record" : "Change")) { recording ? stop() : start() }
                     .buttonStyle(.glass(recording ? .secondary : .primary))
             }

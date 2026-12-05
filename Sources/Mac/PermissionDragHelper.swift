@@ -37,10 +37,10 @@ private struct DragHelperView: View {
                 Text("Drop Nativity on the \(kind.title) list in System Settings, then switch it on.")
                     .font(.nv(size: 12)).foregroundStyle(Color.nvMuted).fixedSize(horizontal: false, vertical: true)
             }
-            Button("Done", action: close).buttonStyle(.plain).font(.nv(size: 13, weight: .semibold)).foregroundStyle(Color.nvAccentText)
+            Button("Done", action: close).buttonStyle(.glass(.secondary))
         }
         .padding(14).frame(width: 420, height: 78)
-        .nvGlassEffect(.regular, in: .rect(cornerRadius: 22))
+        .nvGlassEffect(.regular, in: .rect(cornerRadius: Space.card))
         .frame(width: 420, height: 92)
     }
 }

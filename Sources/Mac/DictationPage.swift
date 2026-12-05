@@ -26,6 +26,8 @@ struct KeyCap: View {
 struct PermissionRow: View {
     let kind: MacPermissions.Kind
     var perms = MacPermissions.shared
+    /// Set once Allow has been pressed: macOS only tells a running app about Accessibility and Input Monitoring when it next opens.
+    @State private var asked = false
 
     private var symbol: String {
         switch kind {
@@ -33,6 +35,16 @@ struct PermissionRow: View {
         case .accessibility: "hand.raised"
         case .inputMonitoring: "keyboard"
         }
+    }
+
+    /// Opens a fresh copy of the app and quits this one, so a permission that was just switched on is read.
+    private static func relaunch() {
+        let p = Process()
+        p.executableURL = URL(fileURLWithPath: "/usr/bin/open")
+        p.arguments = ["-n", Bundle.main.bundlePath]
+        try? p.run()
+        // The app stays in the menu bar when it is asked to quit, so end it outright once the new copy is on its way.
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) { exit(0) }
     }
 
     var body: some View {
@@ -43,7 +55,14 @@ struct PermissionRow: View {
             } else if kind == .microphone && perms.microphoneDenied {
                 Button("Open Settings") { perms.open(kind) }.buttonStyle(.glass(.primary))
             } else {
-                Button("Allow") { perms.request(kind) }.buttonStyle(.glass(.primary))
+                HStack(spacing: 8) {
+                    // After Allow, or when the switch is already on in System Settings, a restart is what makes macOS tell the app.
+                    if asked && kind != .microphone {
+                        Button("Restart Nativity") { Self.relaunch() }.buttonStyle(.glass(.primary))
+                            .help("macOS tells an open app about this permission only when it starts. Turn Nativity on in System Settings, then restart.")
+                    }
+                    Button("Allow") { perms.request(kind); asked = true }.buttonStyle(.glass(asked && kind != .microphone ? .secondary : .primary))
+                }
             }
         }
     }
@@ -115,7 +134,7 @@ struct DictationPage: View {
                         Button { Platform.copy(record.text) } label: { Image(systemName: "doc.on.doc") }.buttonStyle(.plain).foregroundStyle(Color.nvMuted).help("Copy")
                         Button { dictation.remove(record.id) } label: { Image(systemName: "xmark") }.buttonStyle(.plain).foregroundStyle(Color.nvMuted).help("Remove")
                     }
-                    .padding(.horizontal, 18).padding(.vertical, 14)
+                    .padding(.horizontal, 16).padding(.vertical, 11)
                 }
             }
         }
@@ -123,36 +142,89 @@ struct DictationPage: View {
 }
 
 
-/// What you have dictated, newest first.
+/// What you have dictated, newest first: a plain list under Today / Yesterday / Earlier, a line each.
 struct RecentPage: View {
     @Environment(AppSettings.self) private var settings
     private let dictation = DictationController.shared
+    @State private var filter: Filter = .all
+    @State private var query = ""
+    @State private var searching = false
+
+    enum Filter: Hashable { case all, today, earlier }
+
+    private func group(_ d: Date) -> String {
+        let cal = Calendar.current
+        if cal.isDateInToday(d) { return "Today" }
+        if cal.isDateInYesterday(d) { return "Yesterday" }
+        if let w = cal.dateInterval(of: .weekOfYear, for: .now), w.contains(d) { return "This week" }
+        return "Earlier"
+    }
 
     var body: some View {
+        let all = Array(dictation.history.prefix(200))
+        let items = all.filter { r in
+            (filter == .all || (filter == .today) == Calendar.current.isDateInToday(r.date))
+                && (query.isEmpty || r.text.localizedCaseInsensitiveContains(query))
+        }
+        let groups = ["Today", "Yesterday", "This week", "Earlier"].compactMap { name -> (String, [DictationRecord])? in
+            let g = items.filter { group($0.date) == name }
+            return g.isEmpty ? nil : (name, g)
+        }
         NvPage(title: "Recent", subtitle: settings.dictation.keepHistory ? "\(dictation.wordsToday) words today" : nil) {
-            let items = Array(dictation.history.prefix(100))
+            Button { withAnimation(.smooth(duration: 0.2)) { searching.toggle(); if !searching { query = "" } } } label: {
+                Image(systemName: "magnifyingglass").font(.nv(size: 14, weight: .medium)).frame(width: 28, height: 28).contentShape(.rect)
+            }
+            .buttonStyle(.plain).foregroundStyle(Color.nvMuted).help("Search")
+        } content: {
             if !settings.dictation.keepHistory {
                 Text("History is switched off. Turn it on in Voice typing to keep what you dictate here.").font(.nv(size: 13)).foregroundStyle(Color.nvMuted).padding(.leading, 6)
-            } else if items.isEmpty {
+            } else if all.isEmpty {
                 Text("What you dictate shows up here.").font(.nv(size: 13)).foregroundStyle(Color.nvMuted).padding(.leading, 6)
             } else {
-                NvSection {
-                    ForEach(Array(items.enumerated()), id: \.element.id) { i, record in
-                        if i > 0 { NvDivider(inset: 18) }
-                        HStack(spacing: 14) {
-                            VStack(alignment: .leading, spacing: 3) {
-                                Text(record.text).font(.nv(size: 15)).lineLimit(3)
-                                Text([record.date.formatted(.dateTime.hour().minute()), record.app].compactMap { $0 }.joined(separator: " · "))
-                                    .font(.nv(size: 12)).foregroundStyle(Color.nvMuted)
-                            }
-                            Spacer(minLength: 12)
-                            Button { Platform.copy(record.text) } label: { Image(systemName: "doc.on.doc") }.buttonStyle(.plain).foregroundStyle(Color.nvMuted).help("Copy")
-                            Button { dictation.remove(record.id) } label: { Image(systemName: "xmark") }.buttonStyle(.plain).foregroundStyle(Color.nvMuted).help("Remove")
+                NvSegmented(selection: $filter, options: [.all, .today, .earlier],
+                            label: { $0 == .all ? "All" : $0 == .today ? "Today" : "Earlier" },
+                            count: { f in f == .all ? all.count : all.filter { (f == .today) == Calendar.current.isDateInToday($0.date) }.count })
+                if searching { NvSearchBar(text: $query, prompt: "Search what you dictated", autofocus: true) }
+                VStack(alignment: .leading, spacing: 14) {
+                    ForEach(groups, id: \.0) { name, rows in
+                        VStack(alignment: .leading, spacing: 2) {
+                            NvSectionHeader(name).padding(.bottom, 4)
+                            ForEach(rows) { record in RecentRow(record: record) }
                         }
-                        .padding(.horizontal, 18).padding(.vertical, 14)
                     }
+                    if groups.isEmpty { Text("Nothing matches.").font(.nv(size: 13)).foregroundStyle(Color.nvMuted).padding(.leading, 12) }
                 }
             }
         }
+    }
+}
+
+private struct RecentRow: View {
+    let record: DictationRecord
+    private let dictation = DictationController.shared
+    @State private var copied = false
+    @State private var hover = false
+
+    var body: some View {
+        NvListRow {
+            if let app = record.app { NvChip(label: app, color: .nvAccentText) }
+            Text(record.text).font(.nv(size: 14)).lineLimit(1).truncationMode(.tail).frame(maxWidth: .infinity, alignment: .leading)
+            if hover || copied {
+                Button { Platform.copy(record.text); copied = true; DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) { copied = false } } label: {
+                    HStack(spacing: 5) {
+                        Circle().fill(copied ? Color.green : Color.orange).frame(width: 6, height: 6)
+                        Text(copied ? "Copied" : "Copy").font(.nv(size: 12, weight: .medium)).foregroundStyle(Color.nvInk.opacity(0.85))
+                    }
+                    .padding(.horizontal, 8).frame(height: Space.chip)
+                    .background((copied ? Color.green : Color.orange).opacity(0.14), in: .rect(cornerRadius: 6))
+                }
+                .buttonStyle(.plain)
+                Button { dictation.remove(record.id) } label: { Image(systemName: "xmark").font(.nv(size: 11)) }
+                    .buttonStyle(.plain).foregroundStyle(Color.nvMuted).help("Remove")
+            }
+            Text(record.date.formatted(.dateTime.hour().minute())).font(.nv(size: 12)).foregroundStyle(Color.nvMuted)
+                .frame(minWidth: 44, alignment: .trailing)
+        }
+        .onHover { hover = $0 }
     }
 }

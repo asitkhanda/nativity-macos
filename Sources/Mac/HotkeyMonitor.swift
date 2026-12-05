@@ -149,14 +149,7 @@ final class TapCore: @unchecked Sendable {
         case .flagsChanged:
             guard keyCode == trigger.keyCode else { return false }
             if trigger == .fn { sawFnFlag = true }
-            let pressed: Bool
-            switch trigger {
-            case .fn: pressed = flags.contains(.maskSecondaryFn)
-            case .rightOption, .leftOption: pressed = flags.contains(.maskAlternate)
-            case .rightCommand: pressed = flags.contains(.maskCommand)
-            case .rightControl, .leftControl: pressed = flags.contains(.maskControl)
-            case .custom: pressed = false
-            }
+            let pressed = trigger == .fn && flags.contains(.maskSecondaryFn)
             if setDown(pressed) { deliver?(pressed ? .down : .up, seconds) }
         case .keyDown, .keyUp:
             // On keyboards with a Globe key, the key also sends an ordinary key press (code 179) when it is let go. That is what opens

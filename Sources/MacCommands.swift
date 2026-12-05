@@ -36,7 +36,6 @@ struct NativityCommands: Commands {
             Divider()
             Button("Saved Transcripts") { NotificationCenter.default.post(name: .nvOpenSaved, object: nil) }
                 .keyboardShortcut("s", modifiers: [.command, .shift])
-                .disabled(!settings.experimental.saveTranscripts)
         }
         CommandGroup(after: .pasteboard) {
             Divider()

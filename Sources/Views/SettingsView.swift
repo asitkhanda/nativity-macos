@@ -343,6 +343,23 @@ private struct ServicePage: View {
 
     var body: some View {
         @Bindable var settings = settings
+        #if os(macOS)
+        NvPage(title: "Model") {
+            NvSection(title: "On this \(Platform.device)", footer: "Free, and works without internet once downloaded. Each model shows how it compares for your language.") {
+                PushLink { OfflineServicePage() } label: { macServiceRow(.offline) }
+            }
+            NvSection(title: "Bring your own online model", footer: "Use your own account with an online service. Your keys stay on this \(Platform.device).") {
+                ForEach(Array([Provider.sarvam, .chariot, .elevenlabs].enumerated()), id: \.element) { i, p in
+                    if i > 0 { NvDivider() }
+                    // A service that does not read the chosen language is shown but cannot be opened, with the reason.
+                    let reads = settings.language.supports(p)
+                    PushLink { OnlineServicePage(provider: p) } label: { macServiceRow(p) }
+                        .disabled(!reads)
+                        .opacity(reads ? 1 : 0.55)
+                }
+            }
+        }
+        #else
         Form {
             // Offline comes first: it is what onboarding sets up, needs no account, and is free.
             Section {
@@ -369,12 +386,28 @@ Group {
             }
         }
         .settingsListStyle()
-        #if os(macOS)
-        .macPage("Model")
-        #else
         .macPage("Service")
         #endif
     }
+
+    #if os(macOS)
+    private func macServiceRow(_ p: Provider) -> some View {
+        let active = settings.data.provider == p
+        return HStack(spacing: 12) {
+            ProviderMark(provider: p, active: active, size: 32)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(p.name).font(.nv(size: 14, weight: .medium)).foregroundStyle(Color.nvInk)
+                Text(status(p)).font(.nv(size: 12.5)).foregroundStyle(Color.nvMuted)
+            }
+            Spacer(minLength: 12)
+            if active { NvChip(label: "Active", color: .accent600) }
+            Image(systemName: "chevron.right").font(.nv(size: 11, weight: .semibold)).foregroundStyle(Color.nvMuted)
+        }
+        .padding(.horizontal, 16).padding(.vertical, Space.row)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .contentShape(.rect)
+    }
+    #endif
 
     private func serviceRow(_ p: Provider) -> some View {
         let active = settings.data.provider == p
@@ -406,7 +439,7 @@ Group {
 }
 
 /// One online service: use it, its key, and its own options (speed or accuracy only where the service offers it).
-private struct OnlineServicePage: View {
+struct OnlineServicePage: View {
     @Environment(AppSettings.self) private var settings
     let provider: Provider
     @State private var editingKey = false
@@ -414,6 +447,45 @@ private struct OnlineServicePage: View {
     var body: some View {
         @Bindable var settings = settings
         let active = settings.data.provider == provider
+        #if os(macOS)
+        NvPage(title: provider.name) {
+            NvSection(title: "API key") {
+                Button { editingKey = true } label: {
+                    NvLinkRow(symbol: "key", title: settings.hasKey(provider) ? "Change key" : "Add key", value: settings.hasKey(provider) ? "Saved" : "Not added")
+                }
+                .buttonStyle(.plain)
+            }
+            // Both online services can write English words in the language's script or in English letters.
+            NvSection(title: "English words in mixed speech", footer: "How \(provider.name) writes English words when you mix them into your language. Each service keeps its own choice.") {
+                NvChoiceRow(title: "In native script", selected: settings.style(for: provider) == .native) { settings.setStyle(.native, for: provider) }
+                NvDivider(inset: 16)
+                NvChoiceRow(title: "In English letters", selected: settings.style(for: provider) == .codemix) { settings.setStyle(.codemix, for: provider) }
+            }
+            if provider == .chariot {
+                NvSection(title: "Speed or accuracy") {
+                    NvChoiceRow(title: "Faster", selected: settings.data.speed == .balanced) { settings.data.speed = .balanced }
+                    NvDivider(inset: 16)
+                    NvChoiceRow(title: "More accurate", selected: settings.data.speed == .high_accuracy) { settings.data.speed = .high_accuracy }
+                }
+            }
+        }
+        .safeAreaInset(edge: .bottom) {
+            VStack(spacing: 8) {
+                if active {
+                    NvUseBar(text: "\(provider.name) is in use")
+                } else {
+                    if !settings.hasKey(provider) { Text("Add a key first to use \(provider.name).").font(.nv(size: 13)).foregroundStyle(Color.nvMuted) }
+                    NvUseButton(title: "Use \(provider.name)") { use() }.disabled(!settings.hasKey(provider))
+                }
+            }
+            .padding(.horizontal, Space.page).padding(.top, 8).padding(.bottom, 14)
+            .frame(maxWidth: Space.column).frame(maxWidth: .infinity)
+            .background(Color.nvBg.opacity(0.92))
+        }
+        .pushPage(isPresented: $editingKey) {
+            KeyView(provider: provider, showProgress: false) { editingKey = false }
+        }
+        #else
         Form {
             Section {
 Group {
@@ -479,6 +551,7 @@ Group {
         .pushPage(isPresented: $editingKey) {
             KeyView(provider: provider, showProgress: false) { editingKey = false }
         }
+        #endif
     }
 
     /// Keeps the chosen language if the service supports it, otherwise falls back to Hindi.
@@ -497,6 +570,27 @@ struct OfflineServicePage: View {
     var body: some View {
         let active = settings.data.provider == .offline
         let waiting = settings.data.pendingProvider == .offline
+        #if os(macOS)
+        NvPage(title: "Offline") {
+            Text("A model is downloaded once and then works without internet. Each one shows how it compares for your language.")
+                .font(.nv(size: 13)).foregroundStyle(Color.nvMuted).padding(.horizontal, 4)
+            OfflineModelContent()
+        }
+        .safeAreaInset(edge: .bottom) {
+            VStack(spacing: 8) {
+                if active {
+                    NvUseBar(text: "Offline is in use")
+                } else if waiting {
+                    NvUseBar(text: "Switches to Offline when the download finishes", symbol: "arrow.down.circle", tint: .nvMuted)
+                } else {
+                    NvUseButton(title: "Use Offline") { settings.chooseOffline() }
+                }
+            }
+            .padding(.horizontal, Space.page).padding(.top, 8).padding(.bottom, 14)
+            .frame(maxWidth: Space.column).frame(maxWidth: .infinity)
+            .background(Color.nvBg.opacity(0.92))
+        }
+        #else
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
                 Text("A model is downloaded once and then works without internet. Each one shows how it compares for your language.")
@@ -530,6 +624,7 @@ struct OfflineServicePage: View {
         }
         .settingsListStyle()
         .macPage("Offline")
+        #endif
     }
 }
 
@@ -553,6 +648,55 @@ private struct LanguagePage: View {
 
     var body: some View {
         let provider = settings.data.provider ?? .sarvam
+        languageList(provider)
+        .alert(notice?.title ?? "", isPresented: Binding(get: { notice != nil }, set: { if !$0 { notice = nil } }), presenting: notice) { n in
+            if let back = n.revertTo {
+                Button("Go back to \(Languages.byId(back).name)") {
+                    OfflineModelStore.shared.cancel(n.package)
+                    settings.data.language = back
+                }
+                Button("Keep \(settings.language.name)", role: .cancel) {}
+            } else {
+                Button("OK", role: .cancel) {}
+            }
+        } message: { n in
+            Text(n.message)
+        }
+    }
+
+    @ViewBuilder private func languageList(_ provider: Provider) -> some View {
+        #if os(macOS)
+        NvPage(title: "Language") {
+            NvSearchBar(text: $query, prompt: "Search \(Languages.all.count) languages")
+            LazyVStack(spacing: 2) {
+                ForEach(Languages.all.filter(matches)) { lang in
+                    let usable = lang.supports(provider)
+                    let chosen = settings.data.language == lang.id
+                    Button { choose(lang) } label: {
+                        NvListRow(height: 52) {
+                            VStack(alignment: .leading, spacing: 2) {
+                                HStack(alignment: .firstTextBaseline, spacing: 8) {
+                                    Text(lang.native).font(.nv(size: 15, weight: .semibold)).foregroundStyle(Color.nvInk)
+                                    if lang.name != lang.native { Text(lang.name).font(.nv(size: 13)).foregroundStyle(Color.nvMuted) }
+                                }
+                                Text(support(lang)).font(.nv(size: 12)).foregroundStyle(Color.nvMuted)
+                            }
+                            Spacer(minLength: 12)
+                            if chosen {
+                                Image(systemName: "checkmark").font(.nv(size: 14, weight: .semibold)).foregroundStyle(Color.nvAccentText)
+                            } else if !usable {
+                                NvChip(label: lang.sarvam == nil ? "Offline only" : "Needs Sarvam", color: .nvMuted)
+                            }
+                        }
+                        .background(chosen ? Color.nvTint.opacity(0.7) : Color.clear, in: .rect(cornerRadius: 10))
+                    }
+                    .buttonStyle(.plain)
+                    .disabled(!usable)
+                    .opacity(usable ? 1 : 0.5)
+                }
+            }
+        }
+        #else
         PlatformList {
             ForEach(Languages.all.filter(matches)) { lang in
                 let usable = lang.supports(provider)
@@ -583,19 +727,7 @@ private struct LanguagePage: View {
         .searchableAlways(text: $query, prompt: "Search \(Languages.all.count) languages")
         .settingsListStyle()
         .macPage("Language")
-        .alert(notice?.title ?? "", isPresented: Binding(get: { notice != nil }, set: { if !$0 { notice = nil } }), presenting: notice) { n in
-            if let back = n.revertTo {
-                Button("Go back to \(Languages.byId(back).name)") {
-                    OfflineModelStore.shared.cancel(n.package)
-                    settings.data.language = back
-                }
-                Button("Keep \(settings.language.name)", role: .cancel) {}
-            } else {
-                Button("OK", role: .cancel) {}
-            }
-        } message: { n in
-            Text(n.message)
-        }
+        #endif
     }
 
     /// Switches language. With Offline listening, a language whose model is not on the phone is not left to fail later: the
@@ -679,6 +811,18 @@ private struct AppearancePage: View {
 
     var body: some View {
         @Bindable var settings = settings
+        #if os(macOS)
+        NvPage(title: "Appearance") {
+            NvSection(title: "Mode", footer: "System follows your Mac's light or dark setting.") {
+                ForEach(Array([(Appearance.system, "System", "circle.lefthalf.filled"), (.light, "Light", "sun.max"), (.dark, "Dark", "moon")].enumerated()), id: \.offset) { i, item in
+                    if i > 0 { NvDivider() }
+                    NvChoiceRow(symbol: item.2, title: item.1, selected: settings.data.appearance == item.0) { settings.data.appearance = item.0 }
+                }
+            }
+            MacThemeSection()
+            MacVisualizerSection()
+        }
+        #else
         Form {
             Picker("Appearance", selection: $settings.data.appearance) {
                 Text("System").tag(Appearance.system)
@@ -690,6 +834,7 @@ private struct AppearancePage: View {
         }
         .settingsListStyle()
         .macPage("Appearance")
+        #endif
     }
 }
 
@@ -903,3 +1048,87 @@ struct MacSettingsDetail: View {
         #endif
     }
 }
+
+
+#if os(macOS)
+// MARK: - Mac: Theme and Visualizer, on the Appearance page
+
+/// The six colour sets, with a live glow above them so a theme can be seen before choosing it.
+private struct MacThemeSection: View {
+    @Environment(AppSettings.self) private var settings
+    @State private var trace = VoiceTrace()
+
+    var body: some View {
+        NvSection(title: "Theme", footer: "Colours the glow while you listen, the highlights and the icons.") {
+            StageGlow(p: 1, trace: trace, theme: settings.theme, simulate: true, glowH: 110, oy: 92)
+                .frame(height: 110).frame(maxWidth: .infinity)
+                .background(Color.nvBg)
+                .clipShape(.rect(cornerRadius: 10))
+                .padding(12)
+                .animation(.smooth, value: settings.theme)
+            NvDivider(inset: 0)
+            ForEach(Array(GlowTheme.allCases.enumerated()), id: \.element) { i, theme in
+                if i > 0 { NvDivider(inset: 16) }
+                Button { withAnimation(.smooth) { settings.data.theme = theme } } label: {
+                    HStack(spacing: 14) {
+                        HStack(spacing: -6) {
+                            ForEach(Array(([theme.base] + theme.accents).enumerated()), id: \.offset) { _, c in
+                                Circle().fill(c.color()).frame(width: 20, height: 20)
+                                    .overlay(Circle().strokeBorder(Color.nvBg, lineWidth: 2))
+                            }
+                        }
+                        Text(theme.name).font(.nv(size: 14, weight: .medium)).foregroundStyle(Color.nvInk)
+                        Spacer(minLength: 12)
+                        Image(systemName: settings.theme == theme ? "checkmark.circle.fill" : "circle")
+                            .font(.nv(size: 18)).foregroundStyle(settings.theme == theme ? settings.accent : Color.nvLine)
+                    }
+                    .padding(.horizontal, 16).padding(.vertical, 12)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .contentShape(.rect)
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(theme.name)
+                .accessibilityAddTraits(settings.theme == theme ? .isSelected : [])
+            }
+        }
+    }
+}
+
+/// The two ways the voice can be drawn, each with a live preview.
+private struct MacVisualizerSection: View {
+    @Environment(AppSettings.self) private var settings
+
+    var body: some View {
+        NvSection(title: "Visualiser", footer: "How your voice is drawn while you listen and in the dictation pill.") {
+            ForEach(Array(Visualizer.allCases.enumerated()), id: \.element) { i, option in
+                if i > 0 { NvDivider(inset: 16) }
+                Button { withAnimation(.smooth) { settings.data.visualizer = option } } label: {
+                    VStack(alignment: .leading, spacing: 10) {
+                        HStack {
+                            Text(option.name).font(.nv(size: 14, weight: .medium)).foregroundStyle(Color.nvInk)
+                            Spacer()
+                            Image(systemName: settings.visualizer == option ? "checkmark.circle.fill" : "circle")
+                                .font(.nv(size: 18)).foregroundStyle(settings.visualizer == option ? settings.accent : Color.nvLine)
+                        }
+                        Group {
+                            switch option {
+                            case .colorful: StageGlow(p: 1, trace: VoiceTrace(), theme: settings.theme, simulate: true, glowH: 100, oy: 80)
+                            case .thin: ThinGlow(level: { MicOrb.fakeVoice(Date.timeIntervalSinceReferenceDate) }, active: true, cornerRadius: 12)
+                            }
+                        }
+                        .frame(height: 100).frame(maxWidth: .infinity)
+                        .background(Color.nvBg)
+                        .clipShape(.rect(cornerRadius: 10))
+                    }
+                    .padding(.horizontal, 16).padding(.vertical, 12)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .contentShape(.rect)
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(option.name)
+                .accessibilityAddTraits(settings.visualizer == option ? .isSelected : [])
+            }
+        }
+    }
+}
+#endif

@@ -96,6 +96,11 @@ struct SavedDetail: View {
     private func modeBar(_ item: SavedTranscript) -> some View {
         let modes = availableModes(item)
         return Group {
+            #if os(macOS)
+            if modes.count > 1 {
+                NvSegmented(selection: Binding(get: { mode }, set: { choose($0, item) }), options: modes, label: { label($0) })
+            }
+            #else
             if modes.count > 1 {
                 ScrollView(.horizontal, showsIndicators: false) {
                     NvGlassContainer(spacing: 8) {
@@ -115,6 +120,7 @@ struct SavedDetail: View {
                 }
                 .scrollClipDisabled()
             }
+            #endif
         }
     }
 
@@ -242,6 +248,12 @@ private struct Note: View {
         Label(text, systemImage: "info.circle")
             .font(.nv(size: 13)).foregroundStyle(Color.nvMuted)
             .padding(14).frame(maxWidth: .infinity, alignment: .leading)
-            .nvGlassEffect(.regular, in: .rect(cornerRadius: 18))
+            .nvGlassEffect(.regular, in: .rect(cornerRadius: Note.radius))
     }
+
+    #if os(macOS)
+    static let radius: CGFloat = Space.card
+    #else
+    static let radius: CGFloat = 18
+    #endif
 }

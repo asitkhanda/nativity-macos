@@ -10,6 +10,14 @@ typealias PlatformImage = NSImage
 
 /// The few places where iOS and macOS differ, so the rest of the app reads the same on both.
 enum Platform {
+    #if os(macOS)
+    /// Shows a file or folder in Finder.
+    static func reveal(_ url: URL) {
+        if FileManager.default.fileExists(atPath: url.path) { NSWorkspace.shared.activateFileViewerSelecting([url]) }
+        else { NSWorkspace.shared.open(url.deletingLastPathComponent()) }
+    }
+    #endif
+
     /// Puts text on the system pasteboard.
     static func copy(_ text: String) {
         #if canImport(UIKit)
@@ -86,14 +94,13 @@ extension View {
         #else
         // The heading is a block of its own above the page, so what scrolls can never run under it or show through it.
         VStack(spacing: 0) {
-            HStack(alignment: .center, spacing: 14) {
+            HStack(alignment: .center, spacing: 12) {
                 MacBackButton()
-                Text(title).font(.nv(size: 32, weight: .bold)).tracking(-0.8).lineLimit(1)
+                Text(title).font(.nv(size: Space.headerTitle, weight: .semibold)).tracking(-0.3).lineLimit(1)
                 Spacer(minLength: 16)
-                DictateHint()
             }
-            .frame(maxWidth: Platform.contentWidth - 56, alignment: .leading)
-            .padding(.top, 28).padding(.bottom, 14)
+            .frame(maxWidth: Platform.contentWidth - 48, alignment: .leading)
+            .padding(.top, 20).padding(.bottom, 12)
             .frame(maxWidth: .infinity)
             self.frame(maxWidth: .infinity, maxHeight: .infinity)
         }
@@ -275,7 +282,7 @@ extension View {
         #if canImport(UIKit)
         self
         #else
-        formStyle(.grouped).scrollContentBackground(.hidden).buttonStyle(.plain).frame(maxWidth: Platform.contentWidth).frame(maxWidth: .infinity).background(Color.nvBg.ignoresSafeArea())
+        formStyle(.grouped).scrollContentBackground(.hidden).buttonStyle(.plain).frame(maxWidth: Platform.contentWidth).frame(maxWidth: .infinity)
         #endif
     }
 }

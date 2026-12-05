@@ -184,15 +184,14 @@ private struct LanguagePane: View {
                                 ForEach(langs) { l in
                                     Button { selection = l.id } label: {
                                         HStack(alignment: .firstTextBaseline, spacing: 10) {
-                                            Text(l.native).font(.nv(size: 17, weight: .semibold))
-                                            Text(l.name).font(.nv(size: 14)).foregroundStyle(Color.nvMuted)
+                                            Text(l.native).font(.nv(size: 15, weight: .semibold)).foregroundStyle(Color.nvInk)
+                                            Text(l.name).font(.nv(size: 13)).foregroundStyle(Color.nvMuted)
                                             Spacer()
-                                            if selection == l.id { Image(systemName: "checkmark").font(.nv(size: 13, weight: .bold)).foregroundStyle(Color.nvAccentText) }
+                                            if selection == l.id { Image(systemName: "checkmark").font(.nv(size: 12, weight: .bold)).foregroundStyle(settings.accent) }
                                         }
-                                        .padding(.horizontal, 14).frame(height: 42)
-                                        .background(selection == l.id ? Color.nvTint : Color.clear, in: .rect(cornerRadius: 12))
-                                        .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(selection == l.id ? Color.accent600.opacity(0.7) : Color.clear, lineWidth: 1.5))
-                                        .contentShape(.rect(cornerRadius: 12))
+                                        .padding(.horizontal, 12).frame(height: Space.rowHeight)
+                                        .background(selection == l.id ? settings.accentFill : Color.clear, in: .rect(cornerRadius: 10))
+                                        .contentShape(.rect(cornerRadius: 10))
                                     }
                                     .buttonStyle(.plain).id(l.id)
                                 }
@@ -253,14 +252,17 @@ private struct ModelChip: View {
             let lang = settings.language
             Group {
                 switch store.state(package) {
-                case .installed: Label("\(lang.name) is ready", systemImage: "checkmark.circle.fill").foregroundStyle(Color.green)
-                case .downloading(let p): HStack(spacing: 8) { ProgressView(value: p).frame(width: 90).tint(Color.accent600); Text("Getting \(lang.name) ready · \(Int(p * 100))%") }.foregroundStyle(Color.nvMuted)
-                case .failed: Label("Download paused", systemImage: "exclamationmark.triangle.fill").foregroundStyle(Color.nvDangerText)
-                case .verifying: Text("Almost there…").foregroundStyle(Color.nvMuted)
-                case .notInstalled: Text("Waiting to download \(lang.name)").foregroundStyle(Color.nvMuted)
+                case .installed: NvChip(label: "\(lang.name) is ready", color: .green)
+                case .downloading(let p):
+                    HStack(spacing: 10) {
+                        ProgressView(value: p).frame(width: 90).tint(Color.accent600)
+                        NvChip(label: "Getting \(lang.name) ready · \(Int(p * 100))%", color: .accent600, dot: false)
+                    }
+                case .failed: NvChip(label: "Download paused", color: .nvDanger)
+                case .verifying: NvChip(label: "Almost there…", color: .nvMuted)
+                case .notInstalled: NvChip(label: "Waiting to download \(lang.name)", color: .nvMuted)
                 }
             }
-            .font(.nv(size: 12, weight: .medium))
         }
     }
 }
@@ -314,21 +316,17 @@ private struct KeyPane: View {
         let listening: Bool = { if case .listening = dictation.phase { true } else { false } }()
         Pane(title: "Choose your key", subtitle: "Hold it to talk and let go to type. Tap it twice to keep listening hands-free, and press it again to finish.",
              back: back, primaryEnabled: !(d.trigger == .custom && d.shortcut == nil), next: next) {
-            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 12), count: 4), spacing: 12) {
-                ForEach(DictationTrigger.allCases) { t in
-                    Button { settings.dictation.trigger = t } label: {
-                        VStack(spacing: 12) {
-                            KeyCap(label: t == .custom ? (d.shortcut?.label ?? "+") : t.short, size: 48, pressed: d.trigger == t && listening)
-                            Text(t.name).font(.nv(size: 12, weight: .medium)).foregroundStyle(Color.nvInk).multilineTextAlignment(.center).lineLimit(2)
-                            if t == .fn { Text("Recommended").font(.nv(size: 11, weight: .semibold)).foregroundStyle(Color.nvAccentText) }
-                        }
-                        .frame(maxWidth: .infinity).padding(.vertical, 14)
-                        .background(d.trigger == t ? Color.nvTint : Color.clear, in: .rect(cornerRadius: Space.card))
-                        .overlay(RoundedRectangle(cornerRadius: Space.card).strokeBorder(d.trigger == t ? Color.accent600 : Color.nvLine.opacity(0.7), lineWidth: d.trigger == t ? 1.5 : 1))
-                        .contentShape(.rect(cornerRadius: Space.card))
-                    }
-                    .buttonStyle(.plain)
-                }
+            // The key as it will be pressed, so the choice below can be seen.
+            KeyCap(label: d.trigger == .custom ? (d.shortcut?.label ?? "+") : d.trigger.short, size: 72, pressed: listening)
+                .frame(maxWidth: .infinity).padding(.vertical, 6)
+                .entrance(0.04)
+
+            NvSection {
+                NvChoiceRow(symbol: "globe", title: "Fn / Globe", detail: "Hold it, speak, let go. The easiest, and the one we recommend.",
+                            selected: d.trigger == .fn) { settings.dictation.trigger = .fn }
+                NvDivider()
+                NvChoiceRow(symbol: "keyboard", title: "Custom shortcut", detail: "Choose your own key combination.",
+                            selected: d.trigger == .custom) { settings.dictation.trigger = .custom }
             }
             .entrance(0.08)
 

@@ -203,6 +203,7 @@ final class OfflineModelStore: NSObject {
             return original == nil || mine >= 0.5 * (original ?? 0)
         }
         #if DEBUG
+        Diagnostics.log("offline download source: \(choice.map { mirrors[$0].absoluteString } ?? "original address")")
         NSLog("offline download source: %@ (speeds: %@)", choice.map { mirrors[$0].absoluteString } ?? "original address",
               speeds.map { $0.map { String(format: "%.1f MB/s", $0 / 1e6) } ?? "failed" }.joined(separator: ", "))
         #endif

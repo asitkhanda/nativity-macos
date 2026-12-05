@@ -51,6 +51,9 @@ struct DictationSettingsPage: View {
                 }
 
                 NvSection(title: "Typing") {
+                    NvToggleRow(symbol: "textformat.abc", title: "Type in English letters", detail: Self.englishLettersNote(settings.language),
+                                isOn: Binding(get: { settings.experimental.typesInEnglishLetters }, set: { settings.experimental.englishLetters = $0 }))
+                    NvDivider()
                     NvToggleRow(symbol: "space", title: "Add a space after the text", isOn: $settings.dictation.trailingSpace)
                     NvDivider()
                     NvToggleRow(symbol: "return", title: "Press Return after the text", isOn: $settings.dictation.pressReturn)
@@ -106,6 +109,17 @@ struct DictationSettingsPage: View {
     static var hasAppleSpeech: Bool {
         if #available(macOS 26.0, *) { return true }
         return false
+    }
+
+    /// What "Type in English letters" does for the language that is set.
+    private static func englishLettersNote(_ lang: Lang) -> String {
+        if IndicRoman.supports(lang.id) {
+            return "Speak \(lang.name) and it is typed the way people text it, in English letters: \"main kal office jaunga\". Spellings follow rules and a word list, so a few may differ from how you would write them."
+        }
+        if ["ne", "ur", "ks", "mai"].contains(lang.id) {
+            return "Speak \(lang.name) and it is typed in English letters, the way people text it. For \(lang.name) this uses Apple's own speech model, on macOS 26 and later."
+        }
+        return "For Hindi, Marathi, Gujarati, Punjabi, Bengali, Odia, Tamil, Telugu, Kannada and Malayalam, and with Apple's speech model Nepali, Urdu, Kashmiri and Maithili. \(lang.name) is not covered yet."
     }
 
     private static func cleanupNote(_ language: String) -> String {

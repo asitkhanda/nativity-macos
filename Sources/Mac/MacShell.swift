@@ -73,21 +73,32 @@ struct MacShell: View {
     #endif
 
     /// The rows of the sidebar, in order. Voice typing and Insights lead; Transcribe sits right below as a secondary mode.
-    private var rows: [Page] {
-        [.voiceTyping, .insights, .transcribe, .model, .language, .appearance, .experimental, .about]
-    }
+    private var rows: [Page] { Self.use + Self.setup }
+    private static let use: [Page] = [.voiceTyping, .insights, .transcribe, .recent]
+    private static let setup: [Page] = [.model, .language, .appearance, .experimental, .about]
 
     /// The sidebar does not resize: wide enough for every name on one line ("Experimental", "Meetings", "Transcribe"), with room
     /// for a larger text size.
-    static let sidebarWidth: CGFloat = 232
+    static let sidebarWidth: CGFloat = 236
 
     var body: some View {
         NavigationSplitView(columnVisibility: $columns) {
             sidebar.navigationSplitViewColumnWidth(Self.sidebarWidth).toolbar(removing: .sidebarToggle)
         } detail: {
-            ZStack { detail.padding(.top, Self.contentTop - 14) }
+            // The page lives on its own rounded panel, floating a little way in from the window's edge, over the sidebar's tint.
+            ZStack { detail }
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .background(Color.nvBg)
+                .clipShape(.rect(cornerRadius: Space.panelRadius))
+                .overlay(RoundedRectangle(cornerRadius: Space.panelRadius).strokeBorder(Color.nvPanelEdge, lineWidth: 1))
+                .shadow(color: .black.opacity(0.08), radius: 12, y: 2)
+                .padding(.top, Space.panelInset).padding(.bottom, Space.panelInset).padding(.trailing, Space.panelInset)
+                // With the sidebar away the panel has the window's edge on its left, so it keeps the same margin as on its other sides.
+                .padding(.leading, columns == .detailOnly ? Space.panelInset : 0)
+                .animation(.smooth(duration: 0.25), value: columns)
                 .ignoresSafeArea(.container, edges: .top)
-                .background(NvBackdrop())
+                // The margin around the panel is the sidebar's colour, so the two read as one surface with the page raised on it.
+                .background(Color.nvSidebar.ignoresSafeArea())
                 // No title and no bar behind the toolbar: the page runs right up to the top, with the glass buttons floating over it.
                 .toolbar(removing: .title)
                 .toolbarBackgroundVisibility(.hidden, for: .windowToolbar)
@@ -100,7 +111,7 @@ struct MacShell: View {
         })
         .onChange(of: page) { stack = [] }
         // Switching a screen off while it is open sends you back to Voice typing.
-        .onChange(of: rows) { _, rows in if !rows.contains(page), page != .recent { page = .voiceTyping } }
+        .onChange(of: rows) { _, rows in if !rows.contains(page) { page = .voiceTyping } }
         #if DEBUG
         .onAppear {
             // `-settings` and `-page dictation` open a page straight away, for checking it.
@@ -109,7 +120,26 @@ struct MacShell: View {
                 let all: [String: SettingsPage] = ["dictation": .dictation, "service": .service, "language": .language, "appearance": .appearance, "theme": .theme, "visualizer": .visualizer, "textsize": .textSize, "experimental": .experimental, "about": .about, "licences": .licences]
                 if let p = all[a[i + 1]] { page = Page(p) }
                 if a[i + 1] == "recent" { page = .recent }
+                if a[i + 1] == "insights" { page = .insights }
             }
+            // `-sub offline` / `-sub sarvam` opens a page one level down, for checking it.
+            if let i = a.firstIndex(of: "-sub"), i + 1 < a.count {
+                let sub = a[i + 1]
+                page = ["saved": .experimental, "mylang": .experimental, "support": .about, "licences": .about][sub] ?? .model
+                // After the page change has cleared the stack.
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
+                    switch sub {
+                    case "offline": stack = [AnyView(OfflineServicePage())]
+                    case "sarvam": stack = [AnyView(OnlineServicePage(provider: .sarvam))]
+                    case "saved": stack = [AnyView(SavedList())]
+                    case "support": stack = [AnyView(SupportPage())]
+                    case "licences": stack = [AnyView(LicensesPage())]
+                    case "mylang": stack = [AnyView(MyLanguagePage())]
+                    default: break
+                    }
+                }
+            }
+            if a.contains("-hidesidebar") { columns = .detailOnly }
             if a.contains("-menubarpanel") {
                 menuPanel = FloatingPanel(size: NSSize(width: 320, height: 560), anchor: .topRight(inset: 8), clickThrough: false,
                                           content: AnyView(MenuBarContent(dictation: DictationController.shared).environment(settings).background(Color.nvBg).preferredColorScheme(settings.colorScheme)))
@@ -142,7 +172,9 @@ struct MacShell: View {
         }
         .onReceive(NotificationCenter.default.publisher(for: .nvClosePages)) { _ in page = .voiceTyping }
         .onReceive(NotificationCenter.default.publisher(for: .nvOpenDictation)) { _ in page = .voiceTyping }
-        .onReceive(NotificationCenter.default.publisher(for: .nvToggleListening)) { _ in page = .transcribe }
+        // These two are acted on by the Transcribe page. From any other page it is opened first, and the request sent again once it is up.
+        .onReceive(NotificationCenter.default.publisher(for: .nvToggleListening)) { _ in openTranscribe(then: .nvToggleListening) }
+        .onReceive(NotificationCenter.default.publisher(for: .nvOpenSaved)) { _ in openTranscribe(then: .nvOpenSaved) }
         .background { shortcuts }
     }
 
@@ -173,60 +205,97 @@ struct MacShell: View {
     // MARK: Sidebar
 
     private var sidebar: some View {
-        // Plain rows, not a List: every row, Recent included, gets exactly the same side margins, and the highlight runs the full
-        // width of that column.
-        VStack(spacing: 3) {
-            ForEach(rows, id: \.self) { p in
-                SidebarRow(title: p.title, symbol: p.symbol, selected: page == p) { page = p }
+        VStack(spacing: 0) {
+            VStack(spacing: 2) {
+                ForEach(Self.use, id: \.self) { p in
+                    SidebarRow(title: p.title, symbol: p.symbol, selected: page == p, count: count(p)) { page = p }
+                }
+            }
+            Text("Set up").font(.nv(size: 12, weight: .medium)).foregroundStyle(Color.nvMuted)
+                .padding(.leading, 10).padding(.top, 18).padding(.bottom, 6).frame(maxWidth: .infinity, alignment: .leading)
+            VStack(spacing: 2) {
+                ForEach(Self.setup, id: \.self) { p in
+                    SidebarRow(title: p.title, symbol: p.symbol, selected: page == p, count: count(p)) { page = p }
+                }
             }
             Spacer(minLength: 12)
-            // What you have dictated, kept where it is always one click away.
-            SidebarRow(title: Page.recent.title, symbol: Page.recent.symbol, selected: page == .recent) { page = .recent }
+            // What the one thing the app is for needs, always in view, with the way to About beside it.
+            HStack(spacing: 0) {
+                DictateHint()
+                Spacer(minLength: 8)
+            }
+            .padding(.horizontal, 10).frame(height: 38)
         }
-        .padding(.horizontal, 10).padding(.top, Self.contentTop).padding(.bottom, 12)
+        .padding(.horizontal, 12).padding(.top, Self.contentTop).padding(.bottom, 10)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
-        // The title bar is the tall kind (it places the window buttons like other Mac apps), but it is see-through: the rows start
-        // just below the window buttons, not below the full bar.
+        .background(Color.nvSidebar.ignoresSafeArea())
         .ignoresSafeArea(.container, edges: .top)
     }
 
-    /// Where the sidebar rows and the page start, from the top of the window.
-    static let contentTop: CGFloat = 56
+    private func count(_ p: Page) -> Int? {
+        switch p {
+        case .recent: settings.dictation.keepHistory && !DictationController.shared.history.isEmpty ? DictationController.shared.history.count : nil
+        default: nil
+        }
+    }
 
-    /// Command-1 opens Voice typing.
+    /// Where the sidebar rows and the page start, from the top of the window.
+    static let contentTop: CGFloat = 52
+
+    private func openTranscribe(then name: Notification.Name) {
+        guard page != .transcribe else { return }
+        page = .transcribe
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.45) { NotificationCenter.default.post(name: name, object: nil) }
+    }
+
+    /// Command-1 to Command-9 open the sidebar's rows in order.
     private var shortcuts: some View {
-        Button("") { page = .voiceTyping }.keyboardShortcut("1", modifiers: .command)
-            .opacity(0).frame(width: 0, height: 0).accessibilityHidden(true)
+        ZStack {
+            ForEach(Array(rows.enumerated()), id: \.element) { i, p in
+                Button("") { page = p }.keyboardShortcut(KeyEquivalent(Character("\(i + 1)")), modifiers: .command)
+            }
+        }
+        .opacity(0).frame(width: 0, height: 0).accessibilityHidden(true)
     }
 }
 
 
-/// One row of a sidebar: an icon, a name, and Nativity's indigo behind it when chosen.
+/// One row of a sidebar: an icon, a name and, when chosen, a soft light fill (the indigo stays in the icon).
 struct SidebarRow: View {
     let title: String
     let symbol: String
     let selected: Bool
+    var count: Int?
     var badge = false
     let action: () -> Void
+    @State private var hover = false
+    @Environment(\.colorScheme) private var scheme
+    @Environment(AppSettings.self) private var settings
 
     var body: some View {
         Button(action: action) {
             HStack(spacing: 10) {
                 NvIcon(name: symbol, size: 18).frame(width: 22)
+                    .foregroundStyle(selected ? settings.accent : Color.nvInk.opacity(0.8))
                 Text(title).font(.nv(size: 14, weight: selected ? .semibold : .regular)).lineLimit(1)
                 Spacer(minLength: 0)
+                if let count { Text("\(count)").font(.nv(size: 12)).foregroundStyle(Color.nvMuted) }
                 if badge { Circle().fill(Color.nvDanger).frame(width: 7, height: 7) }
             }
-            .foregroundStyle(selected ? Color.white : Color.nvInk)
-            .padding(.horizontal, 10).frame(height: 34)
+            .foregroundStyle(Color.nvInk)
+            .padding(.horizontal, 10).frame(height: Space.sidebarRow)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(selected ? Color.accent600 : Color.clear, in: .rect(cornerRadius: 10))
-            .contentShape(.rect(cornerRadius: 10))
+            .background(fill, in: .rect(cornerRadius: Space.sidebarRadius))
+            .contentShape(.rect(cornerRadius: Space.sidebarRadius))
         }
         .buttonStyle(.plain)
-        .listRowSeparator(.hidden)
-        .listRowInsets(EdgeInsets(top: 1, leading: 8, bottom: 1, trailing: 8))
+        .onHover { hover = $0 }
         .accessibilityAddTraits(selected ? .isSelected : [])
+    }
+
+    private var fill: Color {
+        if selected { return settings.accentFill }
+        return hover ? (scheme == .dark ? Color.white.opacity(0.06) : Color.black.opacity(0.05)) : .clear
     }
 }
 

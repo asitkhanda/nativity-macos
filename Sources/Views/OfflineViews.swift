@@ -2,6 +2,15 @@ import SwiftUI
 
 private let ready = Color(red: 0x12 / 255, green: 0xB7 / 255, blue: 0x6A / 255)
 
+/// Card sizes: roomy on the phone, tighter on the Mac to match the rest of its pages.
+private enum Metrics {
+    #if os(macOS)
+    static let pad: CGFloat = 14, radius: CGFloat = 14, title: CGFloat = 16, body: CGFloat = 13, gap: CGFloat = 12
+    #else
+    static let pad: CGFloat = 18, radius: CGFloat = 22, title: CGFloat = 20, body: CGFloat = 15, gap: CGFloat = 14
+    #endif
+}
+
 /// The offline models, one card each. A card holds everything about its model: what it is, and (once chosen) its own download,
 /// progress, ready state and delete. Nothing sits outside the cards, so adding more models only adds more cards.
 struct OfflineModelContent: View {
@@ -11,7 +20,7 @@ struct OfflineModelContent: View {
 
     var body: some View {
         let lang = settings.language
-        VStack(alignment: .leading, spacing: 14) {
+        VStack(alignment: .leading, spacing: Metrics.gap) {
             #if os(macOS)
             KeepEverythingCard()
             #endif
@@ -64,7 +73,7 @@ struct OfflineModelContent: View {
             } label: {
                 VStack(alignment: .leading, spacing: 10) {
                     HStack(spacing: 8) {
-                        Text(tier.title).font(.nv(size: 20, weight: .bold)).foregroundStyle(Color.nvInk)
+                        Text(tier.title).font(.nv(size: Metrics.title, weight: .bold)).foregroundStyle(Color.nvInk)
                         if recommended && available && many {
                             chip("Recommended", fg: Color.nvAccentText, bg: Color.nvTint)
                         }
@@ -77,9 +86,9 @@ struct OfflineModelContent: View {
                     }
                     if available {
                         Text([tagline, detail].compactMap { $0 }.joined(separator: " · "))
-                            .font(.nv(size: 15)).foregroundStyle(Color.nvMuted)
+                            .font(.nv(size: Metrics.body)).foregroundStyle(Color.nvMuted)
                         HStack(spacing: 8) {
-                            Text("by \(tier.maker)").font(.nv(size: 13)).foregroundStyle(Color.nvMuted.opacity(0.8))
+                            Text("by \(tier.maker)").font(.nv(size: Metrics.body - 2)).foregroundStyle(Color.nvMuted.opacity(0.8))
                             Spacer()
                             statusLabel(state)
                         }
@@ -89,7 +98,7 @@ struct OfflineModelContent: View {
                         Text("by \(tier.maker)").font(.nv(size: 13)).foregroundStyle(Color.nvMuted.opacity(0.8))
                     }
                 }
-                .padding(18)
+                .padding(Metrics.pad)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .contentShape(Rectangle())
             }
@@ -98,17 +107,17 @@ struct OfflineModelContent: View {
             .sensoryFeedback(.selection, trigger: selected)
 
             if selected && available, let package {
-                Divider().padding(.horizontal, 18)
-                actions(package, state: state).padding(18)
+                Divider().padding(.horizontal, Metrics.pad)
+                actions(package, state: state).padding(Metrics.pad)
             }
             if tier == .lite && selected && available {
-                Divider().padding(.horizontal, 18)
+                Divider().padding(.horizontal, Metrics.pad)
                 allLanguagesRow()
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .card(radius: 22)
-        .overlay(RoundedRectangle(cornerRadius: 22).stroke(selected ? Color.accent600 : .clear, lineWidth: 2))
+        .card(radius: Metrics.radius)
+        .overlay(RoundedRectangle(cornerRadius: Metrics.radius).stroke(selected ? Color.accent600 : .clear, lineWidth: 2))
         .opacity(available ? 1 : 0.8)
         .animation(.smooth(duration: 0.25), value: selected)
         .animation(.smooth(duration: 0.25), value: state)
@@ -150,7 +159,7 @@ struct OfflineModelContent: View {
         VStack(alignment: .leading, spacing: 14) {
             switch state {
             case .notInstalled:
-                NvButton(title: "Download · \(ByteFormat.megabytes(package.totalBytes))", kind: .tint) { store.download(package) }
+                downloadButton("Download · \(ByteFormat.megabytes(package.totalBytes))") { store.download(package) }
                 if Platform.hasMobileData {
                     Toggle("Download over mobile data", isOn: $store.allowsCellular)
                         .font(.nv(size: 15)).tint(Color.accent600)
@@ -179,13 +188,22 @@ struct OfflineModelContent: View {
                 }
             case .failed(let message):
                 Text(message).font(.nv(size: 15)).foregroundStyle(Color.nvDangerText)
-                NvButton(title: "Try again", kind: .tint) { store.cancel(package); store.download(package) }
+                downloadButton("Try again") { store.cancel(package); store.download(package) }
                 if Platform.hasMobileData {
                     Toggle("Download over mobile data", isOn: $store.allowsCellular)
                         .font(.nv(size: 15)).tint(Color.accent600)
                 }
             }
         }
+    }
+
+    /// The download button: the phone's wide tinted button, the Mac's compact glass one.
+    @ViewBuilder private func downloadButton(_ title: String, action: @escaping () -> Void) -> some View {
+        #if os(macOS)
+        Button(title, action: action).buttonStyle(.glass(.primary))
+        #else
+        NvButton(title: title, kind: .tint, action: action)
+        #endif
     }
 
     // MARK: All languages (inside the Lite card)
@@ -226,7 +244,7 @@ struct OfflineModelContent: View {
                     .buttonStyle(.plain)
                 }
             }
-            .padding(.horizontal, 18).padding(.vertical, 14)
+            .padding(.horizontal, Metrics.pad).padding(.vertical, 12)
         }
     }
 }
@@ -259,8 +277,8 @@ private struct KeepEverythingCard: View {
         @Bindable var background = background
         HStack(alignment: .top, spacing: 14) {
             VStack(alignment: .leading, spacing: 4) {
-                Text("Keep every language ready").font(.nv(size: 16, weight: .semibold)).foregroundStyle(Color.nvInk)
-                Text(detail).font(.nv(size: 13)).foregroundStyle(Color.nvMuted).fixedSize(horizontal: false, vertical: true)
+                Text("Keep every language ready").font(.nv(size: 14, weight: .semibold)).foregroundStyle(Color.nvInk)
+                Text(detail).font(.nv(size: 12.5)).foregroundStyle(Color.nvMuted).fixedSize(horizontal: false, vertical: true)
                 if background.isWorking && background.total > 0 {
                     ProgressView(value: Double(background.installed), total: Double(background.total)).tint(Color.accent600).padding(.top, 4)
                 }
@@ -271,9 +289,9 @@ private struct KeepEverythingCard: View {
             }
             Toggle("Keep every language ready", isOn: $background.enabled).labelsHidden().toggleStyle(.switch)
         }
-        .padding(18)
+        .padding(Metrics.pad)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .card(radius: 22)
+        .nvCard()
     }
 
     private var detail: String {

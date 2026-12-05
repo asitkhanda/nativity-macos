@@ -34,7 +34,7 @@ final class Transcriber {
     /// offline model takes longer than opening a socket, so it is allowed a minute.
     private var maxBacklog = 100
 
-    var hasText: Bool { !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
+    var hasText: Bool { !(text + partial).trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
     var isActive: Bool { status != .idle }
 
     func start(_ s: AppSettings) async -> StartResult {
@@ -59,7 +59,7 @@ final class Transcriber {
         maxBacklog = provider == .offline ? 600 : 100
         // Start each recording session on a fresh line.
         if !text.isEmpty && !text.hasSuffix("\n") { text += "\n" }
-        saving = s.experimental.saveTranscripts && savesTranscripts
+        saving = s.saveTranscripts && savesTranscripts
             ? (s.data.language, provider == .offline ? s.offlineTier.rawValue : provider.rawValue, text.count) : nil
 
         // The microphone opens at once, in parallel with the socket, so the first words are not lost.

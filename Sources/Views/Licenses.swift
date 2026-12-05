@@ -89,6 +89,20 @@ enum LicenseCatalog {
 
 struct LicensesPage: View {
     var body: some View {
+        #if os(macOS)
+        NvPage(title: "Open-source licences") {
+            Text("Nativity runs on the work of many people who shared their software and models openly. Thank you.")
+                .font(.nv(size: 13)).foregroundStyle(Color.nvMuted).padding(.horizontal, 4)
+            ForEach(LicenseCatalog.groups) { group in
+                NvSection(title: group.title) {
+                    ForEach(Array(group.entries.enumerated()), id: \.element.id) { i, entry in
+                        if i > 0 { NvDivider(inset: 16) }
+                        PushLink { LicenseDetail(entry: entry) } label: { NvLinkRow(title: entry.name, value: entry.kindName) }
+                    }
+                }
+            }
+        }
+        #else
         PlatformList {
             Section {
 Group {
@@ -111,6 +125,7 @@ Group {
         }
         .settingsListStyle()
         .macPage("Open-source licences")
+        #endif
     }
 }
 
@@ -118,6 +133,22 @@ struct LicenseDetail: View {
     let entry: LicenseEntry
 
     var body: some View {
+        #if os(macOS)
+        NvPage(title: entry.name, subtitle: entry.kindName) {
+            NvSection {
+                VStack(alignment: .leading, spacing: 8) {
+                    Text(entry.role).font(.nv(size: 14)).foregroundStyle(Color.nvInk)
+                    Text("By \(entry.author)").font(.nv(size: 13)).foregroundStyle(Color.nvMuted)
+                    if let link = entry.link, let url = URL(string: link) { Link(link, destination: url).font(.nv(size: 13)) }
+                }
+                .padding(16).frame(maxWidth: .infinity, alignment: .leading)
+            }
+            NvSection(title: entry.kindName) {
+                Text(licenseText).font(.nv(size: 11, design: .monospaced)).foregroundStyle(Color.nvMuted).textSelection(.enabled)
+                    .padding(16).frame(maxWidth: .infinity, alignment: .leading)
+            }
+        }
+        #else
         ScrollView {
             VStack(alignment: .leading, spacing: 14) {
                 Text(entry.role).font(.nv(size: 16)).foregroundStyle(Color.nvInk)
@@ -133,6 +164,7 @@ struct LicenseDetail: View {
             .frame(maxWidth: Platform.contentWidth, alignment: .leading).frame(maxWidth: .infinity)
         }
         .macPage(entry.name)
+        #endif
     }
 
     private var licenseText: String {

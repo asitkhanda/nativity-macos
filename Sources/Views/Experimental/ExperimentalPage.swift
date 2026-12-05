@@ -4,31 +4,18 @@ import SwiftUI
 /// the feature is expected to work for the language that is set, because these features are still being checked.
 struct ExperimentalPage: View {
     @Environment(AppSettings.self) private var settings
-    @State private var savedCount = TranscriptStore.shared.all().count
 
     var body: some View {
         @Bindable var settings = settings
         let lang = settings.language
         ScrollView {
-            VStack(alignment: .leading, spacing: 14) {
+            VStack(alignment: .leading, spacing: 12) {
                 Text("These features are still being tested. They are off until you switch them on, and each one says when it may be wrong for \(lang.name).")
-                    .font(.nv(size: 15)).foregroundStyle(Color.nvMuted)
+                    .font(.nv(size: 13)).foregroundStyle(Color.nvMuted)
                     .padding(.horizontal, 4)
 
-                NvGlassContainer(spacing: 14) {
-                    VStack(spacing: 14) {
-                        #if os(macOS)
-                        FeatureCard(icon: .languageHints, title: "Type in English letters",
-                                    blurb: IndicRoman.supports(lang.id)
-                                        ? "Speak \(lang.name) and it is typed the way people text it, in English letters: \"main kal office jaunga\". Spellings follow rules and a word list, so a few may differ from how you would write them."
-                                        : ["ne", "ur", "ks", "mai"].contains(lang.id)
-                                            ? "Speak \(lang.name) and it is typed in English letters, the way people text it. For \(lang.name) this uses Apple's own speech model, on macOS 26 and later."
-                                            : "For Hindi, Marathi, Gujarati, Punjabi, Bengali, Odia, Tamil, Telugu, Kannada and Malayalam, and with Apple's speech model Nepali, Urdu, Kashmiri and Maithili. \(lang.name) is not covered yet.",
-                                    isOn: Binding(get: { settings.experimental.typesInEnglishLetters }, set: { settings.experimental.englishLetters = $0 }), feature: nil, language: lang)
-                        #endif
-                        FeatureCard(icon: .saveTranscripts, title: "Save transcripts",
-                                    blurb: "Keep each recording's text on this \(Platform.device). No audio is kept.",
-                                    isOn: $settings.experimental.saveTranscripts, feature: nil, language: lang)
+                NvGlassContainer(spacing: 12) {
+                    VStack(spacing: 12) {
                         FeatureCard(icon: .translation, title: "Translation",
                                     blurb: "Read saved transcripts in English, Hindi and your own language, translated on this \(Platform.device).",
                                     isOn: $settings.experimental.translation, feature: .translateToEnglish, language: lang,
@@ -47,36 +34,17 @@ struct ExperimentalPage: View {
                     }
                 }
 
-                PushLink {
-                    SavedList()
-                } label: {
-                    HStack {
-                        KIcon(icon: .savedList, size: 40).frame(width: 36)
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text("Saved transcripts").font(.nv(size: 17, weight: .semibold)).foregroundStyle(Color.nvInk)
-                            Text(savedCount == 0 ? "None yet" : "\(savedCount) on this \(Platform.device)").font(.nv(size: 14)).foregroundStyle(Color.nvMuted)
-                        }
-                        Spacer()
-                        Image(systemName: "chevron.right").font(.nv(size: 14, weight: .semibold)).foregroundStyle(Color.nvMuted)
-                    }
-                    .padding(18)
-                    .nvGlassEffect(.regular.interactive(), in: .rect(cornerRadius: Space.card))
-                    .overlay(RoundedRectangle(cornerRadius: Space.card).strokeBorder(Color.nvLine.opacity(0.7), lineWidth: 1))
-                }
-                .buttonStyle(KubaiPressStyle())
             }
             #if os(macOS)
             // This page scrolls by itself, so its first line must start below the fixed heading, which is about this tall.
-            .padding(.horizontal, 28).padding(.top, 8).padding(.bottom, 32)
+            .padding(.horizontal, Space.page).padding(.top, 8).padding(.bottom, 32)
             #else
             .padding(.horizontal, 28).padding(.top, 8).padding(.bottom, 32)
             #endif
             .frame(maxWidth: Platform.contentWidth).frame(maxWidth: .infinity)
         }
-        .background(NvBackdrop())
         .settingsListStyle()
         .macPage("Experimental")
-        .onAppear { savedCount = TranscriptStore.shared.all().count }
         .task { await PackStore.shared.refreshLatest() }
     }
 }
@@ -98,11 +66,11 @@ private struct FeatureCard: View {
             return false
         }()
         VStack(alignment: .leading, spacing: 10) {
-            HStack(alignment: .top, spacing: 14) {
-                KIcon(icon: icon, size: 44, active: isOn).frame(width: 36, height: 36)
-                VStack(alignment: .leading, spacing: 3) {
-                    Text(title).font(.nv(size: 17, weight: .semibold)).foregroundStyle(Color.nvInk)
-                    Text(blurb).font(.nv(size: 14)).foregroundStyle(Color.nvMuted).fixedSize(horizontal: false, vertical: true)
+            HStack(alignment: .top, spacing: 12) {
+                KIcon(icon: icon, size: 38, active: isOn).frame(width: 32, height: 32)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(title).font(.nv(size: 15, weight: .semibold)).foregroundStyle(Color.nvInk)
+                    Text(blurb).font(.nv(size: 13)).foregroundStyle(Color.nvMuted).fixedSize(horizontal: false, vertical: true)
                 }
                 Spacer(minLength: 8)
                 Toggle(title, isOn: $isOn).labelsHidden().toggleStyle(.switch).disabled(blocked)
@@ -112,7 +80,7 @@ private struct FeatureCard: View {
                 if isOn || pack.isInstalled { PackRow(pack: pack) }
             }
         }
-        .padding(18)
+        .padding(14)
         .frame(maxWidth: .infinity, alignment: .leading)
         .nvGlassEffect(.regular, in: .rect(cornerRadius: Space.card))
         .overlay(RoundedRectangle(cornerRadius: Space.card).strokeBorder(Color.nvLine.opacity(0.7), lineWidth: 1))
@@ -133,12 +101,22 @@ struct StatusChip: View {
             case .unavailable(let r): ("minus.circle", r.message, Color.nvMuted)
             }
         }()
+        #if os(macOS)
+        // A dot and a word on a tint, the same chip as everywhere on the Mac; the text says it, so colour is never the only signal.
+        HStack(alignment: .top, spacing: 6) {
+            Circle().fill(color).frame(width: 6, height: 6).padding(.top, 5)
+            Text(text).font(.nv(size: 12, weight: .medium)).foregroundStyle(Color.nvInk.opacity(0.85)).fixedSize(horizontal: false, vertical: true)
+        }
+        .padding(.horizontal, 8).padding(.vertical, 4)
+        .background(color.opacity(0.12), in: .rect(cornerRadius: 6))
+        #else
         Label {
             Text(text).font(.nv(size: 13)).foregroundStyle(Color.nvMuted).fixedSize(horizontal: false, vertical: true)
         } icon: {
             Image(systemName: icon).foregroundStyle(color)
         }
         .labelStyle(.titleAndIcon)
+        #endif
     }
 }
 
@@ -221,19 +199,19 @@ private struct MyLanguageCard: View {
 
     var body: some View {
         PushLink { MyLanguagePage() } label: {
-            HStack(alignment: .top, spacing: 14) {
-                KIcon(icon: .myLanguage, size: 44).frame(width: 36, height: 36)
-                VStack(alignment: .leading, spacing: 3) {
-                    Text("My language").font(.nv(size: 17, weight: .semibold)).foregroundStyle(Color.nvInk)
+            HStack(alignment: .top, spacing: 12) {
+                KIcon(icon: .myLanguage, size: 38).frame(width: 32, height: 32)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("My language").font(.nv(size: 15, weight: .semibold)).foregroundStyle(Color.nvInk)
                     Text(selected.map { "\(Languages.byId($0).native) · \(Languages.byId($0).name)" } ?? "Not chosen yet")
-                        .font(.nv(size: 14)).foregroundStyle(Color.nvMuted)
+                        .font(.nv(size: 13)).foregroundStyle(Color.nvMuted)
                     Text("Your mother tongue, or the language you read best. Transcripts in other languages can be read in it.")
                         .font(.nv(size: 13)).foregroundStyle(Color.nvMuted).fixedSize(horizontal: false, vertical: true).padding(.top, 2)
                 }
                 Spacer(minLength: 8)
-                Image(systemName: "chevron.right").font(.nv(size: 14, weight: .semibold)).foregroundStyle(Color.nvMuted).padding(.top, 8)
+                Image(systemName: "chevron.right").font(.nv(size: 11, weight: .semibold)).foregroundStyle(Color.nvMuted).padding(.top, 6)
             }
-            .padding(18)
+            .padding(14)
             .frame(maxWidth: .infinity, alignment: .leading)
             .nvGlassEffect(.regular.interactive(), in: .rect(cornerRadius: Space.card))
                     .overlay(RoundedRectangle(cornerRadius: Space.card).strokeBorder(Color.nvLine.opacity(0.7), lineWidth: 1))
@@ -251,6 +229,18 @@ struct MyLanguagePage: View {
 
     var body: some View {
         @Bindable var settings = settings
+        #if os(macOS)
+        NvPage(title: "My language", subtitle: "The one you read best") {
+            Text("Translation covers the 22 scheduled languages.").font(.nv(size: 13)).foregroundStyle(Color.nvMuted).padding(.horizontal, 4)
+            NvSection {
+                NvChoiceRow(title: "None", selected: settings.experimental.myLanguage == nil) { settings.experimental.myLanguage = nil }
+                ForEach(choices) { l in
+                    NvDivider(inset: 16)
+                    NvChoiceRow(title: l.native, detail: l.name == l.native ? nil : l.name, selected: settings.experimental.myLanguage == l.id) { settings.experimental.myLanguage = l.id }
+                }
+            }
+        }
+        #else
         List {
             Section {
 Group {
@@ -267,6 +257,7 @@ Group {
         }
         .settingsListStyle()
         .macPage("My language")
+        #endif
     }
 
     private func row(title: String, subtitle: String?, id: String?) -> some View {

@@ -6,6 +6,10 @@ private func dyn(_ light: UInt32, _ dark: UInt32) -> Color { dynamicColor(light:
 extension Color {
     static let accent600 = Color(red: 0x3C / 255, green: 0x40 / 255, blue: 0xC6 / 255)
     static let nvBg = dyn(0xF7F8FB, 0x0B0B0F)
+    /// The Mac sidebar: a step darker than the page in light mode, a step lighter in dark, so the page panel reads as a card on it.
+    static let nvSidebar = dyn(0xE9EAF0, 0x17171C)
+    /// The grey edge of the page panel: darker than the page and the sidebar, so the panel stands out from both.
+    static let nvPanelEdge = dyn(0xCDCFD8, 0x30303A)
     static let nvInk = dyn(0x13172A, 0xF5F5F7)
     static let nvMuted = dyn(0x6B6B76, 0x9A9AA6)
     static let nvSurface = dyn(0xF7F7F9, 0x15151A)

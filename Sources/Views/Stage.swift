@@ -400,7 +400,6 @@ struct MicOrb: View, Animatable {
                             }
                         }
                 }
-                .macSurface(RoundedRectangle(cornerRadius: 42 - 14 * q))
                 .nvGlassEffect(.clear.interactive(), in: .rect(cornerRadius: 42 - 14 * q))
                 .frame(width: 116, height: 84)
             .contentShape(.rect)
@@ -437,7 +436,7 @@ struct MicOrb: View, Animatable {
         .frame(width: 116, height: 84)
         .overlay {
             // Rest: the mic icon. Starting to listen plays its motion while it gives way to the voice bars.
-            KIcon(icon: .mic, size: 44, active: p > 0.02, neutral: beam != nil)
+            HIcon(name: "mic", size: 44, active: p > 0.02, neutral: beam != nil, ink: beam == nil ? ink : nil)
                 .opacity(1 - Motion.clamp01(Motion.at(p, 0, 0.3)))
                 .scaleEffect(1 - 0.25 * Motion.at(p, 0, 0.3))
         }

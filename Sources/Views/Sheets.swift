@@ -7,11 +7,21 @@ struct ClearSheet: View {
     @Environment(AppSettings.self) private var settings
 
     var body: some View {
+        #if os(macOS)
+        NvSheet(title: "Clear this transcript?") {
+            Text(settings.saveTranscripts
+                 ? "This only clears the screen. Each recording is saved when it ends, and you can read it later with the Saved button on this page."
+                 : "All the text on screen will be removed. This can't be undone. To keep it, select it and copy it first.")
+        } actions: {
+            Button("Keep it") { dismiss() }.buttonStyle(.glass(.secondary)).keyboardShortcut(.cancelAction)
+            Button("Clear transcript") { tr.clear(); dismiss() }.buttonStyle(.glass(.danger)).keyboardShortcut(.defaultAction)
+        }
+        #else
         VStack(alignment: .leading, spacing: 24) {
             VStack(alignment: .leading, spacing: 10) {
                 Text("Clear this transcript?").font(.nv(size: 24, weight: .heavy)).tracking(-0.4)
-                if settings.experimental.saveTranscripts {
-                    Text("This only clears the screen. Each recording is saved when it ends, and you can read it later in Settings, Experimental, Saved transcripts.")
+                if settings.saveTranscripts {
+                    Text("This only clears the screen. Each recording is saved when it ends, and you can read it later with the Saved button.")
                         .font(.nv(size: 16)).foregroundStyle(Color.nvMuted)
                 } else {
                     Text("All the text on screen will be removed. This can't be undone. To keep it, press and hold the text, select it and copy it first.")
@@ -29,6 +39,7 @@ struct ClearSheet: View {
         .presentationSizing(.form)
         .presentationDragIndicator(.visible)
         .presentationCornerRadius(28)
+        #endif
     }
 }
 
@@ -56,6 +67,23 @@ struct MicDeniedView: View {
     private let steps = ["Open the app's settings", "Tap Microphone", "Turn it on for Nativity"]
 
     var body: some View {
+        #if os(macOS)
+        NvSheet(title: "The microphone is off", width: 420) {
+            VStack(alignment: .leading, spacing: 10) {
+                Text("Without it Nativity can't hear speech. Turn it on in System Settings, then come back.")
+                ForEach(Array(["Open System Settings", "Choose Privacy & Security, then Microphone", "Turn it on for Nativity"].enumerated()), id: \.offset) { i, s in
+                    HStack(spacing: 10) {
+                        Text("\(i + 1)").font(.nv(size: 12, weight: .bold)).foregroundStyle(Color.nvAccentText)
+                            .frame(width: 22, height: 22).background(Color.nvTint, in: .circle)
+                        Text(s).foregroundStyle(Color.nvInk)
+                    }
+                }
+            }
+        } actions: {
+            Button("Try again") { dismiss() }.buttonStyle(.glass(.secondary)).keyboardShortcut(.cancelAction)
+            Button("Open System Settings") { Platform.openMicrophoneSettings() }.buttonStyle(.glass(.primary)).keyboardShortcut(.defaultAction)
+        }
+        #else
         VStack(spacing: 28) {
             Spacer()
             KIcon(icon: .micOff, size: 76)
@@ -84,5 +112,6 @@ struct MicDeniedView: View {
         .padding(24)
         .readableWidth(560)
         .background(Color.nvBg)
+        #endif
     }
 }

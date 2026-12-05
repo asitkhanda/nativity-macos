@@ -10,10 +10,10 @@ struct NvButtonStyle: ButtonStyle {
 
     func makeBody(configuration: Configuration) -> some View {
         let label = configuration.label
-            .font(.nv(size: kind == .text ? 16 : 17, weight: kind == .text ? .medium : .semibold))
+            .font(.nv(size: Self.fontSize(kind), weight: kind == .text ? .medium : .semibold))
             .foregroundStyle(fg)
             .frame(maxWidth: .infinity)
-            .frame(height: kind == .text ? 48 : 56)
+            .frame(height: Self.height(kind))
             .contentShape(.capsule)
             .sensoryFeedback(.impact(weight: .light), trigger: configuration.isPressed) { _, pressed in pressed }
         Group {
@@ -27,6 +27,15 @@ struct NvButtonStyle: ButtonStyle {
         }
         .opacity(enabled ? 1 : 0.45)
     }
+
+    // Roomy on the phone; on the Mac the same size as every other button there.
+    #if os(macOS)
+    private static func height(_ k: Kind) -> CGFloat { k == .text ? 30 : 36 }
+    private static func fontSize(_ k: Kind) -> CGFloat { k == .text ? 13 : 14 }
+    #else
+    private static func height(_ k: Kind) -> CGFloat { k == .text ? 48 : 56 }
+    private static func fontSize(_ k: Kind) -> CGFloat { k == .text ? 16 : 17 }
+    #endif
 
     private var fg: Color {
         switch kind {

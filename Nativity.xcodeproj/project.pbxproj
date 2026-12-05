@@ -104,6 +104,7 @@
 		B99D5D02406FDEC02F0D6921 /* DebugSnap.swift in Sources */ = {isa = PBXBuildFile; fileRef = 79AFE3A68EBBDF0AA50DEA27 /* DebugSnap.swift */; };
 		BCD666AE1B8993AB4E0E0F33 /* PermissionDragHelper.swift in Sources */ = {isa = PBXBuildFile; fileRef = 01A4AA73D448332A914B9EB4 /* PermissionDragHelper.swift */; };
 		C396A6743E6ECBA91239F596 /* ApfelGrotezk-Mittel.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 3FA385497B31E5587DDFE5AC /* ApfelGrotezk-Mittel.ttf */; };
+		C43407C1F68FEA120AE1E460 /* HIcon.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3E362F54EAA093BEBF68387B /* HIcon.swift */; };
 		C4B3C0F864E859623DD428E8 /* ScriptConversion.swift in Sources */ = {isa = PBXBuildFile; fileRef = 20AA06BE65866A7A39A86D75 /* ScriptConversion.swift */; };
 		C5098ADA467014DA874A47BD /* Platform.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1B638957672675D24775EB0D /* Platform.swift */; };
 		C8BC93F48B02B0119B0B439F /* Tokenizers in Frameworks */ = {isa = PBXBuildFile; productRef = 101199D763A60FFFBA8DD6CB /* Tokenizers */; };
@@ -170,6 +171,7 @@
 		38B091860FC49C8BDB2113E6 /* IndicTranslator.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IndicTranslator.swift; sourceTree = "<group>"; };
 		39D2211A5BAF0DC260CCB969 /* HotkeyMonitor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HotkeyMonitor.swift; sourceTree = "<group>"; };
 		3CD76CF15CE9402F3AE3DDA6 /* GateTest.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GateTest.swift; sourceTree = "<group>"; };
+		3E362F54EAA093BEBF68387B /* HIcon.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HIcon.swift; sourceTree = "<group>"; };
 		3E727865E62874F3D6879FC0 /* VoiceTrace.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VoiceTrace.swift; sourceTree = "<group>"; };
 		3FA385497B31E5587DDFE5AC /* ApfelGrotezk-Mittel.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = "ApfelGrotezk-Mittel.ttf"; sourceTree = "<group>"; };
 		415C35ED33D282917A469181 /* SystemVolume.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SystemVolume.swift; sourceTree = "<group>"; };
@@ -354,6 +356,7 @@
 				632A66218A58D1764FFD64EE /* AboutPage.swift */,
 				81FC7B56D9A129AB54F8E039 /* Components.swift */,
 				79AFE3A68EBBDF0AA50DEA27 /* DebugSnap.swift */,
+				3E362F54EAA093BEBF68387B /* HIcon.swift */,
 				A981B38A6466034A70833BFC /* KeyView.swift */,
 				A2A6B19203AA75475A4A2F96 /* KubaiIcon.swift */,
 				DFF284C4898B57AE1DFA42A1 /* Licenses.swift */,
@@ -668,6 +671,7 @@
 				D56CE786F5BF720DE3DDC17D /* GlassCompat.swift in Sources */,
 				9AFCC8B5703149484880CED4 /* GlowShader.metal in Sources */,
 				1357E5E2F74BA42CA050EEE1 /* GlowTheme.swift in Sources */,
+				C43407C1F68FEA120AE1E460 /* HIcon.swift in Sources */,
 				58A0CF7649FF357532004D48 /* Highlights.swift in Sources */,
 				7C1DF2E51945CDBF9C70A928 /* HotkeyMonitor.swift in Sources */,
 				64A664AAC8162E01DEBC2804 /* HugeIcon.swift in Sources */,

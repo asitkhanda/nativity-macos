@@ -19,7 +19,13 @@ struct NativityApp: App {
     #endif
 
     init() {
+        #if os(macOS)
+        // With a mouse connected macOS draws permanent scroll bars, which `.scrollIndicators(.hidden)` cannot hide. Asking for the
+        // overlay style (bars only while scrolling) for this app lets that setting work, so no scroll bar shows anywhere.
+        UserDefaults.standard.set("WhenScrolling", forKey: "AppleShowScrollBars")
+        #endif
         BrandFont.register()
+        Diagnostics.log("Nativity \(AppInfo.version) (\(AppInfo.build)) started on macOS \(ProcessInfo.processInfo.operatingSystemVersionString)")
         _ = OfflineModelStore.shared  // reattaches any download that was running when the app last closed
         _ = PackStore.shared          // reattaches any pack download that was running when the app last closed
         SupportStore.shared.startListening()  // finishes any gift that was approved while the app was closed
@@ -47,6 +53,8 @@ struct NativityApp: App {
             .environment(transcriber)
             .preferredColorScheme(settings.colorScheme)
             .tint(.accent600)
+            // No scroll bars anywhere: pages scroll, and the edge fades say so.
+            .scrollIndicators(.hidden)
             // When the offline model finishes (or its language/tier changes), a waiting switch to Offline takes effect.
             .onChange(of: OfflineModelStore.shared.states) { settings.applyPendingIfReady() }
             .task { settings.applyPendingIfReady() }
@@ -77,6 +85,7 @@ struct NativityApp: App {
         MenuBarExtra {
             MenuBarContent(dictation: DictationController.shared)
                 .environment(settings)
+                .scrollIndicators(.hidden)
         } label: {
             MenuBarIcon(dictation: DictationController.shared)
         }

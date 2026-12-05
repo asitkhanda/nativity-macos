@@ -8,13 +8,7 @@ struct InsightsPage: View {
     var body: some View {
         let p = stats[period]
         NvPage(title: "Insights", subtitle: "Your local speaking activity on this Mac") {
-            Picker("Timeframe", selection: $period) {
-                ForEach(StatsPeriod.allCases) { item in
-                    Text(item.rawValue).tag(item)
-                }
-            }
-            .pickerStyle(.segmented)
-            .labelsHidden()
+            NvSegmented(selection: $period, options: Array(StatsPeriod.allCases), label: { $0.rawValue })
 
             if !stats.hasData {
                 emptyState
@@ -52,7 +46,7 @@ struct InsightsPage: View {
             VStack(alignment: .leading, spacing: 18) {
                 HStack(alignment: .firstTextBaseline, spacing: 12) {
                     Text(p.words.formatted())
-                        .font(.nv(size: 38, weight: .bold))
+                        .font(.nv(size: 30, weight: .bold))
                         .tracking(-1)
                     Text("words")
                         .font(.nv(size: 16, weight: .medium))
@@ -79,7 +73,7 @@ struct InsightsPage: View {
                     Spacer()
                 }
             }
-            .padding(20)
+            .padding(16)
         }
     }
 
@@ -107,13 +101,13 @@ struct InsightsPage: View {
                 LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 6), count: 7), spacing: 6) {
                     ForEach(Array(stats.heatmap.enumerated()), id: \.offset) { _, count in
                         let level = count == 0 ? 0.0 : max(0.22, min(1.0, Double(count) / Double(maxDay)))
-                        RoundedRectangle(cornerRadius: 5)
+                        RoundedRectangle(cornerRadius: 4)
                             .fill(count == 0 ? Color.nvControl : Color.accent600.opacity(level))
-                            .frame(height: 18)
+                            .frame(height: 16)
                     }
                 }
             }
-            .padding(20)
+            .padding(16)
         }
     }
 
@@ -147,7 +141,7 @@ struct InsightsPage: View {
                     }
                 }
             }
-            .padding(20)
+            .padding(16)
         }
     }
 
@@ -158,7 +152,7 @@ struct InsightsPage: View {
                 Text("No language entries for this period.")
                     .font(.nv(size: 14))
                     .foregroundStyle(Color.nvMuted)
-                    .padding(20)
+                    .padding(16)
             } else {
                 VStack(spacing: 12) {
                     let top = Array(p.languages.prefix(6))
@@ -176,7 +170,7 @@ struct InsightsPage: View {
                         }
                     }
                 }
-                .padding(20)
+                .padding(16)
             }
         }
     }
