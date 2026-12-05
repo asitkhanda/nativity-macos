@@ -35,7 +35,9 @@
 		3C302CB07B4BCD756F446BB1 /* ExperimentalPage.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7ACF8B5761006B7C16AB499C /* ExperimentalPage.swift */; };
 		3CDD6F15296D22583D237658 /* ApfelGrotezk-Fett.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 5712A6DE600A3A5AA3BC34FA /* ApfelGrotezk-Fett.ttf */; };
 		3D963EE21187CEF7B8A415E2 /* OfflineCatalog.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7C77B4B44CE515C3954CA547 /* OfflineCatalog.swift */; };
+		3E72130ED3F1BD2C344F96C8 /* UsageCounter.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2563C20C9AA6377F7CE3D55B /* UsageCounter.swift */; };
 		41931B875101C34234D98A81 /* TranscribeCpp in Frameworks */ = {isa = PBXBuildFile; productRef = EE5767460916C2E3AB6D6F0B /* TranscribeCpp */; };
+		4388EFDA90F91D29B3D17CE1 /* TelemetryDeck in Frameworks */ = {isa = PBXBuildFile; productRef = 657DA966C07DB1E34B860E12 /* TelemetryDeck */; };
 		473A4CD9E96BF59BC553B956 /* SavedList.swift in Sources */ = {isa = PBXBuildFile; fileRef = FC59F326EEF48AD943592A6B /* SavedList.swift */; };
 		481188FCE8950A0C6498156E /* IndicRoman.swift in Sources */ = {isa = PBXBuildFile; fileRef = EDD799C8F27D963DEA2F93FE /* IndicRoman.swift */; };
 		48E89A921F2A895F0A19FF19 /* Theme.swift in Sources */ = {isa = PBXBuildFile; fileRef = 75535484AF8E2F5D05A86340 /* Theme.swift */; };
@@ -164,6 +166,7 @@
 		1D6B86EE62A39E4767AC80A9 /* ModelAdvice.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ModelAdvice.swift; sourceTree = "<group>"; };
 		20AA06BE65866A7A39A86D75 /* ScriptConversion.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScriptConversion.swift; sourceTree = "<group>"; };
 		227237A3582771031BA31608 /* LICENSE-ApfelGrotezk.txt */ = {isa = PBXFileReference; lastKnownFileType = text; path = "LICENSE-ApfelGrotezk.txt"; sourceTree = "<group>"; };
+		2563C20C9AA6377F7CE3D55B /* UsageCounter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UsageCounter.swift; sourceTree = "<group>"; };
 		26A1AB6DF9EFD3167D0D9EED /* MacCommands.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MacCommands.swift; sourceTree = "<group>"; };
 		276BF538B0C2E24C3B073DA0 /* Cactus-Bridging.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = "Cactus-Bridging.h"; sourceTree = "<group>"; };
 		30F5FB594619ED8B1D4C5CAD /* IndicRomanLexicon_mr.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IndicRomanLexicon_mr.swift; sourceTree = "<group>"; };
@@ -296,6 +299,7 @@
 				AF5995269C9AEE77322096F0 /* BeamKit in Frameworks */,
 				41931B875101C34234D98A81 /* TranscribeCpp in Frameworks */,
 				0D337726E9A7B564714D6B9C /* Sparkle in Frameworks */,
+				4388EFDA90F91D29B3D17CE1 /* TelemetryDeck in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -343,6 +347,7 @@
 				633B37ACC13F9271822FF6E4 /* SttBench.swift */,
 				415C35ED33D282917A469181 /* SystemVolume.swift */,
 				C7C4108A8CD61A6F97444A71 /* TextInserter.swift */,
+				2563C20C9AA6377F7CE3D55B /* UsageCounter.swift */,
 			);
 			path = Mac;
 			sourceTree = "<group>";
@@ -579,6 +584,7 @@
 				8310C2873C8DF3D4305DE4FA /* BeamKit */,
 				EE5767460916C2E3AB6D6F0B /* TranscribeCpp */,
 				6E2DD1B8D68303635A4F3771 /* Sparkle */,
+				657DA966C07DB1E34B860E12 /* TelemetryDeck */,
 			);
 			productName = Nativity;
 			productReference = EDBCD314BB0FBB169F8E62DA /* Nativity.app */;
@@ -610,6 +616,7 @@
 			packageReferences = (
 				C4BB5248E7CFC777C8F07295 /* XCRemoteSwiftPackageReference "Libraries.dev" */,
 				93AF5FFA1BEAF219B1A0E50E /* XCRemoteSwiftPackageReference "Sparkle" */,
+				4F539B4F09B95D4339649D5E /* XCRemoteSwiftPackageReference "SwiftSDK" */,
 				EEC6B51D76ADF44176FC5E72 /* XCRemoteSwiftPackageReference "mlx-swift-lm" */,
 				F43C4CAECE17FF6DD49A5542 /* XCRemoteSwiftPackageReference "swift-huggingface" */,
 				048D3403F17A64076EFA4B55 /* XCRemoteSwiftPackageReference "swift-transformers" */,
@@ -763,6 +770,7 @@
 				16B1CAA8D5A3B7EB07E2AF28 /* Transcriber.swift in Sources */,
 				988BCCD3D55BE4A3E9DBFF09 /* TranscriptView.swift in Sources */,
 				A8701ED206752CDDEEC53C93 /* TranslationService.swift in Sources */,
+				3E72130ED3F1BD2C344F96C8 /* UsageCounter.swift in Sources */,
 				176F9658838FB81F1D80C97A /* UsageStats.swift in Sources */,
 				21526F9AA013652185CC9097 /* VaaniDecoder.swift in Sources */,
 				48ED67A231E05726915AAF23 /* VoiceGate.swift in Sources */,
@@ -1109,6 +1117,14 @@
 				minimumVersion = 1.3.0;
 			};
 		};
+		4F539B4F09B95D4339649D5E /* XCRemoteSwiftPackageReference "SwiftSDK" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/TelemetryDeck/SwiftSDK";
+			requirement = {
+				kind = upToNextMajorVersion;
+				minimumVersion = 2.0.0;
+			};
+		};
 		93AF5FFA1BEAF219B1A0E50E /* XCRemoteSwiftPackageReference "Sparkle" */ = {
 			isa = XCRemoteSwiftPackageReference;
 			repositoryURL = "https://github.com/sparkle-project/Sparkle";
@@ -1153,6 +1169,11 @@
 			isa = XCSwiftPackageProductDependency;
 			package = EEC6B51D76ADF44176FC5E72 /* XCRemoteSwiftPackageReference "mlx-swift-lm" */;
 			productName = MLXLLM;
+		};
+		657DA966C07DB1E34B860E12 /* TelemetryDeck */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 4F539B4F09B95D4339649D5E /* XCRemoteSwiftPackageReference "SwiftSDK" */;
+			productName = TelemetryDeck;
 		};
 		6E2DD1B8D68303635A4F3771 /* Sparkle */ = {
 			isa = XCSwiftPackageProductDependency;

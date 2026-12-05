@@ -12,6 +12,7 @@ enum AppInfo {
 
 /// Settings, About: what the app is called, which version this is, who made it, and how to reach them.
 struct AboutPage: View {
+    @Environment(AppSettings.self) private var settings
     @State private var showPrivacy = false
     @State private var versionTaps = 0
     @State private var note: String?
@@ -45,6 +46,9 @@ struct AboutPage: View {
             }
             if diagnostics.enabled { debugSection }
             UpdatesSection()
+            NvSection(footer: "Once a day Nativity counts that it is being used: no name, no email, and nothing you say or type, only the app and macOS version. It helps us see that people use it.") {
+                NvToggleRow(title: "Share anonymous usage counts", isOn: Binding(get: { settings.sharesUsage }, set: { settings.data.shareUsage = $0 }))
+            }
             NvSection(footer: "Questions, problems or ideas are welcome by email.") {
                 NvRow(title: "Created by") { Link(AppInfo.creator, destination: AppInfo.website).font(.nv(size: 13)) }
                 NvDivider(inset: 16)
@@ -155,7 +159,7 @@ private struct PrivacyPolicySheet: View {
             VStack(alignment: .leading, spacing: 12) {
                 Text("Nativity processes your speech on this Mac whenever an offline model is active. Audio never leaves your device in offline mode.")
                 Text("When you choose an online speech service (Sarvam, Chariot, or ElevenLabs), audio is streamed directly from your Mac to that service using your own API key. Your API keys are stored locally on your device.")
-                Text("Nativity does not collect analytics, usage telemetry, or account profiles. All Insights metrics are computed locally from your saved history and transcripts.")
+                Text("Nativity has no accounts and never sends what you say, type or save. Once a day it sends one anonymous count through TelemetryDeck, a privacy-first service: the app version, the macOS version, the Mac model, and a code made on this Mac that cannot be traced to you. You can turn this off in About. Insights are computed on this Mac from your own history.")
             }
         } actions: {
             Button("Done") { dismiss() }.buttonStyle(.glass(.primary)).keyboardShortcut(.defaultAction)

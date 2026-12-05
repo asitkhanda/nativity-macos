@@ -45,6 +45,10 @@ packages:
   Sparkle:
     url: https://github.com/sparkle-project/Sparkle
     from: 2.7.0
+  # Anonymous active-user and install counts (no identifiers, nothing the person says): the daily check-in, switched off in Settings.
+  TelemetryDeck:
+    url: https://github.com/TelemetryDeck/SwiftSDK
+    from: 2.0.0
 targets:
   Nativity:
     type: application
@@ -75,6 +79,8 @@ targets:
         product: TranscribeCpp
       - package: Sparkle
         product: Sparkle
+      - package: TelemetryDeck
+        product: TelemetryDeck
     settings:
       configs:
         Debug:

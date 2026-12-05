@@ -3,6 +3,9 @@
 <!-- Keys Xcode's generated Info.plist cannot express; merged into it at build time. -->
 <plist version="1.0">
 <dict>
+	<!-- TelemetryDeck: the app ID for the anonymous daily active-user count. Empty means nothing is sent. -->
+	<key>TelemetryDeckAppID</key>
+	<string></string>
 	<!-- Sparkle: the appcast is attached to every release, so the newest release's copy is always at this URL. -->
 	<key>SUFeedURL</key>
 	<string>https://github.com/asitkhanda/nativity-macos-releases/releases/latest/download/appcast.xml</string>

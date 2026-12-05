@@ -8,6 +8,9 @@ Write each change under **Unreleased** as you make it. `scripts/bump-version.sh`
 
 ## [Unreleased]
 
+### Added
+- An anonymous daily count of active users, through TelemetryDeck: the app version, macOS version and Mac model, with a code that cannot be traced to you. Nothing you say, type or save is sent. Turn it off under **Share anonymous usage counts** in Settings › About. The Privacy Policy now says so.
+
 ## [1.5.0] - 2026-12-06
 
 ### Added

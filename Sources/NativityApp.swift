@@ -60,6 +60,8 @@ struct NativityApp: App {
             .task { settings.applyPendingIfReady() }
             #if os(macOS)
             .frame(minWidth: 880, maxWidth: 1320, minHeight: 580, maxHeight: Self.maxHeight)
+            // A Mac left running for days still counts once a day.
+            .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in UsageCounter.checkIn(settings) }
             .task {
                 #if DEBUG
                 if CommandLine.arguments.contains("-tall") {
@@ -70,6 +72,7 @@ struct NativityApp: App {
                 #if DEBUG
                 await Self.debugWriterTest()
                 #endif
+                UsageCounter.checkIn(settings)
                 DictationController.shared.attach(settings: settings, main: transcriber)
                 BackgroundModels.shared.attach(settings: settings)
             }

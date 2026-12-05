@@ -38,6 +38,8 @@ struct Experimental: Codable, Equatable {
 
 struct SettingsData: Codable, Equatable {
     var onboarded = false
+    /// Mac: the anonymous daily count of active users. Nil means on; it stays optional so older settings still load.
+    var shareUsage: Bool?
     /// The service that listens. Nil until onboarding picks one.
     var provider: Provider?
     /// API keys never leave the device; both services can have one.
@@ -150,6 +152,7 @@ final class AppSettings {
         data.styles = all
     }
 
+    var sharesUsage: Bool { data.shareUsage ?? true }
     var experimental: Experimental {
         get { data.experimental ?? Experimental() }
         set { data.experimental = newValue }
