@@ -8,6 +8,8 @@ Write each change under **Unreleased** as you make it. `scripts/bump-version.sh`
 
 ## [Unreleased]
 
+## [1.5.0] - 2026-12-06
+
 ### Added
 - **Smart clean-up** (Settings › Voice typing, experimental, off by default): cleans every English dictation of five words or more, tells the model which app you are typing in and your dictionary words, and lets it fix words that sound like what you meant. Nothing leaves your Mac.
 - Smart clean-up learns the names, product words and acronyms you say often, in a small file on this Mac (words only, not sentences). Look through it, remove words, or forget everything under **What Nativity has learned**.
@@ -109,7 +111,8 @@ Write each change under **Unreleased** as you make it. `scripts/bump-version.sh`
 
 First release: a notarized, Developer ID signed DMG, with a Homebrew cask.
 
-[Unreleased]: https://github.com/asitkhanda/nativity-macos/compare/v1.4.1...HEAD
+[Unreleased]: https://github.com/asitkhanda/nativity-macos/compare/v1.5.0...HEAD
+[1.5.0]: https://github.com/asitkhanda/nativity-macos/compare/v1.4.1...v1.5.0
 [1.4.1]: https://github.com/asitkhanda/nativity-macos/compare/v1.4.0...v1.4.1
 [1.4.0]: https://github.com/asitkhanda/nativity-macos/compare/v1.3.0...v1.4.0
 [1.3.0]: https://github.com/asitkhanda/nativity-macos/compare/v1.2.0...v1.3.0
