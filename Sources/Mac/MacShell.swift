@@ -91,7 +91,7 @@ struct MacShell: View {
                 .background(Color.nvBg)
                 .clipShape(.rect(cornerRadius: Space.panelRadius))
                 .overlay(RoundedRectangle(cornerRadius: Space.panelRadius).strokeBorder(Color.nvPanelEdge, lineWidth: 1))
-                .shadow(color: .black.opacity(0.08), radius: 12, y: 2)
+                .shadow(color: .black.opacity(0.07), radius: 3, y: 1)
                 .padding(.top, Space.panelInset).padding(.bottom, Space.panelInset).padding(.trailing, Space.panelInset)
                 // With the sidebar away the panel has the window's edge on its left, so it keeps the same margin as on its other sides.
                 .padding(.leading, columns == .detailOnly ? Space.panelInset : 0)

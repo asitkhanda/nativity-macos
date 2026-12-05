@@ -8,6 +8,10 @@ Write each change under **Unreleased** as you make it. `scripts/bump-version.sh`
 
 ## [Unreleased]
 
+### Changed
+- Tighter shadows: cards, buttons and the page panel now have a solid surface, a hairline edge and a small shadow close to them, instead of the wide, soft shadow that spread out around everything.
+- **What's new** lists each version as plain text on the page, without a card around it.
+
 ## [1.4.0] - 2026-12-05
 
 ### Added

@@ -275,7 +275,7 @@ struct MainView: View {
             HIcon(name: "settings", size: 40).frame(width: 64, height: 64)
         }
         .buttonStyle(KubaiPressStyle())
-        .nvGlassEffect(.regular.interactive(), in: .circle)
+        .nvSurface(Circle())
         .accessibilityLabel("Settings")
     }
 
@@ -284,7 +284,7 @@ struct MainView: View {
             HIcon(name: "savedList", size: 40).frame(width: 64, height: 64)
         }
         .buttonStyle(KubaiPressStyle())
-        .nvGlassEffect(.regular.interactive(), in: .circle)
+        .nvSurface(Circle())
         .accessibilityLabel("Saved transcripts")
     }
 
@@ -429,7 +429,7 @@ private struct TranscriptArea: View {
             }
         }
         .padding(Self.errorPad)
-        .nvGlassEffect(.regular, in: .rect(cornerRadius: Self.errorRadius))
+        .nvSurface(RoundedRectangle(cornerRadius: Self.errorRadius, style: .continuous))
     }
 
     #if os(macOS)

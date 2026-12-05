@@ -11,7 +11,7 @@ struct KeyCap: View {
         ZStack {
             RoundedRectangle(cornerRadius: size * 0.24)
                 .fill(LinearGradient(colors: [settings.theme.accents[2].color(), settings.theme.base.color()], startPoint: .top, endPoint: .bottom))
-                .shadow(color: settings.theme.base.color(0.45), radius: pressed ? 16 : 9, y: pressed ? 2 : 7)
+                .shadow(color: settings.theme.base.color(0.45), radius: pressed ? 4 : 5, y: pressed ? 1 : 3)
             RoundedRectangle(cornerRadius: size * 0.24).strokeBorder(.white.opacity(0.35), lineWidth: 1)
             Text(label).font(.nv(size: size * 0.36, weight: .bold, design: .rounded)).foregroundStyle(settings.theme.ink)
                 .lineLimit(1).minimumScaleFactor(0.4).padding(.horizontal, size * 0.08)

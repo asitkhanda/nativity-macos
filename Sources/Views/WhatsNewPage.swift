@@ -60,10 +60,12 @@ struct WhatsNewPage: View {
             if entries.isEmpty {
                 Text("The list of changes is not available.").font(.nv(size: 13)).foregroundStyle(Color.nvMuted).padding(.leading, 6)
             }
-            ForEach(entries) { entry in
+            // No card around a version: the words sit on the page, one version after another, with a hairline between.
+            ForEach(Array(entries.enumerated()), id: \.element.id) { index, entry in
+                if index > 0 { NvDivider(inset: 0).padding(.vertical, 4) }
                 VStack(alignment: .leading, spacing: 14) {
                     HStack(spacing: 8) {
-                        Text("Version \(entry.version)").font(.nv(size: 15, weight: .semibold)).foregroundStyle(Color.nvInk)
+                        Text("Version \(entry.version)").font(.nv(size: 17, weight: .semibold)).foregroundStyle(Color.nvInk)
                         if entry.version == AppInfo.version { NvChip(label: "Installed", dot: false) }
                         Spacer(minLength: 8)
                         if let date = entry.date {
@@ -85,7 +87,7 @@ struct WhatsNewPage: View {
                         }
                     }
                 }
-                .padding(16).frame(maxWidth: .infinity, alignment: .leading).nvCard()
+                .padding(.horizontal, 6).frame(maxWidth: .infinity, alignment: .leading)
             }
         }
     }

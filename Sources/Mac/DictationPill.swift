@@ -100,7 +100,7 @@ struct DictationPill: View {
         .overlay(Capsule().strokeBorder(Color.white.opacity(0.14), lineWidth: 1))
         // A beam runs round the edge while you are speaking, and goes out when you stop. It follows no waveform.
         .overlay { SpeakingBeam(level: { debugLevel ?? controller.transcriber.level }, listening: isListening(phase)) }
-        .shadow(color: .black.opacity(0.22), radius: 10, y: 4)
+        .shadow(color: .black.opacity(0.2), radius: 5, y: 2)
     }
 
     /// the environment variable NV_PILL_LEVEL=0.7 holds the voice at a level, to look at the glow without speaking.

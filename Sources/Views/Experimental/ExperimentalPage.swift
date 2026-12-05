@@ -82,8 +82,7 @@ private struct FeatureCard: View {
         }
         .padding(14)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .nvGlassEffect(.regular, in: .rect(cornerRadius: Space.card))
-        .overlay(RoundedRectangle(cornerRadius: Space.card).strokeBorder(Color.nvLine.opacity(0.7), lineWidth: 1))
+        .nvCard()
         .opacity(blocked ? 0.7 : 1)
         .accessibilityElement(children: .contain)
     }
@@ -213,8 +212,7 @@ private struct MyLanguageCard: View {
             }
             .padding(14)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .nvGlassEffect(.regular.interactive(), in: .rect(cornerRadius: Space.card))
-                    .overlay(RoundedRectangle(cornerRadius: Space.card).strokeBorder(Color.nvLine.opacity(0.7), lineWidth: 1))
+            .nvCard()
         }
         .buttonStyle(KubaiPressStyle())
     }

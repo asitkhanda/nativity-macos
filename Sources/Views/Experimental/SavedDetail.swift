@@ -248,7 +248,7 @@ private struct Note: View {
         Label(text, systemImage: "info.circle")
             .font(.nv(size: 13)).foregroundStyle(Color.nvMuted)
             .padding(14).frame(maxWidth: .infinity, alignment: .leading)
-            .nvGlassEffect(.regular, in: .rect(cornerRadius: Note.radius))
+            .nvSurface(RoundedRectangle(cornerRadius: Note.radius, style: .continuous))
     }
 
     #if os(macOS)
