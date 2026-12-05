@@ -48,7 +48,8 @@ enum PolishCheck {
         return false
     }
 
-    static func faithful(_ out: String, to original: String) -> Bool {
+    /// `vocabulary` (lower case) and `relaxed` come from Smart clean-up: more room to put a misheard word right, still never to delete sentences.
+    static func faithful(_ out: String, to original: String, relaxed: Bool = false, vocabulary: Set<String> = []) -> Bool {
         let a = words(original), b = words(out)
         guard !b.isEmpty, a.count <= longest, b.count <= a.count + 2 else { return false }
 
@@ -70,7 +71,7 @@ enum PolishCheck {
         let matched = kept.filter { $0 }.count
         // The clean-up only trims. If much of a longer dictation is gone, whole sentences were dropped: keep what was said.
         if a.count >= 12, Double(matched) < Double(a.count) * 0.7 { return false }
-        guard Double(b.count - matched) <= max(1, Double(b.count) * 0.15) else { return false }
+        guard Double(b.count - matched) <= max(1, Double(b.count) * (relaxed ? 0.2 : 0.15)) else { return false }
 
         // Every run of missing words must be explained.
         let keptWords = Set(b)
@@ -84,13 +85,14 @@ enum PolishCheck {
             let run = Array(a[index..<end])
             let before = index > 0 ? a[index - 1] : nil
             let after = end < a.count ? a[end] : nil
-            if !explained(run, before: before, after: after, atStart: index == 0, newDigits: newDigits, keptWords: keptWords, newWords: newWords) { return false }
+            if !explained(run, before: before, after: after, atStart: index == 0, newDigits: newDigits, keptWords: keptWords, newWords: newWords, relaxed: relaxed, vocabulary: vocabulary) { return false }
             index = end
         }
         return true
     }
 
-    private static func explained(_ run: [String], before: String?, after: String?, atStart: Bool, newDigits: Bool, keptWords: Set<String>, newWords: [String]) -> Bool {
+    private static func explained(_ run: [String], before: String?, after: String?, atStart: Bool, newDigits: Bool, keptWords: Set<String>, newWords: [String], relaxed: Bool, vocabulary: Set<String>) -> Bool {
+        if relaxed, run.count <= 3, newWords.contains(where: { w in vocabulary.contains(w) || sounds(run.joined(), w) || run.contains { sounds($0, w) } }) { return true }
         // A misheard or misspelt word put right: one or two words became a new word that is nearly the same ('io' to 'iOS', 'ma' to 'Mac').
         if run.count <= 2, run.allSatisfy({ $0.count >= 2 }) {
             let joined = run.joined()
@@ -127,5 +129,25 @@ enum PolishCheck {
             prev = cur
         }
         return prev[b.count] <= max(1, min(a.count, b.count) / 3)
+    }
+
+    /// Words that sound alike: the same first letter and the same consonant skeleton (a simple Soundex), such as "their" and "there".
+    static func sounds(_ x: String, _ y: String) -> Bool {
+        guard x != y, x.count >= 3, y.count >= 3, x.first == y.first else { return false }
+        return soundex(x) == soundex(y)
+    }
+
+    private static func soundex(_ w: String) -> String {
+        let codes: [Character: Character] = ["b": "1", "f": "1", "p": "1", "v": "1", "c": "2", "g": "2", "j": "2", "k": "2", "q": "2", "s": "2", "x": "2", "z": "2",
+                                             "d": "3", "t": "3", "l": "4", "m": "5", "n": "5", "r": "6"]
+        var out = "", last: Character?
+        for ch in w.lowercased() where ch.isLetter {
+            let code = codes[ch]
+            if out.isEmpty { out.append(ch); last = code; continue }
+            if let code, code != last { out.append(code) }
+            if code != nil || !"hw".contains(ch) { last = code }
+            if out.count == 4 { break }
+        }
+        return out
     }
 }

@@ -168,18 +168,32 @@ enum DictationPolish {
         #endif
     }
 
-    static func polish(_ text: String, language: String) async -> String {
+    /// What Smart clean-up tells the model: where the words are going and the words the speaker is likely to use.
+    struct Context: Sendable {
+        var app: String?
+        var terms: [String]
+        var vocabulary: Set<String> { Set(terms.flatMap { $0.lowercased().split(separator: " ").map(String.init) }) }
+        var instructions: String {
+            var out = EnglishWriter.dictationInstructions
+            out += "\n\nThe speaker is typing into \(app ?? "an app")."
+            if !terms.isEmpty { out += " Words they use, spelt exactly: " + terms.joined(separator: ", ") + ". If a heard word sounds like one of these, use it." }
+            return out
+        }
+        static let tech = ["iOS", "macOS", "iPhone", "iPad", "Mac", "Xcode", "Swift", "SwiftUI", "GitHub", "API", "App Store", "Homebrew", "Nativity", "Claude", "Anthropic"]
+    }
+
+    static func polish(_ text: String, language: String, context: Context? = nil) async -> String {
         // A very long dictation is left as it was said: polishing it would take long and the model drifts over long text.
         // English only. Its cues are English fillers, and the Indian languages say words twice on purpose ("धीरे धीरे", "बार बार"),
         // which a stutter rule would wrongly take out.
-        guard language == "en", text.count > 12, text.split(separator: " ").count <= 400, needsPolish(text), available(for: language) else { return text }
+        guard language == "en", text.count > 12, text.split(separator: " ").count <= 400, context != nil ? text.split(separator: " ").count >= 5 : needsPolish(text), available(for: language) else { return text }
         if !appleAvailable(for: language) {
             // No Apple Intelligence: the English writing model does the same job, and gets longer because it may have to load first.
             return await withTaskGroup(of: String?.self) { group in
                 group.addTask {
                     let budget = 120 + text.split(separator: " ").count * 3
-                    guard let out = await EnglishWriter.shared.respond(system: EnglishWriter.dictationInstructions, user: text, maxTokens: budget) else { return nil }
-                    return Self.faithful(out, to: text) ? out : nil
+                    guard let out = await EnglishWriter.shared.respond(system: context?.instructions ?? EnglishWriter.dictationInstructions, user: text, maxTokens: budget) else { return nil }
+                    return Self.faithful(out, to: text, context: context) ? out : nil
                 }
                 group.addTask { try? await Task.sleep(for: .seconds(10)); return nil }
                 let first = await group.next() ?? nil
@@ -189,13 +203,13 @@ enum DictationPolish {
         }
         #if canImport(FoundationModels)
         if #available(macOS 26.0, *) {
-            let session = await MainActor.run { ApplePolishWarmup.takeSession() }
+            let session = await MainActor.run { ApplePolishWarmup.takeSession(instructions: context?.instructions) }
             defer { Task { @MainActor in ApplePolishWarmup.ensurePrewarmed() } }
             return await withTaskGroup(of: String?.self) { group in
                 group.addTask {
                     guard let r = try? await session.respond(to: text) else { return nil }
                     let out = r.content.trimmingCharacters(in: .whitespacesAndNewlines)
-                    return Self.faithful(out, to: text) ? out : nil
+                    return Self.faithful(out, to: text, context: context) ? out : nil
                 }
                 group.addTask { try? await Task.sleep(for: .seconds(5)); return nil }
                 let first = await group.next() ?? nil
@@ -208,7 +222,9 @@ enum DictationPolish {
     }
 
     /// True when `out` is the said text with only fillers, stutters, restarts and taken-back corrections removed. See `PolishCheck`.
-    static func faithful(_ out: String, to original: String) -> Bool { PolishCheck.faithful(out, to: original) }
+    static func faithful(_ out: String, to original: String, context: Context? = nil) -> Bool {
+        PolishCheck.faithful(out, to: original, relaxed: context != nil, vocabulary: context?.vocabulary ?? [])
+    }
 }
 
 #if canImport(FoundationModels)
@@ -224,7 +240,8 @@ private enum ApplePolishWarmup {
         standby = s
     }
 
-    static func takeSession() -> LanguageModelSession {
+    static func takeSession(instructions: String? = nil) -> LanguageModelSession {
+        if let instructions { return LanguageModelSession(instructions: instructions) }
         if let ready = standby {
             standby = nil
             return ready

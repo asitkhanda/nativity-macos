@@ -30,6 +30,9 @@ struct Experimental: Codable, Equatable {
     /// Mac only: dictation in an Indian language is typed in English letters (Voice typing). Kept here so the saved choice still loads; optional so older settings still load.
     var englishLetters: Bool?
     var typesInEnglishLetters: Bool { englishLetters ?? false }
+    /// Mac only: English dictation clean-up runs on every dictation, knows the app and your words, and may fix misheard words. Optional so older settings still load.
+    var smartCleanup: Bool?
+    var usesSmartCleanup: Bool { smartCleanup ?? false }
     var anyOn: Bool { saveTranscripts || scriptConversion || translation || summary || languageHints || speakerLabels }
 }
 

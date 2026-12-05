@@ -48,6 +48,10 @@ struct DictationSettingsPage: View {
                     NvDivider()
                     NvToggleRow(symbol: "sparkles", title: "Remove ums and false starts", detail: Summarizer.appleModelStatus.available ? "With Apple Intelligence, on this Mac." : "With the English notes model, on this Mac.", isOn: $settings.dictation.polish,
                                 disabled: !DictationPolish.available(for: settings.data.language))
+                    NvDivider()
+                    NvToggleRow(symbol: "wand.and.stars", title: "Smart clean-up (experimental)", detail: "Cleans every English dictation, knows which app you are typing in and your dictionary words, and fixes misheard words. Still on this Mac.",
+                                isOn: Binding(get: { settings.experimental.usesSmartCleanup }, set: { settings.experimental.smartCleanup = $0 }),
+                                disabled: !settings.dictation.polish || !DictationPolish.available(for: settings.data.language))
                 }
 
                 NvSection(title: "Typing") {

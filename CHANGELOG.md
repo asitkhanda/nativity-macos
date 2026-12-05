@@ -8,6 +8,9 @@ Write each change under **Unreleased** as you make it. `scripts/bump-version.sh`
 
 ## [Unreleased]
 
+### Added
+- **Smart clean-up** (Settings › Voice typing, experimental, off by default): cleans every English dictation of five words or more, tells the model which app you are typing in and your dictionary words, and lets it fix words that sound like what you meant. Nothing leaves your Mac.
+
 ### Fixed
 - Dictation no longer drops what you said before a pause. The English clean-up could delete whole earlier sentences; it now only removes fillers, stutters and the part you took back, and the text is typed as spoken if more than that goes missing. It can also correct a clearly misheard word ("io" to "iOS").
 

@@ -355,7 +355,14 @@ final class DictationController {
                 if current() { fail(error ?? "Didn't catch anything.") }
                 return
             }
-            if d.polish { text = await DictationPolish.polish(text, language: lang) }
+            if d.polish {
+                var context: DictationPolish.Context?
+                if settings.experimental.usesSmartCleanup {
+                    let mine = d.dictionary.map(\.write).filter { !$0.isEmpty }
+                    context = .init(app: targetName, terms: Array((mine + DictationPolish.Context.tech).prefix(60)))
+                }
+                text = await DictationPolish.polish(text, language: lang, context: context)
+            }
             // Experimental: the way people text, in English letters ("main kal office jaunga"). Words already in English letters stay.
             if settings.experimental.typesInEnglishLetters, IndicRoman.supports(lang) { text = IndicRoman.convert(text, language: lang) }
             if d.trailingSpace, !text.hasSuffix("\n") { text += " " }
