@@ -7,6 +7,7 @@ struct DictationSettingsPage: View {
     @State private var newHeard = ""
     @State private var newWrite = ""
     @State private var sample = ""
+    @State private var showLearned = false
 
     var body: some View {
         @Bindable var settings = settings
@@ -52,6 +53,12 @@ struct DictationSettingsPage: View {
                     NvToggleRow(symbol: "wand.and.stars", title: "Smart clean-up (experimental)", detail: "Cleans every English dictation, knows which app you are typing in and your dictionary words, and fixes misheard words. Still on this Mac.",
                                 isOn: Binding(get: { settings.experimental.usesSmartCleanup }, set: { settings.experimental.smartCleanup = $0 }),
                                 disabled: !settings.dictation.polish || !DictationPolish.available(for: settings.data.language))
+                    if settings.experimental.usesSmartCleanup {
+                        NvDivider()
+                        Button { showLearned = true } label: {
+                            NvLinkRow(symbol: "brain", title: "What Nativity has learned", value: "\(DictationContext.shared.learnedCount) words")
+                        }.buttonStyle(.plain)
+                    }
                 }
 
                 NvSection(title: "Typing") {
@@ -108,6 +115,7 @@ struct DictationSettingsPage: View {
             }
         }
         .onAppear { perms.refresh() }
+        .sheet(isPresented: $showLearned) { LearnedWordsSheet() }
     }
 
     static var hasAppleSpeech: Bool {

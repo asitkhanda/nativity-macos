@@ -1,0 +1,118 @@
+import Foundation
+import SwiftUI
+
+/// What Smart clean-up has learned about the person, kept in a small file on this Mac: the names, product words and acronyms they
+/// say often, and the apps they dictate into. It is read to tell the clean-up model how they write. It holds words, never whole
+/// sentences, and is readable by this account only, out of backups. It can be looked through, trimmed and wiped on the Voice typing page.
+@MainActor @Observable
+final class DictationContext {
+    static let shared = DictationContext()
+
+    struct Term: Codable, Identifiable, Equatable {
+        var word: String
+        var count: Int
+        var last: Date
+        var id: String { word.lowercased() }
+    }
+    struct Stored: Codable { var terms: [Term] = []; var apps: [String: Int] = [:] }
+
+    private(set) var terms: [Term]
+    private(set) var apps: [String: Int]
+    /// A term is only passed on once it has been said this many times, so a one-off name is not mistaken for a habit.
+    static let minimumCount = 2
+    private static let maxTerms = 200
+
+    private init() {
+        let stored = (try? JSONDecoder().decode(Stored.self, from: Data(contentsOf: Self.url))) ?? Stored()
+        terms = stored.terms; apps = stored.apps
+    }
+
+    /// The learned words worth telling the model about, most used first.
+    func hints(limit: Int) -> [String] {
+        terms.filter { $0.count >= Self.minimumCount }.sorted { ($0.count, $0.last) > ($1.count, $1.last) }.prefix(limit).map(\.word)
+    }
+
+    /// Reads a finished dictation and notes the words that look like names or technical terms: capitals in the middle of a word
+    /// ("iOS", "SwiftUI"), acronyms, words with digits, and capitalised words that are not at the start of a sentence.
+    func learn(from text: String, app: String?) {
+        if let app, !app.isEmpty { apps[app, default: 0] += 1 }
+        var atStart = true
+        var found = Set<String>()
+        for raw in text.split(separator: " ", omittingEmptySubsequences: true) {
+            let word = raw.trimmingCharacters(in: .punctuationCharacters)
+            defer { if let last = raw.last { atStart = ".?!\n".contains(last) } }
+            guard word.count >= 2, word.allSatisfy({ $0.isLetter || $0.isNumber }), word.first?.isASCII == true else { continue }
+            let upper = word.filter(\.isUppercase).count
+            let looksTechnical = (upper >= 1 && word.dropFirst().contains(where: \.isUppercase)) || word.contains(where: \.isNumber)
+            let acronym = word.count >= 2 && upper == word.count && word.count <= 6 && word != "I"
+            let name = !atStart && word.first!.isUppercase && upper == 1 && word != "I" && word.count >= 3
+            if looksTechnical || acronym || name { found.insert(word) }
+        }
+        guard !found.isEmpty else { save(); return }
+        let now = Date()
+        for word in found {
+            if let i = terms.firstIndex(where: { $0.id == word.lowercased() }) { terms[i].count += 1; terms[i].last = now }
+            else { terms.append(Term(word: word, count: 1, last: now)) }
+        }
+        if terms.count > Self.maxTerms {
+            terms.sort { ($0.count, $0.last) > ($1.count, $1.last) }
+            terms.removeLast(terms.count - Self.maxTerms)
+        }
+        save()
+    }
+
+    func remove(_ term: Term) { terms.removeAll { $0.id == term.id }; save() }
+    func clear() { terms = []; apps = [:]; save() }
+    var learnedCount: Int { terms.filter { $0.count >= Self.minimumCount }.count }
+
+    private static var url: URL {
+        let base = (try? FileManager.default.url(for: .applicationSupportDirectory, in: .userDomainMask, appropriateFor: nil, create: true)) ?? FileManager.default.temporaryDirectory
+        let dir = base.appendingPathComponent("Nativity", isDirectory: true)
+        try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        return dir.appendingPathComponent("dictation-context.json")
+    }
+
+    private func save() {
+        var url = Self.url
+        try? JSONEncoder().encode(Stored(terms: terms, apps: apps)).write(to: url, options: .atomic)
+        try? FileManager.default.setAttributes([.posixPermissions: 0o600], ofItemAtPath: url.path)
+        var values = URLResourceValues(); values.isExcludedFromBackup = true
+        try? url.setResourceValues(values)
+    }
+}
+
+/// The list of what has been learned, to look through and take things out of.
+struct LearnedWordsSheet: View {
+    @Environment(\.dismiss) private var dismiss
+    private let context = DictationContext.shared
+
+    var body: some View {
+        NvSheet(title: "What Nativity has learned", width: 440) {
+            VStack(alignment: .leading, spacing: 10) {
+                Text("Names and technical words you say often. They are kept on this Mac, and only used to spell your words the way you do.")
+                let shown = context.terms.sorted { ($0.count, $0.last) > ($1.count, $1.last) }
+                if shown.isEmpty {
+                    Text("Nothing yet. Words appear here as you dictate.")
+                } else {
+                    ScrollView {
+                        VStack(spacing: 0) {
+                            ForEach(shown) { term in
+                                HStack {
+                                    Text(term.word).foregroundStyle(Color.nvInk)
+                                    Text(term.count >= DictationContext.minimumCount ? "\(term.count) times" : "seen once").foregroundStyle(Color.nvMuted)
+                                    Spacer()
+                                    Button("Remove") { context.remove(term) }.buttonStyle(.plain).foregroundStyle(Color.nvAccentText)
+                                }
+                                .padding(.vertical, 6)
+                            }
+                        }
+                    }
+                    .frame(maxHeight: 220)
+                }
+            }
+        } actions: {
+            Button("Forget everything") { context.clear() }.buttonStyle(.glass(.danger)).disabled(context.terms.isEmpty)
+            Button("Done") { dismiss() }.buttonStyle(.glass(.primary)).keyboardShortcut(.defaultAction)
+        }
+    }
+}

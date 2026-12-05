@@ -359,7 +359,7 @@ final class DictationController {
                 var context: DictationPolish.Context?
                 if settings.experimental.usesSmartCleanup {
                     let mine = d.dictionary.map(\.write).filter { !$0.isEmpty }
-                    context = .init(app: targetName, terms: Array((mine + DictationPolish.Context.tech).prefix(60)))
+                    context = .init(app: targetName, terms: Array((mine + DictationContext.shared.hints(limit: 40) + DictationPolish.Context.tech).prefix(70)))
                 }
                 text = await DictationPolish.polish(text, language: lang, context: context)
             }
@@ -386,6 +386,7 @@ final class DictationController {
             case .typed:
                 Diagnostics.log("dictation typed into \(targetName ?? "an app"): \(text.count) characters in \(String(format: "%.1f", seconds)) s, language \(lang)")
                 record(text.trimmingCharacters(in: .whitespacesAndNewlines), language: lang, seconds: seconds, app: targetName)
+                if settings.experimental.usesSmartCleanup, lang == "en" { DictationContext.shared.learn(from: text, app: targetName) }
                 if d.sounds { Self.play(Self.pop) }
                 if current() { set(.done("Typed")) }
             case .copied(let why):
