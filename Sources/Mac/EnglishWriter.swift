@@ -66,20 +66,20 @@ actor EnglishWriter {
     // MARK: The two jobs
 
     static let dictationInstructions = """
-        You clean up raw voice dictation into crisp, intended written text.
-        Remove:
-        - Filler words (um, uh, er, ah, like, yeah, you know, basically).
-        - False starts, stutters, and repeated phrases ("is it gonna clear no is it gonna clear it up" -> "is it gonna clear it up").
-        - Spoken self-corrections and mid-thought asides where the speaker hesitates, forgets, or restarts ("I forgot what else", "maybe I forgot again", "I don't know", "no wait", "sorry I mean", "what was I saying"). Keep ONLY the final completed thought.
-        Fix punctuation and capitalization. Keep the speaker's intended message and words without adding new facts or answering questions. Return ONLY the cleaned text.
+        You clean up raw voice dictation into the written text the speaker meant. Keep every sentence and idea they said, in order.
+        Do:
+        - Remove filler words (um, uh, er, ah, you know) and stutters.
+        - Remove only the small fragment that was taken back: a false start that is said again, or the word before "no wait" / "I mean".
+        - Fix punctuation and capitalization, and split run-on speech into sentences.
+        - Correct a word that was clearly misheard or misspelt, only when the right word is obvious from context (\"io macOS\" to \"iOS macOS\", \"ma\" to \"Mac\"). Never swap in a different word.
+        Never delete a whole sentence or a pause-separated thought, and never summarise or shorten. Do not add facts or answer questions.
+        Return ONLY the cleaned text.
 
         Examples:
         Input: so um I think we should, uh, we should meet on Tuesday no wait Wednesday
         Output: I think we should meet on Wednesday.
-        Input: If I try to speak now, is it gonna clear no is it gonna clear it up or is it gonna spit it out as a I don't know as a messed up text?
-        Output: If I try to speak now, is it gonna clear it up or is it gonna spit it out as a messed up text?
-        Input: So if I try to talk now and I forgot what else. Yeah, if I try to talk right now, is it gonna clean it up or like is it gonna maybe I forgot again. Is it gonna clean it up or is it gonna throw it as it is?
-        Output: So if I try to talk right now, is it gonna clean it up or is it gonna throw it as it is?
+        Input: If I try to speak now, is it gonna clear no is it gonna clear it up or is it gonna spit it out as a I don't know as a messed up text? I stopped for a bit and then I carried on talking
+        Output: If I try to speak now, is it gonna clear it up or is it gonna spit it out as a messed up text? I stopped for a bit and then I carried on talking.
         """
 
     static let notesInstructions = """

@@ -8,6 +8,9 @@ Write each change under **Unreleased** as you make it. `scripts/bump-version.sh`
 
 ## [Unreleased]
 
+### Fixed
+- Dictation no longer drops what you said before a pause. The English clean-up could delete whole earlier sentences; it now only removes fillers, stutters and the part you took back, and the text is typed as spoken if more than that goes missing. It can also correct a clearly misheard word ("io" to "iOS").
+
 ## [1.4.1] - 2026-12-05
 
 ### Changed

@@ -60,17 +60,21 @@ enum PolishCheck {
             }
         }
         var kept = [Bool](repeating: false, count: a.count)
+        var keptB = [Bool](repeating: false, count: b.count)
         var i = 0, j = 0
         while i < a.count, j < b.count {
-            if similarWord(a[i], b[j]) { kept[i] = true; i += 1; j += 1 }
+            if similarWord(a[i], b[j]) { kept[i] = true; keptB[j] = true; i += 1; j += 1 }
             else if table[i + 1][j] >= table[i][j + 1] { i += 1 } else { j += 1 }
         }
         // New words are allowed only a little (digits for number words, a corrected contraction).
         let matched = kept.filter { $0 }.count
+        // The clean-up only trims. If much of a longer dictation is gone, whole sentences were dropped: keep what was said.
+        if a.count >= 12, Double(matched) < Double(a.count) * 0.7 { return false }
         guard Double(b.count - matched) <= max(1, Double(b.count) * 0.15) else { return false }
 
         // Every run of missing words must be explained.
         let keptWords = Set(b)
+        let newWords = b.indices.filter { !keptB[$0] }.map { b[$0] }
         let newDigits = b.contains { w in w.first?.isNumber == true && !a.contains(w) }
         var index = 0
         while index < a.count {
@@ -80,13 +84,18 @@ enum PolishCheck {
             let run = Array(a[index..<end])
             let before = index > 0 ? a[index - 1] : nil
             let after = end < a.count ? a[end] : nil
-            if !explained(run, before: before, after: after, atStart: index == 0, newDigits: newDigits, keptWords: keptWords) { return false }
+            if !explained(run, before: before, after: after, atStart: index == 0, newDigits: newDigits, keptWords: keptWords, newWords: newWords) { return false }
             index = end
         }
         return true
     }
 
-    private static func explained(_ run: [String], before: String?, after: String?, atStart: Bool, newDigits: Bool, keptWords: Set<String>) -> Bool {
+    private static func explained(_ run: [String], before: String?, after: String?, atStart: Bool, newDigits: Bool, keptWords: Set<String>, newWords: [String]) -> Bool {
+        // A misheard or misspelt word put right: one or two words became a new word that is nearly the same ('io' to 'iOS', 'ma' to 'Mac').
+        if run.count <= 2, run.allSatisfy({ $0.count >= 2 }) {
+            let joined = run.joined()
+            if newWords.contains(where: { nearly(joined, $0) || (run.count == 1 && nearly(run[0], $0)) }) { return true }
+        }
         if run.allSatisfy({ fillers.contains($0) || glue.contains($0) }) { return true }
         var rest = run.filter { !fillers.contains($0) }
         // A leading "so" or "well".
@@ -101,9 +110,22 @@ enum PolishCheck {
             // The same few words said twice in a row.
             if let before, rest.count == 1, rest[0] == before { return true }
         }
-        // A spoken correction or abandoned false start (even 10-20 words when a speaker restarts a thought or says "I forgot").
-        if rest.contains(where: { cues.contains($0) }) { return true }
-        if rest.filter({ keptWords.contains($0) }).count >= 2 { return true }
+        // A spoken correction or abandoned false start (a few words; never a whole sentence).
+        if rest.count <= 8, rest.contains(where: { cues.contains($0) }) { return true }
+        if rest.count <= 6, rest.filter({ keptWords.contains($0) }).count >= 2 { return true }
         return false
+    }
+
+    /// True when two words differ by at most a letter or two (a third of the longer word at most).
+    static func nearly(_ x: String, _ y: String) -> Bool {
+        let a = Array(x), b = Array(y)
+        guard a != b, abs(a.count - b.count) <= 2 else { return false }
+        var prev = Array(0...b.count)
+        for i in 1...a.count {
+            var cur = [i] + [Int](repeating: 0, count: b.count)
+            for j in 1...b.count { cur[j] = min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (a[i - 1] == b[j - 1] ? 0 : 1)) }
+            prev = cur
+        }
+        return prev[b.count] <= max(1, min(a.count, b.count) / 3)
     }
 }
