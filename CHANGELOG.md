@@ -8,6 +8,8 @@ Write each change under **Unreleased** as you make it. `scripts/bump-version.sh`
 
 ## [Unreleased]
 
+## [1.4.1] - 2026-12-05
+
 ### Changed
 - Tighter shadows: cards, buttons and the page panel now have a solid surface, a hairline edge and a small shadow close to them, instead of the wide, soft shadow that spread out around everything.
 - **What's new** lists each version as plain text on the page, without a card around it.
@@ -100,7 +102,8 @@ Write each change under **Unreleased** as you make it. `scripts/bump-version.sh`
 
 First release: a notarized, Developer ID signed DMG, with a Homebrew cask.
 
-[Unreleased]: https://github.com/asitkhanda/nativity-macos/compare/v1.4.0...HEAD
+[Unreleased]: https://github.com/asitkhanda/nativity-macos/compare/v1.4.1...HEAD
+[1.4.1]: https://github.com/asitkhanda/nativity-macos/compare/v1.4.0...v1.4.1
 [1.4.0]: https://github.com/asitkhanda/nativity-macos/compare/v1.3.0...v1.4.0
 [1.3.0]: https://github.com/asitkhanda/nativity-macos/compare/v1.2.0...v1.3.0
 [1.2.0]: https://github.com/asitkhanda/nativity-macos/compare/v1.1.2...v1.2.0
