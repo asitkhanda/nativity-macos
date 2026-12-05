@@ -125,7 +125,7 @@ struct MacShell: View {
             // `-sub offline` / `-sub sarvam` opens a page one level down, for checking it.
             if let i = a.firstIndex(of: "-sub"), i + 1 < a.count {
                 let sub = a[i + 1]
-                page = ["saved": .experimental, "mylang": .experimental, "support": .about, "licences": .about][sub] ?? .model
+                page = ["saved": .experimental, "mylang": .experimental, "support": .about, "licences": .about, "whatsnew": .about][sub] ?? .model
                 // After the page change has cleared the stack.
                 DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
                     switch sub {
@@ -134,6 +134,7 @@ struct MacShell: View {
                     case "saved": stack = [AnyView(SavedList())]
                     case "support": stack = [AnyView(SupportPage())]
                     case "licences": stack = [AnyView(LicensesPage())]
+                    case "whatsnew": stack = [AnyView(WhatsNewPage())]
                     case "mylang": stack = [AnyView(MyLanguagePage())]
                     default: break
                     }
@@ -142,7 +143,7 @@ struct MacShell: View {
             if a.contains("-hidesidebar") { columns = .detailOnly }
             if a.contains("-menubarpanel") {
                 menuPanel = FloatingPanel(size: NSSize(width: 320, height: 560), anchor: .topRight(inset: 8), clickThrough: false,
-                                          content: AnyView(MenuBarContent(dictation: DictationController.shared).environment(settings).background(Color.nvBg).preferredColorScheme(settings.colorScheme)))
+                                          content: AnyView(MenuBarContent(dictation: DictationController.shared).environment(settings).background(Color.nvBg)))
                 menuPanel?.show()
             }
             if let i = a.firstIndex(of: "-pillphase"), i + 1 < a.count {

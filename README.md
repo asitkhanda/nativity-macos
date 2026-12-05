@@ -15,6 +15,10 @@ xcodebuild -project Nativity.xcodeproj -scheme Nativity -destination 'platform=m
 
 Debug launch flags work as on iOS (`-demo`, `-exp`, `-seed`, `-offline`, `-lang xx`, `-wav file -autostart`, `-snap`).
 
+## Changelog
+
+`CHANGELOG.md` records what changed in each version. Add a line under **Unreleased** with every user-visible change (Added, Changed, Fixed, Removed). `scripts/bump-version.sh` refuses to release while **Unreleased** is empty, and turns it into the new version's entry, dated, when it bumps.
+
 ## Releases
 
 Nativity for Mac is not sandboxed and is not in the Mac App Store: dictating into other apps needs Accessibility and Input Monitoring, which the sandbox cannot grant. It ships as a notarized, Developer ID signed DMG.

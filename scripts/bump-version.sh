@@ -14,6 +14,24 @@ git fetch -q origin
 [[ "$(git rev-parse HEAD)" == "$(git rev-parse origin/main)" ]] || { echo "main is not up to date with origin; pull or push first."; exit 1; }
 git rev-parse -q --verify "refs/tags/v$VERSION" >/dev/null && { echo "Tag v$VERSION already exists."; exit 1; }
 
+# Turn the changelog's Unreleased section into this version's entry, and open a new empty one.
+python3 - "$VERSION" <<'PY'
+import datetime, re, sys
+version = sys.argv[1]
+text = open("CHANGELOG.md").read()
+m = re.search(r"## \[Unreleased\]\n(.*?)(?=\n## \[)", text, re.S)
+if not m or not m.group(1).strip():
+    sys.exit("CHANGELOG.md has nothing under [Unreleased]. Describe the changes first, then run this again.")
+today = datetime.date.today().isoformat()
+text = text.replace("## [Unreleased]\n", f"## [Unreleased]\n\n## [{version}] - {today}\n", 1)
+prev = re.search(r"\n## \[(\d+\.\d+\.\d+)\]", text[text.index(f"## [{version}]") + 5:])
+text = re.sub(r"\[Unreleased\]: .*", f"[Unreleased]: https://github.com/asitkhanda/nativity-macos/compare/v{version}...HEAD", text, count=1)
+if prev:
+    text = re.sub(r"(\[Unreleased\]: .*\n)", rf"\1[{version}]: https://github.com/asitkhanda/nativity-macos/compare/v{prev.group(1)}...v{version}\n", text, count=1)
+open("CHANGELOG.md", "w").write(text)
+PY
+
+
 BUILD=$(sed -n 's/.*CURRENT_PROJECT_VERSION: "\(.*\)"/\1/p' project.yml | head -1)
 sed -i '' "s/MARKETING_VERSION: \".*\"/MARKETING_VERSION: \"$VERSION\"/; s/CURRENT_PROJECT_VERSION: \".*\"/CURRENT_PROJECT_VERSION: \"$((BUILD + 1))\"/" project.yml
 xcodegen generate >/dev/null

@@ -49,7 +49,11 @@ targets:
   Nativity:
     type: application
     platform: macOS
-    sources: [Sources]
+    sources:
+      - Sources
+      # The changelog is shown in the app, on the What's new page.
+      - path: CHANGELOG.md
+        buildPhase: resources
     dependencies:
       - package: onnxruntime
         product: onnxruntime

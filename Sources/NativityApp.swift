@@ -51,7 +51,7 @@ struct NativityApp: App {
             .background(Color.nvBg)
             .environment(settings)
             .environment(transcriber)
-            .preferredColorScheme(settings.colorScheme)
+            .onAppear { AppSettings.applyAppearance(settings.data.appearance) }
             .tint(.accent600)
             // No scroll bars anywhere: pages scroll, and the edge fades say so.
             .scrollIndicators(.hidden)

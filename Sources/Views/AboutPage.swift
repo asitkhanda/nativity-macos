@@ -50,6 +50,8 @@ struct AboutPage: View {
                 NvDivider(inset: 16)
                 NvRow(title: "Support") { Link(AppInfo.email, destination: URL(string: "mailto:\(AppInfo.email)")!).font(.nv(size: 13)) }
                 NvDivider(inset: 16)
+                PushLink { WhatsNewPage() } label: { NvLinkRow(title: "What's new", value: "Version \(AppInfo.version)") }
+                NvDivider(inset: 16)
                 Button { showPrivacy = true } label: { NvLinkRow(title: "Privacy Policy", value: "On-device first") }.buttonStyle(.plain)
                 NvDivider(inset: 16)
                 PushLink { LicensesPage() } label: { NvLinkRow(title: "Open-source licences", value: "View") }

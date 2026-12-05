@@ -80,7 +80,10 @@ final class AppSettings {
     #endif
 
     var data: SettingsData {
-        didSet { if data != oldValue { Keychain.write(Self.account, (try? JSONEncoder().encode(data)) ?? Data()) } }
+        didSet {
+            if data != oldValue { Keychain.write(Self.account, (try? JSONEncoder().encode(data)) ?? Data()) }
+            if data.appearance != oldValue.appearance { Self.applyAppearance(data.appearance) }
+        }
     }
 
     init() {
@@ -235,6 +238,22 @@ final class AppSettings {
         return MainActor.assumeIsolated { OfflineModelStore.shared.isInstalled(package) }
     }
     func setKey(_ p: Provider, _ value: String) { data.keys[p.rawValue] = value.trimmingCharacters(in: .whitespacesAndNewlines) }
+
+    /// Light, Dark or the Mac's own setting, for every window of the app.
+    ///
+    /// It is set on the application, not with `preferredColorScheme`: that one pins each window to Light or Dark when it is given a
+    /// value, and giving it nil afterwards does not let go, so going from Light back to System left the window light (and half
+    /// dark) while the Mac was dark. A nil application appearance follows the system.
+    static func applyAppearance(_ appearance: Appearance) {
+        #if os(macOS)
+        let value: NSAppearance? = switch appearance {
+        case .system: nil
+        case .light: NSAppearance(named: .aqua)
+        case .dark: NSAppearance(named: .darkAqua)
+        }
+        DispatchQueue.main.async { NSApplication.shared.appearance = value }
+        #endif
+    }
 
     var colorScheme: ColorScheme? {
         switch data.appearance {
