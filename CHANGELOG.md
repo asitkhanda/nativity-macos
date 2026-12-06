@@ -8,6 +8,8 @@ Write each change under **Unreleased** as you make it. `scripts/bump-version.sh`
 
 ## [Unreleased]
 
+## [1.6.0] - 2026-12-06
+
 ### Added
 - An anonymous daily count of active users, through TelemetryDeck: the app version, macOS version and Mac model, with a code that cannot be traced to you. It tells us how many people use Nativity and which versions and Macs to look after. Nothing you say, type or save is sent. Turn it off under **Share anonymous usage counts** in Settings › About. The Privacy Policy now says so.
 
@@ -114,7 +116,8 @@ Write each change under **Unreleased** as you make it. `scripts/bump-version.sh`
 
 First release: a notarized, Developer ID signed DMG, with a Homebrew cask.
 
-[Unreleased]: https://github.com/asitkhanda/nativity-macos/compare/v1.5.0...HEAD
+[Unreleased]: https://github.com/asitkhanda/nativity-macos/compare/v1.6.0...HEAD
+[1.6.0]: https://github.com/asitkhanda/nativity-macos/compare/v1.5.0...v1.6.0
 [1.5.0]: https://github.com/asitkhanda/nativity-macos/compare/v1.4.1...v1.5.0
 [1.4.1]: https://github.com/asitkhanda/nativity-macos/compare/v1.4.0...v1.4.1
 [1.4.0]: https://github.com/asitkhanda/nativity-macos/compare/v1.3.0...v1.4.0
