@@ -16,18 +16,27 @@ enum UsageCounter {
     private static var appID: String { (Bundle.main.object(forInfoDictionaryKey: "TelemetryDeckAppID") as? String) ?? "" }
 
     /// Counts today's use, at most once a day, if the person has not turned it off.
-    static func checkIn(_ settings: AppSettings) {
-        guard settings.sharesUsage, settings.data.onboarded, !appID.isEmpty else { return }
+    /// Whether anything may be sent at all: switched on, past the first-run steps, an app ID set, and not a test copy.
+    static func canSend(_ settings: AppSettings) -> Bool {
+        guard settings.sharesUsage, settings.data.onboarded, !appID.isEmpty else { return false }
         #if DEBUG
         // Your own testing must not count as users, unless a run asks for it.
-        guard CommandLine.arguments.contains("-telemetry") else { return }
+        guard CommandLine.arguments.contains("-telemetry") else { return false }
         #endif
+        return true
+    }
+
+    static func startIfNeeded() {
+        guard !started else { return }
+        TelemetryDeck.initialize(config: .init(appID: appID))
+        started = true
+    }
+
+    static func checkIn(_ settings: AppSettings) {
+        guard canSend(settings) else { return }
         let day = ISO8601DateFormatter().string(from: Date()).prefix(10)
         guard UserDefaults.standard.string(forKey: lastKey) != String(day) else { return }
-        if !started {
-            TelemetryDeck.initialize(config: .init(appID: appID))
-            started = true
-        }
+        startIfNeeded()
         TelemetryDeck.signal("Nativity.active")
         UserDefaults.standard.set(String(day), forKey: lastKey)
         Diagnostics.log("usage count sent for \(day)")

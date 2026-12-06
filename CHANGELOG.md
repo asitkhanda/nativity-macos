@@ -11,7 +11,7 @@ Write each change under **Unreleased** as you make it. `scripts/bump-version.sh`
 ## [1.6.0] - 2026-12-06
 
 ### Added
-- An anonymous daily count of active users, through TelemetryDeck: the app version, macOS version and Mac model, with a code that cannot be traced to you. It tells us how many people use Nativity and which versions and Macs to look after. Nothing you say, type or save is sent. Turn it off under **Share anonymous usage counts** in Settings › About. The Privacy Policy now says so.
+- An anonymous daily count of active users, through TelemetryDeck: the app version, macOS version and Mac model, with a code that cannot be traced to you. It tells us how many people use Nativity and which versions and Macs to look after. Nothing you say, type or save is sent. If Nativity crashes, the next launch also sends one count with only the crash's signal number (no report, no text), so we can fix what breaks. Turn it off under **Share anonymous usage counts** in Settings › About. The Privacy Policy now says so.
 
 ## [1.5.0] - 2026-12-06
 

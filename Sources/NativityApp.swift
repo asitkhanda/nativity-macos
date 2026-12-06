@@ -72,6 +72,7 @@ struct NativityApp: App {
                 #if DEBUG
                 await Self.debugWriterTest()
                 #endif
+                CrashReporter.start(settings)
                 UsageCounter.checkIn(settings)
                 DictationController.shared.attach(settings: settings, main: transcriber)
                 BackgroundModels.shared.attach(settings: settings)

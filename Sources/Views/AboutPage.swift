@@ -46,7 +46,7 @@ struct AboutPage: View {
             }
             if diagnostics.enabled { debugSection }
             UpdatesSection()
-            NvSection(footer: "Once a day Nativity counts that it is being used, so we can see how many people use it and which versions and Macs to look after. No name, no email, and nothing you say or type: only the app and macOS version. Turn it off any time.") {
+            NvSection(footer: "Once a day Nativity counts that it is being used, and if it ever crashes it counts that the next time it opens, so we can see how many people use it and fix what breaks. No name, no email, no crash report text, and nothing you say or type: only the app and macOS version. Turn it off any time.") {
                 NvToggleRow(title: "Share anonymous usage counts", isOn: Binding(get: { settings.sharesUsage }, set: { settings.data.shareUsage = $0 }))
             }
             NvSection(footer: "Questions, problems or ideas are welcome by email.") {
@@ -159,7 +159,7 @@ private struct PrivacyPolicySheet: View {
             VStack(alignment: .leading, spacing: 12) {
                 Text("Nativity processes your speech on this Mac whenever an offline model is active. Audio never leaves your device in offline mode.")
                 Text("When you choose an online speech service (Sarvam, Chariot, or ElevenLabs), audio is streamed directly from your Mac to that service using your own API key. Your API keys are stored locally on your device.")
-                Text("Nativity has no accounts and never sends what you say, type or save. Once a day it sends one anonymous count through TelemetryDeck, a privacy-first service, so we can see how many people use Nativity and which versions and Macs to support: the app version, the macOS version, the Mac model, and a code made on this Mac that cannot be traced to you. You can turn this off in About. Insights are computed on this Mac from your own history.")
+                Text("Nativity has no accounts and never sends what you say, type or save. Once a day it sends one anonymous count through TelemetryDeck, a privacy-first service, so we can see how many people use Nativity and which versions and Macs to support. If Nativity crashes, the next time it opens it sends one more count with only the crash's signal number, so we can fix what breaks: the app version, the macOS version, the Mac model, and a code made on this Mac that cannot be traced to you. You can turn this off in About. Insights are computed on this Mac from your own history.")
             }
         } actions: {
             Button("Done") { dismiss() }.buttonStyle(.glass(.primary)).keyboardShortcut(.defaultAction)
