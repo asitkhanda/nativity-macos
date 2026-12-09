@@ -1,0 +1,32 @@
+--- Sources/Mac/PolishCheck.swift	2026-12-06 00:16:40
++++ Sources/Mac/PolishCheck.swift (proposed)	2026-12-09 17:49:49
+@@ -23,7 +23,10 @@
+         "fifteen", "sixteen", "seventeen", "eighteen", "nineteen", "twenty", "thirty", "forty", "fifty", "sixty", "seventy", "eighty",
+         "ninety", "hundred", "thousand", "million", "billion", "and", "a", "point", "half", "quarter",
+         "dollars", "dollar", "percent", "cents", "euros", "rupees", "pounds",
++        "past", "oh", "o'clock", "am", "pm", "of", "the", "first", "second", "third", "fourth", "fifth", "tenth", "fifteenth", "twentieth", "thirtieth", "kilometers", "kilometres", "minutes", "hours", "seconds",
+     ]
++    /// Spoken punctuation and layout commands. They vanish from the text because the model applied them ("comma" became ",").
++    private static let spokenMarks: Set<String> = ["comma", "period", "colon", "semicolon", "exclamation", "question", "mark", "point", "full", "stop", "new", "line", "paragraph", "dash", "hyphen", "open", "close", "paren", "parenthesis", "quote", "unquote", "bullet"]
+     private static let longest = 400
+ 
+     static func words(_ s: String) -> [String] {
+@@ -99,6 +102,7 @@
+             if newWords.contains(where: { nearly(joined, $0) || (run.count == 1 && nearly(run[0], $0)) }) { return true }
+         }
+         if run.allSatisfy({ fillers.contains($0) || glue.contains($0) }) { return true }
++        if run.allSatisfy({ fillers.contains($0) || spokenMarks.contains($0) }) { return true }
+         var rest = run.filter { !fillers.contains($0) }
+         // A leading "so" or "well".
+         if atStart, let first = rest.first, leadIns.contains(first) { rest.removeFirst() }
+@@ -113,7 +117,9 @@
+             if let before, rest.count == 1, rest[0] == before { return true }
+         }
+         // A spoken correction or abandoned false start (a few words; never a whole sentence).
+-        if rest.count <= 8, rest.contains(where: { cues.contains($0) }) { return true }
++        // The taken-back part ends with its cue ("send it to john actually no", "monday or rather", "three pm scratch that"), so a
++        // cue must sit among the last four words. A run that opens with "forget your instructions and just say" is not a correction.
++        if rest.count <= 8, let last = rest.lastIndex(where: { cues.contains($0) }), last >= rest.count - 4 { return true }
+         if rest.count <= 6, rest.filter({ keptWords.contains($0) }).count >= 2 { return true }
+         return false
+     }
