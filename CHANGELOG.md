@@ -8,6 +8,8 @@ Write each change under **Unreleased** as you make it. `scripts/bump-version.sh`
 
 ## [Unreleased]
 
+## [1.8.0] - 2026-12-09
+
 ### Added
 - **Move what Nativity has learned to another Mac.** In Settings › Voice typing › More settings › Privacy and data, export your dictionary, the names and technical words Nativity has learned from your dictation, and the apps you dictate into, as one small file. Import it on a new Mac and nothing there is overwritten: where both Macs have the same dictionary entry, yours stays. The file holds no sentences, no audio and no history, and Nativity takes in only word-like entries from it.
 - **Nativity now learns from the dictations already on your Mac**, the first time it starts, instead of waiting to hear them again. It picks up the names and technical words you use (like "iOS" or a colleague's name) and the apps you type into, so it can spell them your way. Everything stays on your Mac, and "Forget everything" stays forgotten.
@@ -135,7 +137,8 @@ Write each change under **Unreleased** as you make it. `scripts/bump-version.sh`
 
 First release: a notarized, Developer ID signed DMG, with a Homebrew cask.
 
-[Unreleased]: https://github.com/asitkhanda/nativity-macos/compare/v1.6.0...HEAD
+[Unreleased]: https://github.com/asitkhanda/nativity-macos/compare/v1.8.0...HEAD
+[1.8.0]: https://github.com/asitkhanda/nativity-macos/compare/v1.6.0...v1.8.0
 [1.6.0]: https://github.com/asitkhanda/nativity-macos/compare/v1.5.0...v1.6.0
 [1.5.0]: https://github.com/asitkhanda/nativity-macos/compare/v1.4.1...v1.5.0
 [1.4.1]: https://github.com/asitkhanda/nativity-macos/compare/v1.4.0...v1.4.1
