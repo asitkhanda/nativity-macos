@@ -27,7 +27,9 @@ Write each change under **Unreleased** as you make it. `scripts/bump-version.sh`
 - **"Show words in the pill while I speak" now works.** It did nothing before: the speech models only read your words after you let go, so there was nothing to show. In English, the pill now shows a quick draft of what you are saying, about once a second. The text that is typed is still read again in full when you let go, so the draft cannot change it. In other languages the words still appear when you let go, and the setting says so.
 
 ### Removed
-- Translation, summaries, language hints, speaker labels and saved transcripts. The Mac is for dictation; those are in the iPhone and Android apps. Nativity deletes the translation and speaker packs that earlier versions downloaded (about 600 MB) to give the space back.
+- **The Transcribe screen**, with its place in the sidebar and its menu items: Start or Stop Listening (⌘R), Saved Transcripts (⇧⌘S), Copy Transcript (⇧⌘C) and Clear Transcript (⌘K). The Mac is for voice typing into other apps; transcribing and saved transcripts belong to the iPhone and Android apps. If you saved transcripts with an earlier version, the files stay on your Mac but can no longer be opened here.
+- **Translation, summaries, language hints and speaker labels.** They worked on saved transcripts, which are gone from the Mac. Nativity deletes the translation and speaker packs that earlier versions downloaded (about 600 MB) to give the space back.
+- Insights now counts voice typing only: its "By mode" card no longer has a Transcribe row.
 
 ## [1.6.0] - 2026-12-06
 
