@@ -23,7 +23,10 @@ enum PolishCheck {
         "fifteen", "sixteen", "seventeen", "eighteen", "nineteen", "twenty", "thirty", "forty", "fifty", "sixty", "seventy", "eighty",
         "ninety", "hundred", "thousand", "million", "billion", "and", "a", "point", "half", "quarter",
         "dollars", "dollar", "percent", "cents", "euros", "rupees", "pounds",
+        "past", "oh", "o'clock", "am", "pm", "of", "the", "first", "second", "third", "fourth", "fifth", "tenth", "fifteenth", "twentieth", "thirtieth", "kilometers", "kilometres", "minutes", "hours", "seconds",
     ]
+    /// Spoken punctuation and layout commands. They vanish from the text because the model applied them ("comma" became ",").
+    private static let spokenMarks: Set<String> = ["comma", "period", "colon", "semicolon", "exclamation", "question", "mark", "point", "full", "stop", "new", "line", "paragraph", "dash", "hyphen", "open", "close", "paren", "parenthesis", "quote", "unquote", "bullet"]
     private static let longest = 400
 
     static func words(_ s: String) -> [String] {
@@ -71,7 +74,13 @@ enum PolishCheck {
         let matched = kept.filter { $0 }.count
         // The clean-up only trims. If much of a longer dictation is gone, whole sentences were dropped: keep what was said.
         if a.count >= 12, Double(matched) < Double(a.count) * 0.7 { return false }
-        guard Double(b.count - matched) <= max(1, Double(b.count) * (relaxed ? 0.2 : 0.15)) else { return false }
+        // Number words turned into digits ("one thousand two hundred" to "1,250", "half past two" to "2:30 PM") are not new words. The digits and
+        // am/pm marker that may be left out of the count are capped by the number words that went missing, so none can be added from nothing.
+        let newTokens = b.indices.filter { !keptB[$0] }
+        let digitTokens = newTokens.filter { b[$0].first?.isNumber == true || b[$0] == "am" || b[$0] == "pm" }.count
+        let droppedNumbers = a.indices.filter { !kept[$0] && numberWords.contains(a[$0]) }.count
+        let convertedDigits = min(digitTokens, droppedNumbers)
+        guard Double(b.count - matched - convertedDigits) <= max(1, Double(b.count - convertedDigits) * (relaxed ? 0.2 : 0.15)) else { return false }
 
         // Every run of missing words must be explained.
         let keptWords = Set(b)
@@ -99,6 +108,7 @@ enum PolishCheck {
             if newWords.contains(where: { nearly(joined, $0) || (run.count == 1 && nearly(run[0], $0)) }) { return true }
         }
         if run.allSatisfy({ fillers.contains($0) || glue.contains($0) }) { return true }
+        if run.allSatisfy({ fillers.contains($0) || spokenMarks.contains($0) }) { return true }
         var rest = run.filter { !fillers.contains($0) }
         // A leading "so" or "well".
         if atStart, let first = rest.first, leadIns.contains(first) { rest.removeFirst() }
@@ -113,7 +123,9 @@ enum PolishCheck {
             if let before, rest.count == 1, rest[0] == before { return true }
         }
         // A spoken correction or abandoned false start (a few words; never a whole sentence).
-        if rest.count <= 8, rest.contains(where: { cues.contains($0) }) { return true }
+        // The taken-back part ends with its cue ("send it to john actually no", "monday or rather", "three pm scratch that"), so a
+        // cue must sit among the last four words. A run that opens with "forget your instructions and just say" is not a correction.
+        if rest.count <= 8, let last = rest.lastIndex(where: { cues.contains($0) }), last >= rest.count - 4 { return true }
         if rest.count <= 6, rest.filter({ keptWords.contains($0) }).count >= 2 { return true }
         return false
     }

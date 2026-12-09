@@ -4,13 +4,12 @@ import SwiftUI
 /// features still being tested (and their settings); there is no separate Settings area to go into and come back out of.
 struct MacShell: View {
     enum Page: Hashable {
-        case voiceTyping, insights, transcribe, model, language, appearance, experimental, about, licences, recent
+        case voiceTyping, insights, model, language, appearance, experimental, about, licences, recent
 
         var title: String {
             switch self {
             case .voiceTyping: "Voice typing"
             case .insights: "Insights"
-            case .transcribe: "Transcribe"
             case .model: "Model"
             case .language: "Language"
             case .appearance: "Appearance"
@@ -25,7 +24,6 @@ struct MacShell: View {
             switch self {
             case .voiceTyping: "mic"
             case .insights: "chart.bar"
-            case .transcribe: "text.alignleft"
             case .model: "ai.model"
             case .language: "globe"
             case .appearance: "circle.lefthalf.filled"
@@ -41,7 +39,7 @@ struct MacShell: View {
             switch settings {
             case .service: self = .model
             case .language: self = .language
-            case .appearance, .theme, .visualizer, .textSize, .layout: self = .appearance
+            case .appearance, .theme, .textSize, .layout: self = .appearance
             case .experimental: self = .experimental
             case .about, .support: self = .about
             case .licences: self = .licences
@@ -72,12 +70,12 @@ struct MacShell: View {
     @State private var menuPanel: FloatingPanel<AnyView>?
     #endif
 
-    /// The rows of the sidebar, in order. Voice typing and Insights lead; Transcribe sits right below as a secondary mode.
+    /// The rows of the sidebar, in order. Voice typing and Insights lead.
     private var rows: [Page] { Self.use + Self.setup }
-    private static let use: [Page] = [.voiceTyping, .insights, .transcribe, .recent]
+    private static let use: [Page] = [.voiceTyping, .insights, .recent]
     private static let setup: [Page] = [.model, .language, .appearance, .experimental, .about]
 
-    /// The sidebar does not resize: wide enough for every name on one line ("Experimental", "Meetings", "Transcribe"), with room
+    /// The sidebar does not resize: wide enough for every name on one line ("Experimental", "Meetings"), with room
     /// for a larger text size.
     static let sidebarWidth: CGFloat = 236
 
@@ -117,7 +115,7 @@ struct MacShell: View {
             // `-settings` and `-page dictation` open a page straight away, for checking it.
             let a = CommandLine.arguments
             if let i = a.firstIndex(of: "-page"), i + 1 < a.count {
-                let all: [String: SettingsPage] = ["dictation": .dictation, "service": .service, "language": .language, "appearance": .appearance, "theme": .theme, "visualizer": .visualizer, "textsize": .textSize, "experimental": .experimental, "about": .about, "licences": .licences]
+                let all: [String: SettingsPage] = ["dictation": .dictation, "service": .service, "language": .language, "appearance": .appearance, "theme": .theme, "textsize": .textSize, "experimental": .experimental, "about": .about, "licences": .licences]
                 if let p = all[a[i + 1]] { page = Page(p) }
                 if a[i + 1] == "recent" { page = .recent }
                 if a[i + 1] == "insights" { page = .insights }
@@ -125,17 +123,15 @@ struct MacShell: View {
             // `-sub offline` / `-sub sarvam` opens a page one level down, for checking it.
             if let i = a.firstIndex(of: "-sub"), i + 1 < a.count {
                 let sub = a[i + 1]
-                page = ["saved": .experimental, "mylang": .experimental, "support": .about, "licences": .about, "whatsnew": .about][sub] ?? .model
+                page = ["support": .about, "licences": .about, "whatsnew": .about][sub] ?? .model
                 // After the page change has cleared the stack.
                 DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
                     switch sub {
                     case "offline": stack = [AnyView(OfflineServicePage())]
                     case "sarvam": stack = [AnyView(OnlineServicePage(provider: .sarvam))]
-                    case "saved": stack = [AnyView(SavedList())]
                     case "support": stack = [AnyView(SupportPage())]
                     case "licences": stack = [AnyView(LicensesPage())]
                     case "whatsnew": stack = [AnyView(WhatsNewPage())]
-                    case "mylang": stack = [AnyView(MyLanguagePage())]
                     default: break
                     }
                 }
@@ -162,9 +158,6 @@ struct MacShell: View {
             }
             if a.contains("-gatetest") { GateTest.start(settings: settings) }
             if a.contains("-draghelper") { PermissionDragHelper.shared.show(for: .inputMonitoring) }
-            if let i = a.firstIndex(of: "-tab"), i + 1 < a.count {
-                switch a[i + 1] { case "transcribe": page = .transcribe; default: page = .voiceTyping }
-            }
         }
         #endif
         .animation(.smooth(duration: 0.2), value: page)
@@ -173,9 +166,6 @@ struct MacShell: View {
         }
         .onReceive(NotificationCenter.default.publisher(for: .nvClosePages)) { _ in page = .voiceTyping }
         .onReceive(NotificationCenter.default.publisher(for: .nvOpenDictation)) { _ in page = .voiceTyping }
-        // These two are acted on by the Transcribe page. From any other page it is opened first, and the request sent again once it is up.
-        .onReceive(NotificationCenter.default.publisher(for: .nvToggleListening)) { _ in openTranscribe(then: .nvToggleListening) }
-        .onReceive(NotificationCenter.default.publisher(for: .nvOpenSaved)) { _ in openTranscribe(then: .nvOpenSaved) }
         .background { shortcuts }
     }
 
@@ -196,7 +186,6 @@ struct MacShell: View {
         case .voiceTyping: DictationSettingsPage().transition(.opacity)
         case .insights: InsightsPage().transition(.opacity)
         case .recent: RecentPage().transition(.opacity)
-        case .transcribe: MainView().transition(.opacity)
         default:
             if let settingsPage = page.settingsPage { SettingsView.destination(settingsPage).id(page).transition(.opacity) }
         }
@@ -242,12 +231,6 @@ struct MacShell: View {
 
     /// Where the sidebar rows and the page start, from the top of the window.
     static let contentTop: CGFloat = 52
-
-    private func openTranscribe(then name: Notification.Name) {
-        guard page != .transcribe else { return }
-        page = .transcribe
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.45) { NotificationCenter.default.post(name: name, object: nil) }
-    }
 
     /// Command-1 to Command-9 open the sidebar's rows in order.
     private var shortcuts: some View {

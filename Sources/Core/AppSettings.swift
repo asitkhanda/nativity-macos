@@ -4,36 +4,19 @@ enum Hand: String, Codable, CaseIterable { case left, right }
 enum Appearance: String, Codable, CaseIterable { case system, light, dark }
 enum Speed: String, Codable { case balanced, high_accuracy }
 enum Style: String, Codable { case native, codemix }
-/// How the voice is drawn while listening. Colorful is the original glow; Thin is a slim gradient along the screen's bottom edge.
-enum Visualizer: String, Codable, CaseIterable, Identifiable {
-    case colorful, thin
-    var id: Self { self }
-    var name: String { self == .colorful ? "Colorful" : "Thin gradient" }
-}
 
-/// Switches for the experimental features. All off until the person turns them on in Settings, Experimental.
+/// Switches for the experimental features, all off until the person turns them on. Settings saved by older versions carried more
+/// keys (translation, summary, language hints, speaker labels, saved transcripts); they are simply ignored when loading.
 struct Experimental: Codable, Equatable {
-    var saveTranscripts = false
-    var scriptConversion = false
-    var translation = false
-    var summary = false
-    var languageHints = false
-    var speakerLabels = false
-    /// The language the person reads best, one of the 22 scheduled languages. Saved transcripts get a tab in it. Nil until chosen.
-    var myLanguage: String?
-    /// Mac only: the Transcribe and Meetings screens. Dictation is the app; these two are extras, off until switched on. Optional so
-    /// settings saved before they existed still load.
-    var transcribeTab: Bool?
-    var meetingsTab: Bool?
-    var showsTranscribe: Bool { transcribeTab ?? false }
-    var showsMeetings: Bool { meetingsTab ?? false }
-    /// Mac only: dictation in an Indian language is typed in English letters (Voice typing). Kept here so the saved choice still loads; optional so older settings still load.
+    /// Dictation in an Indian language is typed in English letters (Voice typing). Optional so older settings still load.
     var englishLetters: Bool?
     var typesInEnglishLetters: Bool { englishLetters ?? false }
-    /// Mac only: English dictation clean-up runs on every dictation, knows the app and your words, and may fix misheard words. Optional so older settings still load.
+    /// Smart clean-up: English dictation clean-up runs on every dictation, knows the app and your words, and may fix misheard words.
+    /// On unless the person switched it off; optional so older settings still load (an unset value counts as on).
     var smartCleanup: Bool?
-    var usesSmartCleanup: Bool { smartCleanup ?? false }
-    var anyOn: Bool { saveTranscripts || scriptConversion || translation || summary || languageHints || speakerLabels }
+    var usesSmartCleanup: Bool { smartCleanup ?? true }
+    /// True when any experimental switch is on.
+    var anyOn: Bool { typesInEnglishLetters }
 }
 
 struct SettingsData: Codable, Equatable {
@@ -58,8 +41,6 @@ struct SettingsData: Codable, Equatable {
     var fontSize: Double = 32
     /// The glow's colour set. Nil means the standard one (Blue); it stays optional so settings saved before themes still load.
     var theme: GlowTheme?
-    /// The voice visualizer. Nil means Colorful; it stays optional so settings saved before this option still load.
-    var visualizer: Visualizer?
     /// Offline only: the model that was chosen. Nil until the person picks one, then the phone's recommendation is used.
     var offlineTier: OfflineTier?
     /// A service that was chosen but is not ready yet (Offline while its model downloads). The current service stays active
@@ -68,7 +49,6 @@ struct SettingsData: Codable, Equatable {
     /// Experimental features. Nil means all off; it stays optional so settings saved before these existed still load.
     var experimental: Experimental?
     /// Keep the text of each recording on this device. Nil means on; optional so older saved settings still load.
-    var saveTranscripts: Bool?
     /// Dictating into other apps, and meeting notes (Mac). Nil means the defaults; optional so older saved settings still load.
     var dictation: DictationSettings?
     var meetings: MeetingSettings?
@@ -115,30 +95,9 @@ final class AppSettings {
             // `-offline` starts with the Offline service chosen; `-lang xx` and `-tier quick|accurate` set the language and model.
             let a = CommandLine.arguments
             if a.contains("-offline") { data.provider = .offline }
-            if let i = a.firstIndex(of: "-visualizer"), i + 1 < a.count { data.visualizer = Visualizer(rawValue: a[i + 1]) }
             if let i = a.firstIndex(of: "-theme"), i + 1 < a.count { data.theme = GlowTheme(rawValue: a[i + 1]) }
             if let i = a.firstIndex(of: "-lang"), i + 1 < a.count { data.language = a[i + 1] }
             if let i = a.firstIndex(of: "-tier"), i + 1 < a.count { data.offlineTier = OfflineTier(rawValue: a[i + 1]) }
-            // `-exp` switches the experimental features on; `-seed` adds two sample transcripts to look at.
-            if a.contains("-exp") { data.experimental = Experimental(saveTranscripts: true, scriptConversion: true, translation: true, summary: true, languageHints: true, speakerLabels: false) }
-            if let i = a.firstIndex(of: "-mylang"), i + 1 < a.count { data.experimental?.myLanguage = a[i + 1] }
-            if a.contains("-seed") {
-                let hindi = ["आज की meeting में हमने project की deadline पर बात की।", "सबसे पहले बजट की समीक्षा हुई और सबने सहमति दी।", "अगले हफ्ते तक रिपोर्ट तैयार करनी है।", "टीम को नया काम सौंपा गया और सबने सहमति दी।"]
-                let odia = ["ମୋ ନାମ ଅସିତ ଏବଂ ମୁଁ ଭୁବନେଶ୍ୱରରେ ରୁହେ।", "ଆଜି ପାଗ ବହୁତ ଭଲ, ତେଣୁ ବଜାରକୁ ଯିବା।", "ଦୟାକରି ମୋତେ ରେଳ ଷ୍ଟେସନକୁ ଯିବା ବାଟ କୁହନ୍ତୁ।"]
-                if TranscriptStore.shared.all().filter(\.isMeeting).isEmpty {
-                    var m = SavedTranscript(date: Date().addingTimeInterval(-7200), language: "en", engine: "lite", segments: [
-                        TranscriptSegment(text: "Let's start with the launch timeline.", start: 3), TranscriptSegment(text: "We agreed to ship the Mac app on Friday.", start: 41),
-                        TranscriptSegment(text: "Asit will write the release notes.", start: 95)])
-                    m.kind = "meeting"; m.title = "Launch sync"; m.notes = "Friday ship\nrelease notes"; m.source = "Zoom"; m.seconds = 1260
-                    m.enhanced = "Summary\nThe team agreed to ship the Mac app on Friday.\n\nKey points\n• Launch timeline reviewed\n• Mac app ships Friday\n\nAction items\n• Asit writes the release notes"
-                    m.summaryMethod = "appleModel"
-                    try? TranscriptStore.shared.save(m)
-                }
-                if TranscriptStore.shared.all().isEmpty {
-                    try? TranscriptStore.shared.save(SavedTranscript(date: Date().addingTimeInterval(-3600), language: "hi", engine: "quick", segments: hindi.map { TranscriptSegment(text: $0) }))
-                    try? TranscriptStore.shared.save(SavedTranscript(language: "or", engine: "accurate", segments: odia.map { TranscriptSegment(text: $0) }))
-                }
-            }
         }
         #endif
     }
@@ -166,12 +125,7 @@ final class AppSettings {
         set { data.meetings = newValue }
     }
     /// Recordings on the Transcribe screen are kept, unless the person switched that off on the Saved transcripts page.
-    var saveTranscripts: Bool {
-        get { data.saveTranscripts ?? true }
-        set { data.saveTranscripts = newValue }
-    }
     var theme: GlowTheme { data.theme ?? .standard }
-    var visualizer: Visualizer { data.visualizer ?? .colorful }
     var language: Lang { Languages.byId(data.language) }
     func key(_ p: Provider) -> String { data.keys[p.rawValue] ?? "" }
     func hasKey(_ p: Provider) -> Bool { !key(p).isEmpty }

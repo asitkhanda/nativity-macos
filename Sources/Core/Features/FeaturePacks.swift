@@ -1,35 +1,19 @@
 import Foundation
 
-/// Extra model packs that experimental features need. A pack is a folder in Application Support; the feature is usable when
-/// its files are there. Packs are published to the mirror (Cloudflare R2, listed in its `packs.json`) and `PackStore` downloads
-/// them; on the Mac they are fetched automatically when an Experimental feature is switched on.
+/// Extra model packs the Mac downloads. A pack is a folder in Application Support; the feature is usable when its files are there.
+/// Packs are published to the mirror (Cloudflare R2, listed in its signed `packs.json`) and `PackStore` downloads them.
+///
+/// The Mac has one: the English dictation model. Translation and speaker packs belong to the iOS and Android apps, which have the
+/// saved-transcript screens that use them; the Mac is dictation only.
 enum FeaturePack: String, CaseIterable, Identifiable {
-    case translation, translationOut = "translation-out", speakers
-    /// The on-device English writing model (Qwen3.5-4B) for dictation clean-up and meeting notes on Macs without Apple Intelligence.
+    /// The on-device English dictation clean-up model for Macs without Apple Intelligence: a Qwen3.5-0.8B fine-tune (Muesli v15, 0.8 GB).
+    /// Version 1 of this pack was a Qwen3.5-4B (3 GB); an installed version 1 shows "update available" and is replaced by version 2.
     case writer
-    /// A smaller one (Qwen3.5-2B) for phones.
-    case writerLite = "writer-lite"
     var id: String { rawValue }
 
-    var title: String {
-        switch self {
-        case .translation: "English translation pack"
-        case .translationOut: "Translation into your language pack"
-        case .speakers: "Speaker separation pack"
-        case .writer: "English notes model"
-        case .writerLite: "English notes model (light)"
-        }
-    }
+    var title: String { "English dictation model" }
     /// Size in MB, for the screen's wording.
-    var approximateMB: Int {
-        switch self {
-        case .translation: 250
-        case .translationOut: 300
-        case .speakers: 35
-        case .writer: 3100
-        case .writerLite: 1750
-        }
-    }
+    var approximateMB: Int { 820 }
 
     var directory: URL {
         let base = try! FileManager.default.url(for: .applicationSupportDirectory, in: .userDomainMask, appropriateFor: nil, create: true)
@@ -37,15 +21,18 @@ enum FeaturePack: String, CaseIterable, Identifiable {
     }
 
     /// A file that must exist for the pack to count as installed.
-    private var marker: String {
-        switch self {
-        case .speakers: "Segmentation.mlmodelc"
-        case .writer, .writerLite: "model.safetensors"
-        default: "encoder_model.onnx"
+    private var marker: String { "model.safetensors" }
+
+    var isInstalled: Bool { FileManager.default.fileExists(atPath: directory.appendingPathComponent(marker).path) }
+
+    /// Packs earlier versions of the Mac app downloaded and nothing uses any more (translation and speaker separation, about 600 MB).
+    /// They were fetched by the app, not made by the person, so they are removed to give the space back. Safe to run on every launch.
+    static func removeRetired() {
+        let base = try? FileManager.default.url(for: .applicationSupportDirectory, in: .userDomainMask, appropriateFor: nil, create: false)
+        guard let base else { return }
+        for name in ["translation", "translation-out", "speakers"] {
+            let dir = base.appendingPathComponent("Packs/\(name)", isDirectory: true)
+            if FileManager.default.fileExists(atPath: dir.path) { try? FileManager.default.removeItem(at: dir) }
         }
     }
-
-    /// The packs a Mac fetches when Experimental is on (the light writing model is for phones).
-    static var forMac: [FeaturePack] { allCases.filter { $0 != .writerLite } }
-    var isInstalled: Bool { FileManager.default.fileExists(atPath: directory.appendingPathComponent(marker).path) }
 }

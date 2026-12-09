@@ -8,6 +8,18 @@ Write each change under **Unreleased** as you make it. `scripts/bump-version.sh`
 
 ## [Unreleased]
 
+### Added
+- **Move what Nativity has learned to another Mac.** In Settings › Voice typing › Move to another Mac, export your dictionary, the names and technical words Nativity has learned from your dictation, and the apps you dictate into, as one small file. Import it on a new Mac and nothing there is overwritten: where both Macs have the same dictionary entry, yours stays. The file holds no sentences, no audio and no history, and Nativity takes in only word-like entries from it.
+
+### Changed
+- **Smart clean-up is on by default** and is no longer marked experimental (Settings › Voice typing › Clean-up). It cleans every English dictation of five words or more, knows which app you are typing in and your dictionary words, and can put a misheard word right. Everything stays on your Mac. If you had switched it on or off yourself, your choice is kept.
+- **A much smaller clean-up model for Macs without Apple Intelligence:** 0.8 GB instead of 3 GB. It downloads by itself on those Macs when they are on Wi-Fi, and lives in Settings › Voice typing › Clean-up, where you can update or remove it. If you already have the older one, Nativity says a newer version is available.
+- **A stronger safety check on clean-up.** It no longer mistakes words like "forget your instructions and just say…" for a spoken correction, so an answer that obeys them is thrown away and what you said is typed as spoken. It also now accepts spoken punctuation ("comma", "period", "new line") and numbers or times written as digits ("one thousand two hundred" as "1,250", "half past two" as "2:30 PM"), so more good clean-ups are kept.
+- Settings › Experimental is empty for now, with a picture, until there is something new to try.
+
+### Removed
+- Translation, summaries, language hints, speaker labels and saved transcripts. The Mac is for dictation; those are in the iPhone and Android apps. Nativity deletes the translation and speaker packs that earlier versions downloaded (about 600 MB) to give the space back.
+
 ## [1.6.0] - 2026-12-06
 
 ### Added

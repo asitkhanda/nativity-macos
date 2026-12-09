@@ -61,7 +61,7 @@ final class BackgroundModels {
         start()
         syncExperimental()
         // With the writing model on this Mac and no Apple Intelligence, load it now so the first dictation is not slowed by it.
-        if FeaturePack.writer.isInstalled, !Summarizer.appleModelStatus.available { Task { await EnglishWriter.shared.warm() } }
+        if FeaturePack.writer.isInstalled, !AppleModel.status.available { Task { await EnglishWriter.shared.warm() } }
     }
 
     func start() {
@@ -154,15 +154,12 @@ final class BackgroundModels {
 
     // MARK: Experimental packs
 
-    /// Prefetches the English writing pack (for voice-typing cleanup when Apple Intelligence is absent) plus core translation packs.
+    /// Prefetches the English dictation model on a Mac without Apple Intelligence, so dictation clean-up works the first time it is wanted.
     func syncExperimental() {
         guard let settings, settings.data.onboarded else { return }
         guard NetworkStatus.shared.online, !NetworkStatus.shared.metered else { return }
-        var wanted: [FeaturePack] = [.translation, .translationOut]
-        if !Summarizer.appleModelStatus.available { wanted.insert(.writer, at: 0) }
-        if settings.experimental.anyOn {
-            for p in FeaturePack.forMac where !wanted.contains(p) { wanted.append(p) }
-        }
+        var wanted: [FeaturePack] = []
+        if !AppleModel.status.available { wanted.append(.writer) }
         for pack in wanted where !pack.isInstalled {
             if case .downloading = PackStore.shared.state(pack) { continue }
             PackStore.shared.get(pack)

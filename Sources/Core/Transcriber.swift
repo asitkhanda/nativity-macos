@@ -15,14 +15,7 @@ final class Transcriber {
     var level = 0.0
 
     @ObservationIgnored private var session: SttSession?
-    /// Set at the start of a recording when saving is switched on (Experimental), so the transcript is kept when it ends.
-    @ObservationIgnored private var saving: (language: String, engine: String, from: Int)?
-    /// The most recently saved transcript, so a screen can offer to open it.
-    private(set) var lastSavedID: UUID?
     @ObservationIgnored private let capture: AudioSource
-    /// Whether a finished recording is kept as a saved transcript when saving is switched on. Dictation and meetings keep
-    /// their own records instead.
-    @ObservationIgnored var savesTranscripts = true
     /// Dictation into other apps: Sarvam's Dictate service gives finished text, where the Transcribe screen wants plain transcription.
     @ObservationIgnored var forDictation = false
 
@@ -59,8 +52,6 @@ final class Transcriber {
         maxBacklog = provider == .offline ? 600 : 100
         // Start each recording session on a fresh line.
         if !text.isEmpty && !text.hasSuffix("\n") { text += "\n" }
-        saving = s.saveTranscripts && savesTranscripts
-            ? (s.data.language, provider == .offline ? s.offlineTier.rawValue : provider.rawValue, text.count) : nil
 
         // The microphone opens at once, in parallel with the socket, so the first words are not lost.
         // Until the service is ready the audio waits here, then goes up in order.
@@ -147,7 +138,6 @@ final class Transcriber {
     /// Clears the screen. A recording still running keeps only what is said from now on.
     func clear() {
         text = ""
-        if var s = saving { s.from = 0; saving = s }
     }
 
     #if DEBUG
@@ -183,19 +173,7 @@ final class Transcriber {
     }
     #endif
 
-    /// Keeps what was said in this recording, when saving is on. No audio is kept.
-    private func saveFinishedRecording() {
-        guard let info = saving else { return }
-        saving = nil
-        let said = String(text.dropFirst(min(info.from, text.count)))
-        let lines = toLines(said)
-        guard !lines.isEmpty else { return }
-        let saved = SavedTranscript(language: info.language, engine: info.engine, segments: lines.map { TranscriptSegment(text: $0) })
-        if (try? TranscriptStore.shared.save(saved)) != nil { lastSavedID = saved.id }
-    }
-
     private func reset() {
-        saveFinishedRecording()
         capture.stop()
         Platform.keepAwake(false)
         session = nil

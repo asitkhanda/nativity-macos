@@ -2,7 +2,7 @@ import SwiftUI
 
 /// The pages Settings opens into.
 enum SettingsPage: Hashable {
-    case service, language, layout, appearance, theme, visualizer, textSize, experimental, about, support, licences
+    case service, language, layout, appearance, theme, textSize, experimental, about, support, licences
     #if os(macOS)
     case dictation
     /// A page to open when Settings next appears, set by whatever sent the person here.
@@ -115,7 +115,7 @@ struct SettingsView: View {
         .onAppear {
             let a = CommandLine.arguments
             guard let i = a.firstIndex(of: "-page"), i + 1 < a.count else { return }
-            let all: [String: SettingsPage] = ["service": .service, "language": .language, "layout": .layout, "appearance": .appearance, "theme": .theme, "visualizer": .visualizer, "textsize": .textSize, "experimental": .experimental, "about": .about, "support": .support]
+            let all: [String: SettingsPage] = ["service": .service, "language": .language, "layout": .layout, "appearance": .appearance, "theme": .theme, "textsize": .textSize, "experimental": .experimental, "about": .about, "support": .support]
             snapPage = all[a[i + 1]]
         }
         #endif
@@ -132,7 +132,6 @@ struct SettingsView: View {
         case .layout: LayoutPage()
         case .appearance: AppearancePage()
         case .theme: ThemePage()
-        case .visualizer: VisualizerPage()
         case .textSize: TextSizePage()
         case .experimental: ExperimentalPage()
         case .about: AboutPage()
@@ -156,7 +155,6 @@ struct SettingsView: View {
             Tile(page: .layout, icon: .layout, title: "Layout", value: settings.data.hand == .right ? "Right hand" : "Left hand"),
             Tile(page: .appearance, icon: .appearance, title: "Appearance", value: settings.data.appearance.rawValue.capitalized),
             Tile(page: .theme, icon: .theme, title: "Theme", value: settings.theme.name),
-            Tile(page: .visualizer, icon: .visualizer, title: "Visualizer", value: settings.visualizer.name),
             Tile(page: .textSize, icon: .textSize, title: "Text size", value: TextSize.nearest(settings.data.fontSize).name),
             Tile(page: .experimental, icon: .experimental, title: "Experimental", value: settings.experimental.anyOn ? "On" : "Off"),
             Tile(page: .about, icon: .about, title: "About", value: "\(AppInfo.version) (\(AppInfo.build))"),
@@ -165,9 +163,9 @@ struct SettingsView: View {
         ].filter { tile in
             #if os(macOS)
             // A Mac has no thumb to keep Clear away from, so Layout is not offered there. The Mac's only visual is the pill, so the
-            // glow Visualizer and its colour Theme are not offered either, and Text size only matters once Transcribe is switched on.
-            if tile.page == .visualizer || tile.page == .theme { return false }
-            if tile.page == .textSize, !settings.experimental.showsTranscribe { return false }
+            // glow Theme is not offered as a tile either, and Text size only applied to the Transcribe screen, which the Mac no longer has.
+            if tile.page == .theme { return false }
+            if tile.page == .textSize { return false }
             #if NATIVITY_DIRECT
             return tile.page != .support && tile.page != .layout
             #else
@@ -211,7 +209,7 @@ struct SettingsView: View {
         .onAppear {
             let a = CommandLine.arguments
             guard let i = a.firstIndex(of: "-page"), i + 1 < a.count else { return }
-            let all: [String: SettingsPage] = ["dictation": .dictation, "service": .service, "language": .language, "appearance": .appearance, "theme": .theme, "visualizer": .visualizer, "textsize": .textSize, "experimental": .experimental, "about": .about, "support": .support, "licences": .licences]
+            let all: [String: SettingsPage] = ["dictation": .dictation, "service": .service, "language": .language, "appearance": .appearance, "theme": .theme, "textsize": .textSize, "experimental": .experimental, "about": .about, "support": .support, "licences": .licences]
             if let page = all[a[i + 1]] { selection = page }
         }
         #endif
@@ -820,7 +818,6 @@ private struct AppearancePage: View {
                 }
             }
             MacThemeSection()
-            MacVisualizerSection()
         }
         #else
         Form {
@@ -931,61 +928,6 @@ Group {
     }
 }
 
-// MARK: - Visualizer
-
-/// The two ways the voice can be drawn, each with a live preview so it can be seen before leaving the page.
-private struct VisualizerPage: View {
-    @Environment(AppSettings.self) private var settings
-
-    var body: some View {
-        Form {
-            Section {
-Group {
-                ForEach(Visualizer.allCases) { option in
-                    Button {
-                        withAnimation(.smooth) { settings.data.visualizer = option }
-                    } label: {
-                        VStack(alignment: .leading, spacing: 12) {
-                            HStack {
-                                Text(option.name).foregroundStyle(Color.nvInk)
-                                Spacer()
-                                if settings.visualizer == option { Image(systemName: "checkmark").foregroundStyle(Color.nvAccentText) }
-                            }
-                            preview(option)
-                        }
-                        .padding(.vertical, 6)
-                        .contentShape(.rect)
-                    }
-                    .accessibilityLabel(option.name)
-                    .accessibilityAddTraits(settings.visualizer == option ? .isSelected : [])
-                }
-            }.glassRows()
-} footer: {
-                Text("Shown along the bottom of the screen while listening.")
-            }
-        }
-        .settingsListStyle()
-        .macPage("Visualizer")
-    }
-
-    @ViewBuilder
-    private func preview(_ option: Visualizer) -> some View {
-        Group {
-            switch option {
-            case .colorful:
-                StageGlow(p: 1, trace: VoiceTrace(), theme: settings.theme, simulate: true, glowH: 120, oy: 98)
-            case .thin:
-                ThinGlow(level: { MicOrb.fakeVoice(Date.timeIntervalSinceReferenceDate) }, active: true, cornerRadius: 16)
-            }
-        }
-        .frame(height: 120)
-        .frame(maxWidth: .infinity)
-        .background(Color.nvBg)
-        .clipShape(.rect(cornerRadius: 16))
-    }
-}
-
-
 // MARK: - Mac sidebar and detail
 
 /// The pages of Settings as a plain list for the window's sidebar: one line each.
@@ -1001,7 +943,6 @@ struct MacSettingsSidebar: View {
         case .layout: "hand.point.up.left"
         case .appearance: "circle.lefthalf.filled"
         case .theme: "paintpalette"
-        case .visualizer: "waveform.path"
         case .textSize: "textformat.size"
         case .experimental: "flask"
         case .about: "info.circle"
@@ -1031,15 +972,13 @@ struct MacSettingsDetail: View {
 
     @ViewBuilder private var content: some View {
         #if DEBUG
-        // `-sub offline|sarvam|chariot|saved|saveddetail|mylanguage` shows a page that Settings normally pushes, for checking it.
+        // `-sub offline|sarvam|chariot|elevenlabs` shows a page that Settings normally pushes, for checking it.
         if let i = CommandLine.arguments.firstIndex(of: "-sub"), i + 1 < CommandLine.arguments.count {
             switch CommandLine.arguments[i + 1] {
             case "offline": OfflineServicePage()
             case "sarvam": OnlineServicePage(provider: .sarvam)
             case "chariot": OnlineServicePage(provider: .chariot)
             case "elevenlabs": OnlineServicePage(provider: .elevenlabs)
-            case "saved": SavedList()
-            case "saveddetail": SavedDetail(id: TranscriptStore.shared.all().first(where: { !$0.isMeeting })?.id ?? UUID())
             default: SettingsView.destination(page)
             }
         } else { SettingsView.destination(page) }
@@ -1051,7 +990,7 @@ struct MacSettingsDetail: View {
 
 
 #if os(macOS)
-// MARK: - Mac: Theme and Visualizer, on the Appearance page
+// MARK: - Mac: Theme, on the Appearance page
 
 /// The six colour sets, with a live glow above them so a theme can be seen before choosing it.
 private struct MacThemeSection: View {
@@ -1059,7 +998,7 @@ private struct MacThemeSection: View {
     @State private var trace = VoiceTrace()
 
     var body: some View {
-        NvSection(title: "Theme", footer: "Colours the glow while you listen, the highlights and the icons.") {
+        NvSection(title: "Theme", footer: "Colours the voice bars in the dictation pill, the highlights and the icons.") {
             StageGlow(p: 1, trace: trace, theme: settings.theme, simulate: true, glowH: 110, oy: 92)
                 .frame(height: 110).frame(maxWidth: .infinity)
                 .background(Color.nvBg)
@@ -1089,44 +1028,6 @@ private struct MacThemeSection: View {
                 .buttonStyle(.plain)
                 .accessibilityLabel(theme.name)
                 .accessibilityAddTraits(settings.theme == theme ? .isSelected : [])
-            }
-        }
-    }
-}
-
-/// The two ways the voice can be drawn, each with a live preview.
-private struct MacVisualizerSection: View {
-    @Environment(AppSettings.self) private var settings
-
-    var body: some View {
-        NvSection(title: "Visualiser", footer: "How your voice is drawn while you listen and in the dictation pill.") {
-            ForEach(Array(Visualizer.allCases.enumerated()), id: \.element) { i, option in
-                if i > 0 { NvDivider(inset: 16) }
-                Button { withAnimation(.smooth) { settings.data.visualizer = option } } label: {
-                    VStack(alignment: .leading, spacing: 10) {
-                        HStack {
-                            Text(option.name).font(.nv(size: 14, weight: .medium)).foregroundStyle(Color.nvInk)
-                            Spacer()
-                            Image(systemName: settings.visualizer == option ? "checkmark.circle.fill" : "circle")
-                                .font(.nv(size: 18)).foregroundStyle(settings.visualizer == option ? settings.accent : Color.nvLine)
-                        }
-                        Group {
-                            switch option {
-                            case .colorful: StageGlow(p: 1, trace: VoiceTrace(), theme: settings.theme, simulate: true, glowH: 100, oy: 80)
-                            case .thin: ThinGlow(level: { MicOrb.fakeVoice(Date.timeIntervalSinceReferenceDate) }, active: true, cornerRadius: 12)
-                            }
-                        }
-                        .frame(height: 100).frame(maxWidth: .infinity)
-                        .background(Color.nvBg)
-                        .clipShape(.rect(cornerRadius: 10))
-                    }
-                    .padding(.horizontal, 16).padding(.vertical, 12)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .contentShape(.rect)
-                }
-                .buttonStyle(.plain)
-                .accessibilityLabel(option.name)
-                .accessibilityAddTraits(settings.visualizer == option ? .isSelected : [])
             }
         }
     }

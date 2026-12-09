@@ -1,4 +1,5 @@
 import SwiftUI
+import UniformTypeIdentifiers
 
 /// Voice typing: every dictation setting in one place, with a box to try it in and the permissions it needs.
 struct DictationSettingsPage: View {
@@ -8,6 +9,7 @@ struct DictationSettingsPage: View {
     @State private var newWrite = ""
     @State private var sample = ""
     @State private var showLearned = false
+    @State private var transferNote: (title: String, message: String)?
 
     var body: some View {
         @Bindable var settings = settings
@@ -47,10 +49,12 @@ struct DictationSettingsPage: View {
                 NvSection(title: "Clean-up", footer: Self.cleanupNote(settings.data.language)) {
                     NvToggleRow(symbol: "textformat", title: "Tidy the text", detail: "Spacing, capitals and spoken \"new line\".", isOn: $settings.dictation.tidy)
                     NvDivider()
-                    NvToggleRow(symbol: "sparkles", title: "Remove ums and false starts", detail: Summarizer.appleModelStatus.available ? "With Apple Intelligence, on this Mac." : "With the English notes model, on this Mac.", isOn: $settings.dictation.polish,
+                    NvToggleRow(symbol: "sparkles", title: "Remove ums and false starts", detail: AppleModel.status.available ? "With Apple Intelligence, on this Mac." : "With the English dictation model, on this Mac.", isOn: $settings.dictation.polish,
                                 disabled: !DictationPolish.available(for: settings.data.language))
                     NvDivider()
-                    NvToggleRow(symbol: "wand.and.stars", title: "Smart clean-up (experimental)", detail: "Cleans every English dictation, knows which app you are typing in and your dictionary words, and fixes misheard words. Still on this Mac.",
+                    DictationModelRow()
+                    NvDivider()
+                    NvToggleRow(symbol: "wand.and.stars", title: "Smart clean-up", detail: "Cleans every English dictation, knows which app you are typing in and your dictionary words, and fixes misheard words. Still on this Mac.",
                                 isOn: Binding(get: { settings.experimental.usesSmartCleanup }, set: { settings.experimental.smartCleanup = $0 }),
                                 disabled: !settings.dictation.polish || !DictationPolish.available(for: settings.data.language))
                     if settings.experimental.usesSmartCleanup {
@@ -106,6 +110,12 @@ struct DictationSettingsPage: View {
                     .padding(.horizontal, 18).padding(.vertical, 12)
                 }
 
+                NvSection(title: "Move to another Mac", footer: "Nativity keeps everything on this Mac. To carry your dictionary and what Nativity has learned to another Mac, export it here and import it there. The file has your dictionary, the names and technical words you say, and the names of the apps you dictate into. No sentences, no audio, no history.") {
+                    Button { exportLearned() } label: { NvLinkRow(symbol: "square.and.arrow.up", title: "Export what Nativity has learned…") }.buttonStyle(.plain)
+                    NvDivider()
+                    Button { importLearned() } label: { NvLinkRow(symbol: "square.and.arrow.down", title: "Import from a file…") }.buttonStyle(.plain)
+                }
+
                 NvSection(title: "Permissions") {
                     ForEach(Array([MacPermissions.Kind.microphone, .accessibility, .inputMonitoring].enumerated()), id: \.element) { i, kind in
                         if i > 0 { NvDivider() }
@@ -116,6 +126,49 @@ struct DictationSettingsPage: View {
         }
         .onAppear { perms.refresh() }
         .sheet(isPresented: $showLearned) { LearnedWordsSheet() }
+        .alert(transferNote?.title ?? "", isPresented: Binding(get: { transferNote != nil }, set: { if !$0 { transferNote = nil } })) {
+            Button("OK") { transferNote = nil }
+        } message: { Text(transferNote?.message ?? "") }
+    }
+
+    // MARK: Moving what Nativity has learned to another Mac
+
+    private func exportLearned() {
+        let panel = NSSavePanel()
+        panel.allowedContentTypes = [.json]
+        panel.nameFieldStringValue = "Nativity learned \(Date.now.formatted(.iso8601.year().month().day())).json"
+        panel.message = "Choose where to save what Nativity has learned."
+        guard panel.runModal() == .OK, let url = panel.url else { return }
+        do {
+            try DictationContext.shared.exportBundle(dictionary: settings.dictation.dictionary).encoded().write(to: url, options: .atomic)
+            transferNote = ("Saved", "Copy that file to your other Mac, then choose Import from a file there.")
+        } catch {
+            transferNote = ("Could not save", error.localizedDescription)
+        }
+    }
+
+    private func importLearned() {
+        let panel = NSOpenPanel()
+        panel.allowedContentTypes = [.json]
+        panel.allowsMultipleSelection = false
+        panel.message = "Choose a file Nativity saved on another Mac."
+        guard panel.runModal() == .OK, let url = panel.url else { return }
+        do {
+            let data = try Data(contentsOf: url)
+            let bundle = try LearnedBundle.decode(data)
+            var dictionary = settings.dictation.dictionary
+            let added = DictationContext.shared.merge(bundle, dictionary: &dictionary)
+            settings.dictation.dictionary = dictionary
+            var parts: [String] = []
+            if added.words > 0 { parts.append("\(added.words) word\(added.words == 1 ? "" : "s")") }
+            if added.apps > 0 { parts.append("\(added.apps) app\(added.apps == 1 ? "" : "s")") }
+            if added.dictionary > 0 { parts.append("\(added.dictionary) dictionary entr\(added.dictionary == 1 ? "y" : "ies")") }
+            var message = parts.isEmpty ? "Nothing new: this Mac already has it all." : "Added " + parts.joined(separator: ", ") + "."
+            if added.skipped > 0 { message += " \(added.skipped) dictionary entr\(added.skipped == 1 ? "y was" : "ies were") left as you have them." }
+            transferNote = ("Imported", message)
+        } catch {
+            transferNote = ("Could not import", error.localizedDescription)
+        }
     }
 
     static var hasAppleSpeech: Bool {

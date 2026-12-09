@@ -99,7 +99,6 @@ final class PackStore {
 
     /// A model that was loaded from a pack must be let go when the pack changes.
     private func unloadModels(_ pack: FeaturePack) {
-        if pack == .translation || pack == .translationOut { Task { await TranslationService.shared.unload() } }
     }
 }
 

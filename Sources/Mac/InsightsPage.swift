@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Insights: local usage analytics across Voice typing, Transcribe, and Meetings.
+/// Insights: local usage analytics across Voice typing and Meetings.
 struct InsightsPage: View {
     @State private var period: StatsPeriod = .week
     @State private var stats = UsageStats.compute()
@@ -29,7 +29,7 @@ struct InsightsPage: View {
                     .foregroundStyle(Color.nvAccentText)
                 Text("No speaking activity yet")
                     .font(.nv(size: 17, weight: .semibold))
-                Text("Dictate into any app, transcribe audio, or record a meeting to see your words, streaks, and time saved here.")
+                Text("Dictate into any app to see your words, streaks, and time saved here.")
                     .font(.nv(size: 14))
                     .foregroundStyle(Color.nvMuted)
                     .multilineTextAlignment(.center)
@@ -115,7 +115,6 @@ struct InsightsPage: View {
         let total = max(1, p.words)
         let items: [(UsageStats.Feature, Int)] = [
             (.dictation, p.featureWords[.dictation] ?? 0),
-            (.transcribe, p.featureWords[.transcribe] ?? 0),
         ]
         return NvSection(title: "By mode", footer: "\(stats.offlineSessions) of \(stats.totalSessions) sessions processed offline on this Mac.") {
             VStack(spacing: 14) {

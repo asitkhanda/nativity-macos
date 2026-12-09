@@ -7,7 +7,7 @@ import SwiftUI
 /// view shows the frame nearest to the current point of the motion, so a press, a tap or a switch can drive it in either
 /// direction, and a motion that is interrupted turns back from where it is.
 enum KubaiIcon: String {
-    case service, language, layout, appearance, theme, visualizer, textSize, experimental, saveTranscripts
+    case service, language, layout, appearance, theme, textSize, experimental, saveTranscripts
     case translation, summary, languageHints, speakers, savedList, myLanguage, settings, trash, micOff, mic
     case about, support, tipCoffee, tipMeal, tipRide, tipPhone, tipAI, tipLego
 }

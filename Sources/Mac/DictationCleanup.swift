@@ -17,8 +17,11 @@ enum DictationCleanup {
         }
 
         if language == "en" {
+            // The speech models sometimes run "um" into the next word and write it in capitals ("UMI think" for "um I think").
+            text = text.replacingOccurrences(of: "\\b(?:UM|UH)(?=I\\b)", with: "", options: .regularExpression)
             for filler in ["um+", "uh+", "uhm+", "erm+", "er", "ah+", "hmm+", "mm+"] {
-                text = text.replacingOccurrences(of: "(?i),?\\s*\\b\(filler)\\b[,.]?", with: "", options: .regularExpression)
+                // Not next to a hyphen: "uh-huh" is a reply, not a filler.
+                text = text.replacingOccurrences(of: "(?i),?\\s*(?<![-\\w])\(filler)(?![-\\w])[,.]?", with: "", options: .regularExpression)
             }
             // "I I think", "to to": a short word said twice in a row.
             text = text.replacingOccurrences(of: "(?i)\\b(\\w{1,2})(\\s+\\1\\b)+", with: "$1", options: .regularExpression)
@@ -28,8 +31,11 @@ enum DictationCleanup {
             text = text.replacingOccurrences(of: "(?i)\\s*\\bnew line\\b[.,]?\\s*", with: "\n", options: .regularExpression)
             // Fix spacing before/after punctuation and standalone lowercase "i" / common contractions.
             text = text.replacingOccurrences(of: "\\s+([,.;!?])", with: "$1", options: .regularExpression)
-            text = text.replacingOccurrences(of: "([,.;!?])([A-Za-z])", with: "$1 $2", options: .regularExpression)
-            text = text.replacingOccurrences(of: "(?<![\\p{L}])i(?![\\p{L}])", with: "I", options: .regularExpression)
+            text = text.replacingOccurrences(of: "([,;!?])([A-Za-z])", with: "$1 $2", options: .regularExpression)
+            // A period needs a space after it only where a sentence ends and the next one starts with a capital ("end.Next"). Not inside
+            // "p.m.", "e.g.", "example.com" or "file.txt", where it is part of the word.
+            text = text.replacingOccurrences(of: "(?<=\\p{L}{2})\\.(?=\\p{Lu}\\p{Ll})", with: ". ", options: .regularExpression)
+            text = text.replacingOccurrences(of: "(?<![\\p{L}.])i(?![\\p{L}]|\\.\\p{L})", with: "I", options: .regularExpression)
             for (wrong, right) in [
                 ("i'm", "I'm"), ("i've", "I've"), ("i'll", "I'll"), ("i'd", "I'd"),
                 ("dont", "don't"), ("cant", "can't"), ("wont", "won't"), ("didnt", "didn't"),
@@ -50,16 +56,36 @@ enum DictationCleanup {
         return text
     }
 
+    /// Short forms whose period does not end a sentence ("Dr. Rao", "Mr. Shah"). "p.m.", "e.g." and "U.S." are found by their shape.
+    private static let abbreviations: Set<String> = ["mr", "mrs", "ms", "dr", "vs", "jr", "sr", "st", "prof"]
+
+    /// True when the period at `index` is part of an abbreviation, so the next word does not start a sentence.
+    private static func isAbbreviationPeriod(_ chars: [Character], _ index: Int) -> Bool {
+        var start = index
+        while start > 0, chars[start - 1].isLetter || chars[start - 1] == "." { start -= 1 }
+        let token = String(chars[start..<index]).lowercased()
+        if abbreviations.contains(token) { return true }
+        // Single letters joined by periods: "p.m", "e.g", "i.e", "u.s".
+        let parts = token.split(separator: ".", omittingEmptySubsequences: false)
+        return parts.count >= 2 && parts.allSatisfy { $0.count == 1 }
+    }
+
     private static func capitalizeSentences(_ s: String) -> String {
+        let chars = Array(s)
         var out = ""
         var capNext = true
-        for ch in s {
+        for (i, ch) in chars.enumerated() {
             if capNext && ch.isLetter {
                 out.append(contentsOf: String(ch).uppercased())
                 capNext = false
             } else {
                 out.append(ch)
-                if ch == "." || ch == "?" || ch == "!" || ch == "\n" {
+                if ch == "." {
+                    // A sentence ends at a period followed by a space or the end, unless the period belongs to an abbreviation.
+                    // "example.com" and "3.5" keep what follows as it is.
+                    let atEnd = i + 1 >= chars.count || chars[i + 1].isWhitespace
+                    capNext = atEnd && !isAbbreviationPeriod(chars, i)
+                } else if ch == "?" || ch == "!" || ch == "\n" {
                     capNext = true
                 } else if !ch.isWhitespace {
                     capNext = false
@@ -117,12 +143,12 @@ enum DictationPolish {
         if EnglishWriter.canWrite(language) { return nil }
         if #unavailable(macOS 26.0) {
             return language == "en"
-                ? "Removing ums needs Apple Intelligence (macOS 26) or the English notes model, which you can download under Experimental › Summary."
+                ? "Removing ums needs Apple Intelligence (macOS 26) or the English dictation model, which Nativity downloads by itself when your Mac is on Wi-Fi (Voice typing › Clean-up)."
                 : "Removing ums needs Apple Intelligence, which arrived in macOS 26, so only simple tidying is applied."
         }
-        let status = Summarizer.appleModelStatus
+        let status = AppleModel.status
         if !status.available { return status.reason }
-        if !Summarizer.appleModelSupports(languageCode: language) { return "Apple Intelligence does not read \(Languages.byId(language).name) yet, so only simple tidying is applied." }
+        if !AppleModel.supports(languageCode: language) { return "Apple Intelligence does not read \(Languages.byId(language).name) yet, so only simple tidying is applied." }
         return nil
     }
 
@@ -188,11 +214,11 @@ enum DictationPolish {
         // which a stutter rule would wrongly take out.
         guard language == "en", text.count > 12, text.split(separator: " ").count <= 400, context != nil ? text.split(separator: " ").count >= 5 : needsPolish(text), available(for: language) else { return text }
         if !appleAvailable(for: language) {
-            // No Apple Intelligence: the English writing model does the same job, and gets longer because it may have to load first.
+            // No Apple Intelligence: the English dictation model does the same job, and gets longer because it may have to load first.
             return await withTaskGroup(of: String?.self) { group in
                 group.addTask {
                     let budget = 120 + text.split(separator: " ").count * 3
-                    guard let out = await EnglishWriter.shared.respond(system: context?.instructions ?? EnglishWriter.dictationInstructions, user: text, maxTokens: budget) else { return nil }
+                    guard let out = await EnglishWriter.shared.clean(text, app: context?.app, terms: context?.terms ?? [], maxTokens: budget) else { return nil }
                     return Self.faithful(out, to: text, context: context) ? out : nil
                 }
                 group.addTask { try? await Task.sleep(for: .seconds(10)); return nil }

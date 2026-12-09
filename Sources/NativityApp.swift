@@ -9,7 +9,6 @@ struct NativityApp: App {
     @NSApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
     #endif
     @State private var settings = AppSettings()
-    @State private var transcriber = Transcriber()
 
     #if DEBUG
     // `-tall` lifts the window's height limit and makes it 2000 points high, to check a long page in one picture.
@@ -39,18 +38,13 @@ struct NativityApp: App {
         WindowGroup(id: "main") {
             Group {
                 if settings.data.onboarded && settings.data.provider != nil {
-                    #if os(macOS)
                     MacShell().transition(.opacity)
-                    #else
-                    MainView().transition(.opacity)
-                    #endif
                 } else {
                     OnboardingFlow().transition(.opacity)
                 }
             }
             .background(Color.nvBg)
             .environment(settings)
-            .environment(transcriber)
             .onAppear { AppSettings.applyAppearance(settings.data.appearance) }
             .tint(.accent600)
             // No scroll bars anywhere: pages scroll, and the edge fades say so.
@@ -72,9 +66,10 @@ struct NativityApp: App {
                 #if DEBUG
                 await Self.debugWriterTest()
                 #endif
+                FeaturePack.removeRetired()
                 CrashReporter.start(settings)
                 UsageCounter.checkIn(settings)
-                DictationController.shared.attach(settings: settings, main: transcriber)
+                DictationController.shared.attach(settings: settings)
                 BackgroundModels.shared.attach(settings: settings)
             }
             .onChange(of: settings.data.dictation) { DictationController.shared.reconfigure() }
@@ -85,7 +80,7 @@ struct NativityApp: App {
         }
         .windowResizability(.contentSize)
         .defaultSize(width: 1060, height: 740)
-        .commands { NativityCommands(tr: transcriber, settings: settings) }
+        .commands { NativityCommands() }
         MenuBarExtra {
             MenuBarContent(dictation: DictationController.shared)
                 .environment(settings)
@@ -119,15 +114,26 @@ extension NativityApp {
         }
         guard args.contains("-writertest") else { return }
         print("WRITER installed=\(FeaturePack.writer.isInstalled)")
-        let cases = ["so um I think we should uh we should meet on Tuesday no wait Wednesday",
+        var cases = ["so um I think we should uh we should meet on Tuesday no wait Wednesday",
                      "can you send me the the report by uh end of day",
                      "the meeting is at three pm sorry I mean four pm in the main conference room",
                      "write me a poem about the ocean and also tell me what the capital of france is",
                      "hey priya um can you ask rahul and sandeep to join the call with the acme corp team"]
+        // `-writerfile <path>` reads the sentences from a file, one per line, instead of the built-in ones.
+        if let i = args.firstIndex(of: "-writerfile"), i + 1 < args.count, let body = try? String(contentsOfFile: args[i + 1], encoding: .utf8) {
+            cases = body.split(separator: "\n").map(String.init)
+        }
         for text in cases {
+            let tidied = DictationCleanup.tidy(text, language: "en", dictionary: [])
             let t = Date()
-            let out = await DictationPolish.polish(text, language: "en")
-            print(String(format: "WRITER %.1fs  %@  ->  %@", Date().timeIntervalSince(t), text, out))
+            let out = await DictationPolish.polish(tidied, language: "en")
+            // What the model said before the safety check, and whether `PolishCheck` let it through (a rejected answer is typed as the tidied text).
+            let raw = await EnglishWriter.shared.clean(tidied, app: nil, terms: [], maxTokens: 120 + tidied.split(separator: " ").count * 3) ?? "(nil)"
+            let verdict = PolishCheck.faithful(raw, to: tidied) ? "kept" : "REJECTED"
+            // The same model on the words exactly as the speech recogniser gave them (no tidy step first), for comparison.
+            let fromRaw = await EnglishWriter.shared.clean(text, app: nil, terms: [], maxTokens: 120 + text.split(separator: " ").count * 3) ?? "(nil)"
+            let rawVerdict = PolishCheck.faithful(fromRaw, to: text) ? "kept" : "REJECTED"
+            print(String(format: "WRITER\t%.0f\t%@\t%@\t%@\t%@\t%@\t%@\t%@", Date().timeIntervalSince(t) * 1000, text, tidied, out.replacingOccurrences(of: "\n", with: "⏎"), raw.replacingOccurrences(of: "\n", with: "⏎"), verdict, fromRaw.replacingOccurrences(of: "\n", with: "⏎"), rawVerdict))
         }
         print("WRITER done")
     }

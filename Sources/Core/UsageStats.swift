@@ -6,9 +6,9 @@ enum StatsPeriod: String, CaseIterable, Identifiable {
     var title: String { "WORDS THIS \(rawValue.uppercased())" }
 }
 
-/// On-device usage analytics computed from saved transcripts, meetings, and voice typing history.
+/// On-device usage analytics computed from the voice typing history.
 struct UsageStats: Equatable {
-    enum Feature: String { case dictation = "Voice Typing", transcribe = "Transcribe", meetings = "Meetings" }
+    enum Feature: String { case dictation = "Voice Typing", meetings = "Meetings" }
 
     struct Period: Equatable {
         var buckets: [Int]
@@ -59,12 +59,10 @@ struct UsageStats: Equatable {
 
     @MainActor
     static func compute(now: Date = Date()) -> UsageStats {
-        let transcripts = TranscriptStore.shared.all()
-        let dictations = DictationController.shared.history
-        return compute(transcripts: transcripts, dictations: dictations, now: now)
+        compute(dictations: DictationController.shared.history, now: now)
     }
 
-    static func compute(transcripts: [SavedTranscript], dictations: [DictationRecord], now: Date = Date()) -> UsageStats {
+    static func compute(dictations: [DictationRecord], now: Date = Date()) -> UsageStats {
         var stats = UsageStats()
         let cal = Calendar.current
         var perLanguage: [StatsPeriod: [String: Int]] = [:]
@@ -113,20 +111,6 @@ struct UsageStats: Equatable {
             place(d.date, words: n, language: d.language, feature: .dictation)
         }
 
-        for t in transcripts {
-            stats.hasData = true
-            let n = t.segments.reduce(0) { $0 + words(in: $1.text) }
-            let starts = t.segments.compactMap(\.start)
-            let ends = t.segments.compactMap(\.end)
-            let duration = (starts.min() != nil && ends.max() != nil && ends.max()! > starts.min()!) ? (ends.max()! - starts.min()!) : 0
-            stats.totalSessions += 1
-            if offlineEngines.contains(t.engine.lowercased()) { stats.offlineSessions += 1 }
-            stats.totalWordsAllTime += n
-            allLanguages.insert(t.language)
-            markActivity(t.date, weight: n)
-            place(t.date, words: n, language: t.language, feature: t.isMeeting ? .meetings : .transcribe, duration: duration)
-        }
-
         stats.activeDays = activeDayStarts.count
         stats.distinctLanguages = allLanguages.count
 
@@ -160,7 +144,7 @@ struct UsageStats: Equatable {
         for period in StatsPeriod.allCases {
             stats.periods[period]!.languages = (perLanguage[period] ?? [:]).sorted { $0.value > $1.value }.prefix(5).map { LanguageWords(id: $0.key, words: $0.value) }
             var best: (Feature, Int)?
-            for f in [Feature.dictation, .transcribe, .meetings] {
+            for f in [Feature.dictation, .meetings] {
                 let n = counts[period]?[f] ?? 0
                 if n > (best?.1 ?? 0) { best = (f, n) }
             }

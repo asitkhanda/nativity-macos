@@ -37,29 +37,8 @@ enum LicenseCatalog {
                          author: "Udgam Labs.", kind: .apache2, link: "https://huggingface.co/udgamlabs/Shruti"),
             LicenseEntry(name: "Cactus runtime", role: "Runs the Shruti models on the \(Platform.device).",
                          author: "Cactus Compute.", kind: .apache2, link: "https://huggingface.co/Cactus-Compute/cactus"),
-            LicenseEntry(name: "ONNX Runtime", role: "Runs the speech and translation models.",
+            LicenseEntry(name: "ONNX Runtime", role: "Runs the speech models.",
                          author: "Microsoft.", kind: .mit, holder: "Microsoft Corporation", link: "https://github.com/microsoft/onnxruntime"),
-        ]),
-        Group(title: "Translation", entries: [
-            LicenseEntry(name: "IndicTrans2", role: "Translation between Indian languages and English. The models are int8 ONNX conversions by hari31416.",
-                         author: "AI4Bharat.", kind: .mit, holder: "AI4Bharat", link: "https://github.com/AI4Bharat/IndicTrans2"),
-            LicenseEntry(name: "IndicTransToolkit", role: "How text is prepared for the translation models. Ported to Swift.",
-                         author: "Varun Gumma and contributors.", kind: .mit, holder: "Varun Gumma", link: "https://github.com/VarunGumma/IndicTransToolkit"),
-            LicenseEntry(name: "Indic NLP Library", role: "Normalising and converting between Indian scripts. Ported to Swift.",
-                         author: "Anoop Kunchukuttan.", kind: .mit, holder: "2013-present Anoop Kunchukuttan",
-                         link: "https://github.com/anoopkunchukuttan/indic_nlp_library"),
-            LicenseEntry(name: "SacreMoses", role: "Splitting and joining English text for the translation models. Ported to Swift.",
-                         author: "alvations and contributors, after the Moses tools.", kind: .mit, holder: "2020 alvations",
-                         link: "https://github.com/hplt-project/sacremoses"),
-        ]),
-        Group(title: "Speaker separation", entries: [
-            LicenseEntry(name: "WeSpeaker", role: "Tells voices apart. Credit: the speaker embedding model is WeSpeaker, converted to Core ML by FluidInference, used under CC BY 4.0.",
-                         author: "WeSpeaker authors.", kind: .ccBy4, link: "https://github.com/wenet-e2e/wespeaker"),
-            LicenseEntry(name: "pyannote segmentation", role: "Finds where each person speaks.",
-                         author: "Hervé Bredin and contributors.", kind: .mit, holder: "CNRS",
-                         link: "https://huggingface.co/pyannote/segmentation-3.0"),
-            LicenseEntry(name: "FluidAudio models", role: "The Core ML versions of the two models above.",
-                         author: "FluidInference.", kind: .apache2, link: "https://github.com/FluidInference/FluidAudio"),
         ]),
         Group(title: "Icons", entries: [
             LicenseEntry(name: "Hugeicons", role: "The icons on the Mac, from the free stroke rounded set.",
@@ -71,6 +50,8 @@ enum LicenseCatalog {
             LicenseEntry(name: "transcribe.cpp", role: "The open engine that runs the English model on the Mac's GPU. From the Handy project.",
                          author: "The transcribe.cpp authors.", kind: .mit, holder: "2026 The transcribe.cpp authors",
                          link: "https://github.com/handy-computer/transcribe.cpp"),
+            LicenseEntry(name: "Muesli dictation clean-up", role: "Removes ums and false starts on a Mac without Apple Intelligence. A fine-tune of Qwen3.5-0.8B by Muesli, which is itself by the Qwen team at Alibaba Cloud.",
+                         author: "Muesli, and the Qwen team, Alibaba Cloud.", kind: .apache2, link: "https://huggingface.co/Muesli-HQ/qwen35-0.8b-muesli-cleanup-v15-mlx-8bit"),
         ]),
         Group(title: "Voice detection", entries: [
             LicenseEntry(name: "Silero VAD", role: "Tells speech from other sounds, so the Indian-language models are not made to read a ringing phone or a knock.",
@@ -81,7 +62,7 @@ enum LicenseCatalog {
             LicenseEntry(name: "Kubai Icons", role: "The animated icons.",
                          author: "Kubai087 and the Kubai Icons contributors.", kind: .mit, holder: "2026 Kubai087 and the Kubai Icons contributors",
                          link: "https://icons.kubai.design"),
-            LicenseEntry(name: "Voice Glow and Border Beam", role: "The thin gradient visualizer and its mic button.",
+            LicenseEntry(name: "Voice Glow and Border Beam", role: "The glow around the dictation pill, and the Theme preview.",
                          author: "Jakub Antalik.", kind: .mit, holder: "2026 Jakub Antalik", link: "https://github.com/Jakubantalik/Libraries.dev"),
         ]),
     ]
@@ -190,7 +171,7 @@ struct LicenseDetail: View {
 
             This work is used under the Creative Commons Attribution 4.0 International licence. You may share and adapt it for any purpose, even commercially, as long as you give appropriate credit, link to the licence, and say if changes were made.
 
-            Credit: WeSpeaker speaker embeddings, converted to Core ML by FluidInference. The conversion is a change to the original.
+            Credit: NVIDIA Parakeet TDT 0.6B v2, in the GGUF form published by the Handy project. The conversion to that form is a change to the original.
 
             Full licence: https://creativecommons.org/licenses/by/4.0/legalcode
             """

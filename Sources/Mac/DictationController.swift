@@ -4,7 +4,7 @@ import SwiftUI
 
 /// Dictate anywhere: hold a key, speak, let go, and the words are typed into whatever app you are in.
 ///
-/// It owns its own `Transcriber`, apart from the one on the main screen, so a dictation never touches what is written there.
+/// It owns its own `Transcriber`.
 @MainActor @Observable
 final class DictationController {
     static let shared = DictationController()
@@ -31,7 +31,6 @@ final class DictationController {
     private(set) var transcriber: Transcriber = DictationController.makeTranscriber()
     private static func makeTranscriber() -> Transcriber {
         let t = Transcriber()
-        t.savesTranscripts = false
         t.forDictation = true
         return t
     }
@@ -41,7 +40,6 @@ final class DictationController {
     @ObservationIgnored private var typingChain: Task<Void, Never>?
 
     @ObservationIgnored private var settings: AppSettings?
-    @ObservationIgnored private var main: Transcriber?
     @ObservationIgnored private let hotkey = HotkeyMonitor()
     @ObservationIgnored private var pressedAt: TimeInterval = -1e9
     @ObservationIgnored private var releasedAt: TimeInterval = -1e9
@@ -60,9 +58,8 @@ final class DictationController {
 
     // MARK: Setup
 
-    func attach(settings: AppSettings, main: Transcriber) {
+    func attach(settings: AppSettings) {
         self.settings = settings
-        self.main = main
         if history.isEmpty { history = Self.load() }
         if panel == nil {
             panel = FloatingPanel(size: DictationPill.panelSize(liveText: settings.dictation.liveText), anchor: .bottomCenter(inset: 8), clickThrough: true,
@@ -264,7 +261,6 @@ final class DictationController {
     private func begin(locked: Bool) {
         guard let settings else { return }
         resetTask?.cancel()
-        if let main, main.isActive { fail("Stop listening in the Nativity window first."); return }
         generation += 1
         target = NSWorkspace.shared.frontmostApplication
         targetName = target?.localizedName
@@ -332,6 +328,9 @@ final class DictationController {
         let targetName = self.targetName
         let previous = typingChain
         let job = Task { @MainActor in
+            #if DEBUG
+            let timing0 = Date()
+            #endif
             await t.stop()
             // The speech model closes by itself once it has said the last words; don't wait forever.
             var waited = 0.0
@@ -340,6 +339,9 @@ final class DictationController {
             while t.status != .idle, waited < limit { try? await Task.sleep(for: .milliseconds(10)); waited += 0.01 }
             let raw = t.text
             let error = t.error
+            #if DEBUG
+            let timingStt = Date().timeIntervalSince(timing0)
+            #endif
             t.clear()
             t.releaseMicrophone()
             // Typed in the order spoken: wait for an earlier dictation that is still being typed.
@@ -355,6 +357,9 @@ final class DictationController {
                 if current() { fail(error ?? "Didn't catch anything.") }
                 return
             }
+            #if DEBUG
+            let timingPolish0 = Date()
+            #endif
             if d.polish {
                 var context: DictationPolish.Context?
                 if settings.experimental.usesSmartCleanup {
@@ -375,6 +380,7 @@ final class DictationController {
             #if DEBUG
             // `NV_NO_INSERT=1` (with `-dictate`) keeps the text out of the front app and writes it to the file named by NV_RESULT_FILE.
             if ProcessInfo.processInfo.environment["NV_NO_INSERT"] != nil {
+                print(String(format: "NVTIMING\tstt_ms=%.0f\tpolish_ms=%.0f\ttotal_ms=%.0f\traw=%@", timingStt * 1000, Date().timeIntervalSince(timingPolish0) * 1000, Date().timeIntervalSince(timing0) * 1000, raw))
                 if let file = ProcessInfo.processInfo.environment["NV_RESULT_FILE"] { try? text.write(toFile: file, atomically: true, encoding: .utf8) }
                 if d.sounds { Self.play(Self.pop) }
                 if current() { set(.done("Typed")); scheduleReset(after: 0.9) }

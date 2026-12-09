@@ -20,7 +20,7 @@ final class DictationContext {
     private(set) var apps: [String: Int]
     /// A term is only passed on once it has been said this many times, so a one-off name is not mistaken for a habit.
     static let minimumCount = 2
-    private static let maxTerms = 200
+    private static let maxTerms = LearnedBundle.maxTerms
 
     private init() {
         let stored = (try? JSONDecoder().decode(Stored.self, from: Data(contentsOf: Self.url))) ?? Stored()
@@ -59,6 +59,27 @@ final class DictationContext {
             terms.removeLast(terms.count - Self.maxTerms)
         }
         save()
+    }
+
+    /// Adds what came from an exported file, keeping everything already here. See `LearnedBundle.merge`.
+    func merge(_ incoming: LearnedBundle, dictionary: inout [DictionaryEntry]) -> LearnedBundle.Summary {
+        var mine = terms.map { LearnedBundle.Term(word: $0.word, count: $0.count, last: $0.last) }
+        var entries = dictionary.map { LearnedBundle.Entry(heard: $0.heard, write: $0.write) }
+        let summary = LearnedBundle.merge(incoming, terms: &mine, apps: &apps, dictionary: &entries)
+        terms = mine.map { Term(word: $0.word, count: $0.count, last: $0.last) }
+        for e in entries where !dictionary.contains(where: { $0.heard.lowercased() == e.heard.lowercased() }) { dictionary.append(DictionaryEntry(heard: e.heard, write: e.write)) }
+        save()
+        return summary
+    }
+
+    /// Everything that can be carried to another Mac, as the person's dictionary plus what has been learned.
+    func exportBundle(dictionary: [DictionaryEntry]) -> LearnedBundle {
+        var bundle = LearnedBundle()
+        bundle.appVersion = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String
+        bundle.terms = terms.map { LearnedBundle.Term(word: $0.word, count: $0.count, last: $0.last) }
+        bundle.apps = apps
+        bundle.dictionary = dictionary.map { LearnedBundle.Entry(heard: $0.heard, write: $0.write) }
+        return bundle
     }
 
     func remove(_ term: Term) { terms.removeAll { $0.id == term.id }; save() }

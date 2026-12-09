@@ -31,7 +31,7 @@ packages:
   # A vendored copy: Microsoft's repository for it no longer exists.
   onnxruntime:
     path: Packages/onnxruntime-swift-package-manager
-  # Runs the English writing model (Qwen3.5) on the Mac's GPU, for dictation clean-up and meeting notes without Apple Intelligence.
+  # Runs the English dictation clean-up model (a Qwen3.5-0.8B fine-tune) on the Mac's GPU, without Apple Intelligence.
   mlx-swift-lm:
     url: https://github.com/ml-explore/mlx-swift-lm
     minorVersion: 3.32.3
