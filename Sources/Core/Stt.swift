@@ -16,10 +16,13 @@ struct SttOptions {
     var sarvamDictate = false
     /// What was heard, and what to write instead, sent to Sarvam Dictate as its custom vocabulary.
     var vocabulary: [(heard: String, write: String)] = []
-    /// Dictation into another app: nothing is shown while the person speaks, and the text is typed once, when the key is let go.
+    /// Dictation into another app: the text is typed once, when the key is let go. Nothing is shown while the person speaks, unless `livePreview` is on.
     var forDictation = false
     /// Dictation in an Indian language, typed in English letters.
     var englishLetters = false
+    /// Dictation only, English only: while the person speaks, the audio so far is read every second as a quick draft and sent as `onPartial`,
+    /// for the pill to show. The text that is typed still comes from the one full read when the key is let go, so the draft cannot change it.
+    var livePreview = false
 }
 
 /// Callbacks always arrive on the main queue.
@@ -352,7 +355,7 @@ func makeSession(provider: Provider, options: SttOptions, handlers: SttHandlers)
     case .offline:
         let catalog = OfflineCatalog.shared
         let language = options.language.id
-        if language == "en", options.appleEnglish, #available(macOS 26.0, iOS 26.0, *) { return AppleEnglishSession(handlers: handlers) }
+        if language == "en", options.appleEnglish, #available(macOS 26.0, iOS 26.0, *) { return AppleEnglishSession(handlers: handlers, livePreview: options.livePreview) }
         // English letters in a language our rules do not cover (Nepali, Urdu, Kashmiri, Maithili): Apple's model writes it that way itself.
         if options.forDictation, options.englishLetters, language != "en", !IndicRoman.supports(language), #available(macOS 26.0, iOS 26.0, *),
            AppleSpeech.languages.contains(language) {
@@ -361,7 +364,7 @@ func makeSession(provider: Provider, options: SttOptions, handlers: SttHandlers)
         // The caller has already checked the model is installed; this only finds where it lives.
         let package = catalog.package(options.offlineTier, language: language) ?? catalog.package(.accurate, language: language)!
         let directory = OfflineModelStore.directory(package.id)
-        if package.tier == .english { return EnglishSession(package: package, directory: directory, handlers: handlers) }
+        if package.tier == .english { return EnglishSession(package: package, directory: directory, handlers: handlers, livePreview: options.livePreview) }
         // Dictation types its text once, at the end, so the recording is read whole instead of streamed: far fewer lost words.
         if options.forDictation {
             let reader: OfflineDictationSession.Reader = package.tier == .lite

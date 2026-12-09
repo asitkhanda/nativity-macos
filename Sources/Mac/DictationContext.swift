@@ -14,17 +14,19 @@ final class DictationContext {
         var last: Date
         var id: String { word.lowercased() }
     }
-    struct Stored: Codable { var terms: [Term] = []; var apps: [String: Int] = [:] }
+    /// `seeded`: the history already on the Mac has been read once (optional so files from older versions still load).
+    struct Stored: Codable { var terms: [Term] = []; var apps: [String: Int] = [:]; var seeded: Bool? }
 
     private(set) var terms: [Term]
     private(set) var apps: [String: Int]
+    private var seeded: Bool
     /// A term is only passed on once it has been said this many times, so a one-off name is not mistaken for a habit.
     static let minimumCount = 2
     private static let maxTerms = LearnedBundle.maxTerms
 
     private init() {
         let stored = (try? JSONDecoder().decode(Stored.self, from: Data(contentsOf: Self.url))) ?? Stored()
-        terms = stored.terms; apps = stored.apps
+        terms = stored.terms; apps = stored.apps; seeded = stored.seeded ?? false
     }
 
     /// The learned words worth telling the model about, most used first.
@@ -36,18 +38,7 @@ final class DictationContext {
     /// ("iOS", "SwiftUI"), acronyms, words with digits, and capitalised words that are not at the start of a sentence.
     func learn(from text: String, app: String?) {
         if let app, !app.isEmpty { apps[app, default: 0] += 1 }
-        var atStart = true
-        var found = Set<String>()
-        for raw in text.split(separator: " ", omittingEmptySubsequences: true) {
-            let word = raw.trimmingCharacters(in: .punctuationCharacters)
-            defer { if let last = raw.last { atStart = ".?!\n".contains(last) } }
-            guard word.count >= 2, word.allSatisfy({ $0.isLetter || $0.isNumber }), word.first?.isASCII == true else { continue }
-            let upper = word.filter(\.isUppercase).count
-            let looksTechnical = (upper >= 1 && word.dropFirst().contains(where: \.isUppercase)) || word.contains(where: \.isNumber)
-            let acronym = word.count >= 2 && upper == word.count && word.count <= 6 && word != "I"
-            let name = !atStart && word.first!.isUppercase && upper == 1 && word != "I" && word.count >= 3
-            if looksTechnical || acronym || name { found.insert(word) }
-        }
+        let found = LearnedBundle.candidateWords(in: text)
         guard !found.isEmpty else { save(); return }
         let now = Date()
         for word in found {
@@ -82,6 +73,27 @@ final class DictationContext {
         return bundle
     }
 
+    /// Reads the dictations already on this Mac once, so learning starts from everything said so far instead of from nothing. It runs when
+    /// Smart clean-up is on, and not again after that (so "Forget everything" stays forgotten). Counts take the higher of what is here and
+    /// what the history shows, so a dictation that was already learned live is not counted twice.
+    func seedFromHistoryIfNeeded(_ records: [DictationRecord], enabled: Bool) {
+        guard enabled, !seeded else { return }
+        seeded = true
+        let english = records.filter { $0.language == "en" }.map { (text: $0.text, app: $0.app, date: $0.date) }
+        guard !english.isEmpty else { save(); return }
+        let learned = LearnedBundle.learnedFromHistory(english)
+        for t in learned.terms {
+            if let i = terms.firstIndex(where: { $0.id == t.word.lowercased() }) { terms[i].count = max(terms[i].count, t.count); terms[i].last = max(terms[i].last, t.last) }
+            else { terms.append(Term(word: t.word, count: t.count, last: t.last)) }
+        }
+        for (app, n) in learned.apps { apps[app] = max(apps[app] ?? 0, n) }
+        if terms.count > Self.maxTerms {
+            terms.sort { ($0.count, $0.last) > ($1.count, $1.last) }
+            terms.removeLast(terms.count - Self.maxTerms)
+        }
+        save()
+    }
+
     func remove(_ term: Term) { terms.removeAll { $0.id == term.id }; save() }
     func clear() { terms = []; apps = [:]; save() }
     var learnedCount: Int { terms.filter { $0.count >= Self.minimumCount }.count }
@@ -95,7 +107,7 @@ final class DictationContext {
 
     private func save() {
         var url = Self.url
-        try? JSONEncoder().encode(Stored(terms: terms, apps: apps)).write(to: url, options: .atomic)
+        try? JSONEncoder().encode(Stored(terms: terms, apps: apps, seeded: seeded)).write(to: url, options: .atomic)
         try? FileManager.default.setAttributes([.posixPermissions: 0o600], ofItemAtPath: url.path)
         var values = URLResourceValues(); values.isExcludedFromBackup = true
         try? url.setResourceValues(values)

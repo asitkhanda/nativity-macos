@@ -120,16 +120,30 @@ struct MacShell: View {
                 if a[i + 1] == "recent" { page = .recent }
                 if a[i + 1] == "insights" { page = .insights }
             }
+            // `-livetext` switches "Show words in the pill while I speak" on (use with `-scratch`).
+            if a.contains("-livetext") { settings.dictation.liveText = true }
+            // `-apple` reads English with Apple's speech model instead of Parakeet (use with `-scratch`).
+            if a.contains("-apple") { settings.dictation.englishEngine = .apple }
+            // `-dictseed 300` fills the dictionary with test entries, to check a long list (use with `-scratch`).
+            if let i = a.firstIndex(of: "-dictseed"), i + 1 < a.count, let n = Int(a[i + 1]) {
+                settings.dictation.dictionary = (1...max(1, n)).map { DictionaryEntry(heard: "heard word \($0)", write: "Written\($0)") }
+            }
             // `-sub offline` / `-sub sarvam` opens a page one level down, for checking it.
             if let i = a.firstIndex(of: "-sub"), i + 1 < a.count {
                 let sub = a[i + 1]
-                page = ["support": .about, "licences": .about, "whatsnew": .about][sub] ?? .model
+                page = ["support": .about, "licences": .about, "whatsnew": .about, "dictionary": .voiceTyping, "typing": .voiceTyping, "pill": .voiceTyping, "speech": .voiceTyping, "privacy": .voiceTyping, "permissions": .voiceTyping][sub] ?? .model
                 // After the page change has cleared the stack.
                 DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
                     switch sub {
                     case "offline": stack = [AnyView(OfflineServicePage())]
                     case "sarvam": stack = [AnyView(OnlineServicePage(provider: .sarvam))]
                     case "support": stack = [AnyView(SupportPage())]
+                    case "dictionary": stack = [AnyView(DictionaryPage())]
+                    case "typing": stack = [AnyView(TypingPage())]
+                    case "pill": stack = [AnyView(PillAndSoundsPage())]
+                    case "speech": stack = [AnyView(SpeechAndMicrophonePage())]
+                    case "privacy": stack = [AnyView(PrivacyAndDataPage())]
+                    case "permissions": stack = [AnyView(PermissionsPage())]
                     case "licences": stack = [AnyView(LicensesPage())]
                     case "whatsnew": stack = [AnyView(WhatsNewPage())]
                     default: break

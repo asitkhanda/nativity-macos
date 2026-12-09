@@ -73,6 +73,7 @@
 		83179230807171B3144C1B60 /* MLXHuggingFace in Frameworks */ = {isa = PBXBuildFile; productRef = B25E2B5FE81F06599FA5B526 /* MLXHuggingFace */; };
 		8525DC42163F0B57A83D07E1 /* OfflineViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = DC34DE3698D1D9D2AF3332CE /* OfflineViews.swift */; };
 		87D25685C4514FC2203724E9 /* AboutPage.swift in Sources */ = {isa = PBXBuildFile; fileRef = 632A66218A58D1764FFD64EE /* AboutPage.swift */; };
+		89AA923476160C5F62079E36 /* DictationSubPages.swift in Sources */ = {isa = PBXBuildFile; fileRef = AC6E811F0573E6AE704B17D9 /* DictationSubPages.swift */; };
 		8A32291FB13CFD8F81362B19 /* LearnedTransfer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0B69C27C3FE64C6FA3B6F4DC /* LearnedTransfer.swift */; };
 		8B9BB7C5661921840F930865 /* DictationContext.swift in Sources */ = {isa = PBXBuildFile; fileRef = E80E6448560CA24341534228 /* DictationContext.swift */; };
 		906D9CC27220AA2B2A1E7DEB /* WhatsNewPage.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9E17300AD139DD8BADC50C01 /* WhatsNewPage.swift */; };
@@ -219,6 +220,7 @@
 		A936472EA672C15CD02033BB /* FeaturePacks.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FeaturePacks.swift; sourceTree = "<group>"; };
 		A981B38A6466034A70833BFC /* KeyView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KeyView.swift; sourceTree = "<group>"; };
 		AA6FC871FCE2248827AABA53 /* SpeechSegmenter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SpeechSegmenter.swift; sourceTree = "<group>"; };
+		AC6E811F0573E6AE704B17D9 /* DictationSubPages.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DictationSubPages.swift; sourceTree = "<group>"; };
 		AD445D043BDF517A36B5CEB0 /* WelcomeArt.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WelcomeArt.swift; sourceTree = "<group>"; };
 		B511551323DFE110F7BE241B /* HugeIcon.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HugeIcon.swift; sourceTree = "<group>"; };
 		B71115934565D7321E8331B4 /* OfflineModelStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OfflineModelStore.swift; sourceTree = "<group>"; };
@@ -299,6 +301,7 @@
 				83EEFA10F12F83416531883A /* DictationModelRow.swift */,
 				E1A9B7212800B3287742A510 /* DictationPage.swift */,
 				92A6430F5870ED33393E044C /* DictationPill.swift */,
+				AC6E811F0573E6AE704B17D9 /* DictationSubPages.swift */,
 				35486DA58B9216C595EFC686 /* EnglishCompare.swift */,
 				C75E72CC4913A3315946EBEC /* EnglishWriter.swift */,
 				90071BFD1085F9BA1D0BD5ED /* Entrance.swift */,
@@ -629,6 +632,7 @@
 				6621BD297240A3AA5DE64324 /* DictationPage.swift in Sources */,
 				EBDF8F662430170A9037214F /* DictationPill.swift in Sources */,
 				F69C7C7F2D3DB3F5AF7C8050 /* DictationSession.swift in Sources */,
+				89AA923476160C5F62079E36 /* DictationSubPages.swift in Sources */,
 				6A99512EAE2CA3C5509C0A1D /* EnglishCompare.swift in Sources */,
 				FE4BD3534E3273FADB56958A /* EnglishSession.swift in Sources */,
 				D39DB8C786700155E15CC767 /* EnglishWriter.swift in Sources */,

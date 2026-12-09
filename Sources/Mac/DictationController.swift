@@ -61,6 +61,7 @@ final class DictationController {
     func attach(settings: AppSettings) {
         self.settings = settings
         if history.isEmpty { history = Self.load() }
+        DictationContext.shared.seedFromHistoryIfNeeded(history, enabled: settings.experimental.usesSmartCleanup)
         if panel == nil {
             panel = FloatingPanel(size: DictationPill.panelSize(liveText: settings.dictation.liveText), anchor: .bottomCenter(inset: 8), clickThrough: true,
                                   content: DictationPill(controller: self, settings: settings))
@@ -122,6 +123,13 @@ final class DictationController {
         guard settings.data.provider == .offline else { return }
         if AppleSpeech26.needsRefresh { AppleSpeech26.refresh() }
         let language = settings.data.language
+        if language == "en", settings.usesAppleEnglish {
+            // Apple's model is the one in use: nothing of ours to load, but its language must be on this Mac before the first dictation.
+            guard warmedKey != "en-apple" else { return }
+            warmedKey = "en-apple"
+            if #available(macOS 26.0, *) { Task { await AppleSpeech.prepareEnglish() } }
+            return
+        }
         if language == "en" {
             guard warmedKey != "en", let package = OfflineCatalog.shared.package(.english, language: "en"), OfflineModelStore.shared.isInstalled(package) else { return }
             warmedKey = "en"

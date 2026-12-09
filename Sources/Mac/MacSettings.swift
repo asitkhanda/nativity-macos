@@ -96,8 +96,9 @@ struct DictationSettings: Codable, Equatable {
     /// Show the words in the pill as they are heard. Off by default: like Granola and Wispr Flow, the text appears all at once
     /// when you finish, already tidied, instead of flickering while you speak.
     var liveText = false
-    /// The model that reads English. Parakeet unless the person chooses Apple's.
-    var englishEngine: EnglishModelChoice = .parakeet
+    /// The model that reads English. Apple's where this Mac has it (macOS 26 and later), because it is very quick; on an older Mac
+    /// `usesAppleEnglish` is false and Parakeet reads instead. People who do not like the words can switch to Parakeet in Settings.
+    var englishEngine: EnglishModelChoice = .apple
     /// Which microphone to record from: "builtin" (the Mac's own, always, unless the person picks another), "default" (whatever macOS
     /// has chosen), or a device's id.
     var microphone = "builtin"

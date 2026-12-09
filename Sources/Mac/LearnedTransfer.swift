@@ -128,4 +128,43 @@ struct LearnedBundle: Codable, Equatable {
         }
         return s
     }
+
+    // MARK: What counts as worth learning
+
+    /// The words in a dictation that look like names or technical terms: capitals inside a word ("iOS", "SwiftUI"), short all-capital
+    /// acronyms, words with digits, and capitalised words that are not at the start of a sentence ("Priya", "Friday"). Ordinary words
+    /// are never learned. This is the rule Smart clean-up has always used, here so it can be tested and reused for the history.
+    static func candidateWords(in text: String) -> Set<String> {
+        var atStart = true
+        var found = Set<String>()
+        for raw in text.split(separator: " ", omittingEmptySubsequences: true) {
+            let word = raw.trimmingCharacters(in: .punctuationCharacters)
+            defer { if let last = raw.last { atStart = ".?!\n".contains(last) } }
+            guard word.count >= 2, word.allSatisfy({ $0.isLetter || $0.isNumber }), word.first?.isASCII == true else { continue }
+            let upper = word.filter(\.isUppercase).count
+            let looksTechnical = (upper >= 1 && word.dropFirst().contains(where: \.isUppercase)) || word.contains(where: \.isNumber)
+            let acronym = word.count >= 2 && upper == word.count && word.count <= 6 && word != "I"
+            let name = !atStart && word.first!.isUppercase && upper == 1 && word != "I" && word.count >= 3
+            if looksTechnical || acronym || name { found.insert(word) }
+        }
+        return found
+    }
+
+    /// What the dictations already on this Mac would have taught Nativity, counted the same way as live learning: one count per dictation
+    /// for each word and for the app it was typed into. English dictations only.
+    static func learnedFromHistory(_ records: [(text: String, app: String?, date: Date)]) -> (terms: [Term], apps: [String: Int]) {
+        var counts: [String: (word: String, count: Int, last: Date)] = [:]
+        var apps: [String: Int] = [:]
+        for r in records.sorted(by: { $0.date < $1.date }) {
+            if let app = r.app, !app.isEmpty { apps[app, default: 0] += 1 }
+            for word in candidateWords(in: r.text) {
+                let key = word.lowercased()
+                if let have = counts[key] { counts[key] = (have.word, have.count + 1, max(have.last, r.date)) }
+                else { counts[key] = (word, 1, r.date) }
+            }
+        }
+        let terms = counts.values.map { Term(word: $0.word, count: $0.count, last: $0.last) }
+            .sorted { ($0.count, $0.last) > ($1.count, $1.last) }
+        return (Array(terms.prefix(maxTerms)), apps)
+    }
 }

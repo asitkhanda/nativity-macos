@@ -35,6 +35,13 @@ enum AppleSpeech {
         languages = Set(found)
     }
 
+    /// Gets Apple's English ready before the first dictation, which would otherwise wait for its one-time language download. Quiet if it is
+    /// already there or cannot be had; the session itself still asks for it if this did not finish.
+    static func prepareEnglish() async {
+        guard let found = await locale(for: "en"), !(await isInstalled(found)) else { return }
+        try? await install(found)
+    }
+
     static func isInstalled(_ locale: Locale) async -> Bool {
         await SpeechTranscriber.installedLocales.contains { $0.identifier(.bcp47) == locale.identifier(.bcp47) }
     }
@@ -95,12 +102,18 @@ final class AppleEnglishSession: SttSession {
     private var locale: Locale?
     private static let maxSamples = sampleRate * 60 * 20
 
+    // The live words in the pill (see `SttOptions.livePreview`): a draft only; the typed text is the one full read in `finish`.
+    private let livePreview: Bool
+    private var previewTask: Task<Void, Never>?
+    private var finalReady = false   // main actor only
+
     var finishGrace: TimeInterval { 60 }
 
     /// English, or an Indian language, which Apple's model writes in English letters ("main kal office jaunga").
-    init(language: String = "en", handlers: SttHandlers) {
+    init(language: String = "en", handlers: SttHandlers, livePreview: Bool = false) {
         self.handlers = handlers
         self.language = language
+        self.livePreview = livePreview && language == "en"
         Task { [weak self] in
             guard let found = await AppleSpeech.locale(for: language) else { self?.fail(AppleSpeech.Failure.unsupported); return }
             do {
@@ -110,6 +123,7 @@ final class AppleEnglishSession: SttSession {
                 guard let self, !self.closed else { return }
                 self.locale = found
                 self.handlers.onStarted()
+                self.startPreview()
             }
         }
     }
@@ -130,6 +144,7 @@ final class AppleEnglishSession: SttSession {
     }
 
     func finish() {
+        previewTask?.cancel(); previewTask = nil
         lock.lock(); let audio = samples; samples = []; lock.unlock()
         guard let locale, audio.count >= sampleRate * 3 / 10, SpeechCheck.shared.hasSpeech(audio) else { Task { @MainActor in self.closeNow() }; return }
         Task { [weak self] in
@@ -139,6 +154,8 @@ final class AppleEnglishSession: SttSession {
             if self?.language != "en" { text = Self.texting(text) }
             await MainActor.run {
                 guard let self, !self.closed else { return }
+                self.finalReady = true
+                self.handlers.onPartial("")
                 if let failure { self.handlers.onError((failure as? LocalizedError)?.errorDescription ?? "Apple's speech model could not read that.") }
                 else if !text.isEmpty { self.handlers.onDelta(text + "\n") }
                 self.closeNow()
@@ -157,13 +174,41 @@ final class AppleEnglishSession: SttSession {
     }
 
     func close() {
+        previewTask?.cancel(); previewTask = nil
         lock.lock(); samples = []; lock.unlock()
         Task { @MainActor in self.closeNow() }
+    }
+
+    /// Every second, reads the newest ten seconds as the pill's draft (Apple's model has no live mode here, so it is read the same way
+    /// as the final text, just on a short stretch). One read at a time; a slow one just means fewer drafts.
+    @MainActor private func startPreview() {
+        guard livePreview, previewTask == nil, let locale else { return }
+        previewTask = Task { [weak self] in
+            var covered = 0
+            while !Task.isCancelled {
+                try? await Task.sleep(for: .seconds(1.2))
+                guard let self, !Task.isCancelled else { return }
+                self.lock.lock()
+                let count = self.samples.count
+                let window = Array(self.samples.suffix(sampleRate * 10))
+                self.lock.unlock()
+                guard count >= sampleRate, count - covered >= sampleRate / 2 else { continue }
+                covered = count
+                guard await MainActor.run(body: { SpeechCheck.shared.hasSpeech(window) }) else { continue }
+                guard let text = try? await AppleSpeech.transcribe(window, locale: locale).trimmingCharacters(in: .whitespacesAndNewlines), !text.isEmpty, !Task.isCancelled else { continue }
+                await MainActor.run {
+                    guard !self.closed, !self.finalReady else { return }
+                    self.handlers.onPartial(text)
+                }
+            }
+        }
     }
 
     @MainActor private func closeNow() {
         guard !closed else { return }
         closed = true
+        previewTask?.cancel(); previewTask = nil
+        handlers.onPartial("")
         handlers.onClose()
     }
 }

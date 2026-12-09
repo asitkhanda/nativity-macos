@@ -74,6 +74,17 @@ final class EnglishSession: SttSession {
     private var samples: [Float] = []    // engine queue only
     private var dropped = false          // engine queue only
 
+    // The live words in the pill (see `SttOptions.livePreview`). They are only a draft: the text that is typed is the one full read in `finish`.
+    private let livePreview: Bool
+    private var previewTimer: DispatchSourceTimer?      // engine queue only
+    private var previewSession: TranscribeCpp.Session?  // engine queue only; kept apart from the one the full read uses
+    private var previewedUpTo = 0                       // engine queue only: how many samples the last draft covered
+    private var finishing = false                       // engine queue only
+    private var finalReady = false                      // main queue only: once the full read is in, late drafts are dropped
+    /// A draft reads the last ten seconds only, so it stays quick however long the person talks; the pill shows just the newest words.
+    private static let previewWindow = sampleRate * 10
+    private static let previewMinNew = sampleRate / 2
+
     /// Reading a long recording takes a while, so the person is given longer than for the other models.
     var finishGrace: TimeInterval { 60 }
 
@@ -82,14 +93,16 @@ final class EnglishSession: SttSession {
     /// A recording shorter than this is a stray tap, not speech.
     private static let minSamples = sampleRate * 3 / 10
 
-    init(package: OfflinePackage, directory: URL, handlers: SttHandlers) {
+    init(package: OfflinePackage, directory: URL, handlers: SttHandlers, livePreview: Bool = false) {
         self.handlers = handlers
+        self.livePreview = livePreview
         engine.load(package: package, directory: directory) { [weak self] result in
             guard let self else { return }
             switch result {
             case .success(let model):
                 self.model = model
                 self.preallocatedSession = try? model.session()
+                self.startPreview()
                 DispatchQueue.main.async { if !self.closed { self.handlers.onStarted() } }
             case .failure(let error):
                 DispatchQueue.main.async {
@@ -116,6 +129,8 @@ final class EnglishSession: SttSession {
     func finish() {
         engine.queue.async { [weak self] in
             guard let self else { return }
+            self.finishing = true
+            self.stopPreview()
             let audio = self.samples
             self.samples = []
             guard let model = self.model, audio.count >= Self.minSamples else {
@@ -141,6 +156,8 @@ final class EnglishSession: SttSession {
             self.engine.scheduleUnload()
             DispatchQueue.main.async {
                 guard !self.closed else { return }
+                self.finalReady = true
+                self.handlers.onPartial("")
                 if let failure { self.handlers.onError(failure) } else if !text.isEmpty { self.handlers.onDelta(text + "\n") }
                 self.closeNow()
             }
@@ -148,13 +165,51 @@ final class EnglishSession: SttSession {
     }
 
     func close() {
-        engine.queue.async { [weak self] in self?.samples = []; self?.preallocatedSession = nil; self?.model = nil }
+        engine.queue.async { [weak self] in self?.finishing = true; self?.stopPreview(); self?.samples = []; self?.preallocatedSession = nil; self?.model = nil }
         DispatchQueue.main.async { self.closeNow() }
+    }
+
+    // MARK: Live words
+
+    /// Every second, reads the newest stretch of audio and sends it as the pill's draft. Engine queue only.
+    private func startPreview() {
+        guard livePreview, previewTimer == nil else { return }
+        let timer = DispatchSource.makeTimerSource(queue: engine.queue)
+        timer.schedule(deadline: .now() + 1.0, repeating: 1.0)
+        timer.setEventHandler { [weak self] in self?.previewTick() }
+        previewTimer = timer
+        timer.resume()
+    }
+
+    private func stopPreview() {
+        previewTimer?.cancel(); previewTimer = nil
+        previewSession = nil
+    }
+
+    private func previewTick() {
+        // Not while the full read is waiting or running, and not until there is something new to read.
+        guard !finishing, let model, samples.count >= sampleRate, samples.count - previewedUpTo >= Self.previewMinNew else { return }
+        previewedUpTo = samples.count
+        let window = Array(samples.suffix(Self.previewWindow))
+        guard SpeechCheck.shared.hasSpeech(window) else { return }
+        do {
+            let session = try previewSession ?? model.session()
+            previewSession = session
+            let text = try session.run(window).text.trimmingCharacters(in: .whitespacesAndNewlines)
+            guard !text.isEmpty else { return }
+            DispatchQueue.main.async { [weak self] in
+                guard let self, !self.closed, !self.finalReady else { return }
+                self.handlers.onPartial(text)
+            }
+        } catch {
+            previewSession = nil   // a draft that fails is skipped; the full read is unaffected
+        }
     }
 
     private func closeNow() {
         guard !closed else { return }
         closed = true
+        handlers.onPartial("")
         handlers.onClose()
     }
 }

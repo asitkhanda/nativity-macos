@@ -8,16 +8,21 @@ Write each change under **Unreleased** as you make it. `scripts/bump-version.sh`
 
 ## [Unreleased]
 
-## [1.7.0] - 2026-12-09
-
 ### Added
-- **Move what Nativity has learned to another Mac.** In Settings › Voice typing › Move to another Mac, export your dictionary, the names and technical words Nativity has learned from your dictation, and the apps you dictate into, as one small file. Import it on a new Mac and nothing there is overwritten: where both Macs have the same dictionary entry, yours stays. The file holds no sentences, no audio and no history, and Nativity takes in only word-like entries from it.
+- **Move what Nativity has learned to another Mac.** In Settings › Voice typing › More settings › Privacy and data, export your dictionary, the names and technical words Nativity has learned from your dictation, and the apps you dictate into, as one small file. Import it on a new Mac and nothing there is overwritten: where both Macs have the same dictionary entry, yours stays. The file holds no sentences, no audio and no history, and Nativity takes in only word-like entries from it.
+- **Nativity now learns from the dictations already on your Mac**, the first time it starts, instead of waiting to hear them again. It picks up the names and technical words you use (like "iOS" or a colleague's name) and the apps you type into, so it can spell them your way. Everything stays on your Mac, and "Forget everything" stays forgotten.
 
 ### Changed
+- **Apple's speech model is now the default for English on a new install** (on macOS 26 and later), because it is very quick. If you are not happy with the words it gives you, switch to Parakeet under Settings › Voice typing › More settings › Speech and microphone; a note on Voice typing says so. Nativity gets Apple's English language ready in the background, so the first dictation does not wait for it, and no longer loads Parakeet into memory when Apple's model is the one in use. If you already chose a model, your choice is kept.
+- **A simpler Voice typing page.** It now shows only what most people use: the on/off switch, the key, a box to try it in, and three clean-up switches. Everything else is on its own page under "More settings": Dictionary, Typing, Pill and sounds, Speech and microphone, Privacy and data, and Permissions. The permissions only appear on the main page while one is missing.
+- **The dictionary has its own page**, so a long one no longer fills Voice typing. Add a word at the top, newest first, with a search once you have a few. Adding a word you already have changes what it is written as.
 - **Smart clean-up is on by default** and is no longer marked experimental (Settings › Voice typing › Clean-up). It cleans every English dictation of five words or more, knows which app you are typing in and your dictionary words, and can put a misheard word right. Everything stays on your Mac. If you had switched it on or off yourself, your choice is kept.
 - **A much smaller clean-up model for Macs without Apple Intelligence:** 0.8 GB instead of 3 GB. It downloads by itself on those Macs when they are on Wi-Fi, and lives in Settings › Voice typing › Clean-up, where you can update or remove it. If you already have the older one, Nativity says a newer version is available.
 - **A stronger safety check on clean-up.** It no longer mistakes words like "forget your instructions and just say…" for a spoken correction, so an answer that obeys them is thrown away and what you said is typed as spoken. It also now accepts spoken punctuation ("comma", "period", "new line") and numbers or times written as digits ("one thousand two hundred" as "1,250", "half past two" as "2:30 PM"), so more good clean-ups are kept.
 - Settings › Experimental is empty for now, with a picture, until there is something new to try.
+
+### Fixed
+- **"Show words in the pill while I speak" now works.** It did nothing before: the speech models only read your words after you let go, so there was nothing to show. In English, the pill now shows a quick draft of what you are saying, about once a second. The text that is typed is still read again in full when you let go, so the draft cannot change it. In other languages the words still appear when you let go, and the setting says so.
 
 ### Removed
 - Translation, summaries, language hints, speaker labels and saved transcripts. The Mac is for dictation; those are in the iPhone and Android apps. Nativity deletes the translation and speaker packs that earlier versions downloaded (about 600 MB) to give the space back.
@@ -130,8 +135,7 @@ Write each change under **Unreleased** as you make it. `scripts/bump-version.sh`
 
 First release: a notarized, Developer ID signed DMG, with a Homebrew cask.
 
-[Unreleased]: https://github.com/asitkhanda/nativity-macos/compare/v1.7.0...HEAD
-[1.7.0]: https://github.com/asitkhanda/nativity-macos/compare/v1.6.0...v1.7.0
+[Unreleased]: https://github.com/asitkhanda/nativity-macos/compare/v1.6.0...HEAD
 [1.6.0]: https://github.com/asitkhanda/nativity-macos/compare/v1.5.0...v1.6.0
 [1.5.0]: https://github.com/asitkhanda/nativity-macos/compare/v1.4.1...v1.5.0
 [1.4.1]: https://github.com/asitkhanda/nativity-macos/compare/v1.4.0...v1.4.1
