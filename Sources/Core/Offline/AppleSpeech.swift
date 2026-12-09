@@ -179,6 +179,12 @@ final class AppleEnglishSession: SttSession {
         Task { @MainActor in self.closeNow() }
     }
 
+    /// How much audio there is so far, and its newest ten seconds. Synchronous, so the lock is never held across a suspension.
+    private func previewSnapshot() -> (count: Int, window: [Float]) {
+        lock.lock(); defer { lock.unlock() }
+        return (samples.count, Array(samples.suffix(sampleRate * 10)))
+    }
+
     /// Every second, reads the newest ten seconds as the pill's draft (Apple's model has no live mode here, so it is read the same way
     /// as the final text, just on a short stretch). One read at a time; a slow one just means fewer drafts.
     @MainActor private func startPreview() {
@@ -188,10 +194,7 @@ final class AppleEnglishSession: SttSession {
             while !Task.isCancelled {
                 try? await Task.sleep(for: .seconds(1.2))
                 guard let self, !Task.isCancelled else { return }
-                self.lock.lock()
-                let count = self.samples.count
-                let window = Array(self.samples.suffix(sampleRate * 10))
-                self.lock.unlock()
+                let (count, window) = self.previewSnapshot()
                 guard count >= sampleRate, count - covered >= sampleRate / 2 else { continue }
                 covered = count
                 guard await MainActor.run(body: { SpeechCheck.shared.hasSpeech(window) }) else { continue }
