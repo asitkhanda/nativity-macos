@@ -1,32 +1,75 @@
 # Nativity for Mac
 
-Native macOS app (SwiftUI, macOS 15+, Apple Silicon; Liquid Glass and Apple Intelligence features light up on macOS 26), built as a dictation-first Mac companion alongside Transcribe and Meetings. Forked from the iOS sources; platform differences live in `Sources/Core/Platform.swift` and `#if os()` blocks.
+Voice typing for the Mac, in English and 22 Indian languages. Hold a key in any app, speak, and clean text appears at the cursor. Every speech and clean-up model runs on your Mac: no account, no cloud speech service, and nothing you say leaves the machine.
 
-## Highlights
+[Website](https://speaknativity.com) · [Download](https://github.com/asitkhanda/nativity-macos-releases/releases/latest) · [Changelog](CHANGELOG.md)
 
-- **Dictation-first & Menu Bar lifecycle:** Closing or quitting from the Dock (`Cmd+Q` / Dock Quit) hides the window and removes Nativity from the Dock while keeping Voice Typing and the template B&W Menu Bar icon active in the background (use **Quit Nativity** in the Menu Bar to exit completely).
-- **English Voice Typing clean-up & gating:** `DictationCleanup` normalizes punctuation, contractions, standalone `i`, and sentence casing, paired with `DictationPolish` (Apple Intelligence or local writer model) and 100 ms RMS `VoiceGate` + 300 ms pre-roll in `LiteSession`.
-- **Feature parity:** On-device `UsageStats` powering the **Insights** page (words, time saved, WPM, 28-day heatmap & streaks, mode & language breakdowns), background model prefetching on unmetered networks, **ElevenLabs** (`scribe_v2_realtime`) support, and centered live speech with soft edge fade in **Transcribe**.
+Requires macOS 15 or later on Apple Silicon. Apple Intelligence and Liquid Glass features light up on macOS 26.
+
+## Install
+
+```bash
+brew tap asitkhanda/nativity-tap
+brew install --cask nativity
+```
+
+Or download the notarized DMG from [Releases](https://github.com/asitkhanda/nativity-macos-releases/releases).
+
+> **Releases live in a separate repository.** This repository holds the source code only. The built, notarized DMGs, the update feed (`appcast.xml`) and the build-dependency archives are published to [asitkhanda/nativity-macos-releases](https://github.com/asitkhanda/nativity-macos-releases), so this repository's Releases page is empty by design.
+
+The app updates itself (Sparkle, signed feed read from that repository).
+
+Nativity is not sandboxed and is not in the Mac App Store: typing into other apps needs Accessibility and Input Monitoring, which the sandbox cannot grant.
+
+## What it does
+
+- **Hold to talk, anywhere.** Press and hold the fn key (or right ⌥/⌘/⌃) in any app, speak, release. Esc cancels. A double-tap locks hands-free mode.
+- **Offline speech models.** English runs on NVIDIA Parakeet TDT 0.6B v2 through transcribe.cpp, the open speech engine from the Handy project, or on Apple's on-device speech model. Indian languages run on on-device models (ONNX Runtime and Cactus) chosen per language.
+- **Smart clean-up (English).** Removes fillers, stutters and false starts, fixes spoken corrections, and knows which app you are typing in and your dictionary words. It uses Apple Intelligence where available, or a small Qwen3.5-0.8B fine-tune on the Mac's GPU through MLX. A safety check throws away any output that uses words you did not say.
+- **Personal dictionary.** Learns the names and technical words you use, stored on your Mac as words only (no sentences, no audio). Export and import it between Macs.
+- **Menu bar app.** Closing the window keeps voice typing running from the menu bar; use **Quit Nativity** there to exit.
+- **Insights.** Words, time saved, speaking pace and a 28-day heatmap, computed on-device.
+
+## Privacy
+
+Audio and text stay on your Mac. The one network feature is an anonymous daily usage count through [TelemetryDeck](https://telemetrydeck.com) (app version, macOS version, Mac model, and an untraceable code), plus a crash-signal count. Turn it off in Settings › About › **Share anonymous usage counts**. Model downloads and update checks fetch files from Hugging Face, our model mirror and GitHub; they send no personal data.
+
+## Build from source
+
+You need Xcode 26 and [XcodeGen](https://github.com/yonaskolb/XcodeGen).
 
 ```bash
 xcodegen generate
 xcodebuild -project Nativity.xcodeproj -scheme Nativity -destination 'platform=macOS' -derivedDataPath build build
 ```
 
-Debug launch flags work as on iOS (`-demo`, `-exp`, `-seed`, `-offline`, `-lang xx`, `-wav file -autostart`, `-snap`).
+Debug launch flags: `-demo`, `-exp`, `-seed`, `-offline`, `-lang xx`, `-wav file -autostart`, `-snap`.
 
-## Changelog
+Layout:
 
-`CHANGELOG.md` records what changed in each version. Add a line under **Unreleased** with every user-visible change (Added, Changed, Fixed, Removed). `scripts/bump-version.sh` refuses to release while **Unreleased** is empty, and turns it into the new version's entry, dated, when it bumps.
+| Path | What is in it |
+|---|---|
+| `Sources/Mac` | Dictation, hotkey, text insertion, pill, menu bar, settings |
+| `Sources/Core` | Speech engines, language catalog, offline model store, themes |
+| `Packages/` | `BeamKit`, `TranscribeCpp`, and a vendored `onnxruntime-swift-package-manager` |
+| `Vendor/cactus` | Prebuilt Cactus (Lite) runtime for macOS arm64 |
+| `scripts/` | Version bump, DMG build, notarization, appcast and cask scripts |
+| `docs/` | Dictation spec and the on-device LLM benchmark for clean-up models |
 
-## Releases
+`scripts/build-deps.py` keeps a self-hosted copy of every dependency the build downloads, so the app can still be built if an upstream disappears.
 
-Nativity for Mac is not sandboxed and is not in the Mac App Store: dictating into other apps needs Accessibility and Input Monitoring, which the sandbox cannot grant. It ships as a notarized, Developer ID signed DMG.
+## Releasing
 
-- **Homebrew:** run `scripts/bump-version.sh 1.0.1` (it updates `MARKETING_VERSION` and the build number in `project.yml`, commits, tags `v1.0.1` and pushes). `.github/workflows/release.yml` signs with Developer ID, notarizes, builds the DMG, publishes it to the public [nativity-macos-releases](https://github.com/asitkhanda/nativity-macos-releases) repo and bumps the cask in [homebrew-nativity-tap](https://github.com/asitkhanda/homebrew-nativity-tap). `scripts/release-mac.sh direct` does the same build locally.
+Releases are cut by maintainers; the workflow needs signing and notarization secrets, so it will not run in a fork.
 
-Repository secrets the workflow needs: `APPLE_CERTIFICATE_P12`, `APPLE_CERTIFICATE_PASSWORD` (Developer ID Application certificate), `APPLE_API_KEY`, `APPLE_API_KEY_ID`, `APPLE_API_ISSUER_ID` (notarization), `NATIVITY_PUBLISH_TOKEN` (a token with contents write on the releases and tap repos), and optionally `APPLE_SIGN_IDENTITY`.
+`scripts/bump-version.sh 1.0.1` updates the version in `project.yml`, turns the **Unreleased** changelog section into that version's entry, commits, tags `v1.0.1` and pushes. `.github/workflows/release.yml` then signs with Developer ID, notarizes, builds the DMG, publishes it with a signed Sparkle appcast to [nativity-macos-releases](https://github.com/asitkhanda/nativity-macos-releases), and bumps the cask in [homebrew-nativity-tap](https://github.com/asitkhanda/homebrew-nativity-tap). `scripts/release-mac.sh direct` does the same build locally.
 
-The `Direct` configuration defines `NATIVITY_DIRECT`, which hides the in-app tips (StoreKit works only in the App Store build).
+Required repository secrets (names only): `APPLE_CERTIFICATE_P12`, `APPLE_CERTIFICATE_PASSWORD`, `APPLE_API_KEY`, `APPLE_API_KEY_ID`, `APPLE_API_ISSUER_ID`, `SPARKLE_PRIVATE_KEY`, `NATIVITY_PUBLISH_TOKEN`, and optionally `APPLE_SIGN_IDENTITY`.
 
-Cactus (Lite) comes from the prebuilt macos-arm64 release in `Vendor/cactus`.
+## Contributing
+
+Issues and pull requests are welcome. Add a line under **Unreleased** in `CHANGELOG.md` for every user-visible change (Added, Changed, Fixed, Removed). Please never commit keys, certificates, tokens or `.env` files.
+
+## License
+
+Nativity for Mac is licensed under the [Apache License 2.0](LICENSE). Third-party components keep their own licenses: transcribe.cpp and ggml (MIT, see `Packages/TranscribeCpp/THIRD-PARTY-LICENSES.md`), BeamKit (MIT), Cactus and ONNX Runtime (Apache-2.0 and MIT), Apfel Grotezk font (SIL OFL 1.1), and Hugeicons / kubai icons (see `config/`). The Parakeet model is CC BY 4.0 by NVIDIA. The Nativity name and icon are not covered by the license.
