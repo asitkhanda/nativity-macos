@@ -41,11 +41,9 @@ final class DictationController {
 
     @ObservationIgnored private var settings: AppSettings?
     @ObservationIgnored private let hotkey = HotkeyMonitor()
-    @ObservationIgnored private var pressedAt: TimeInterval = -1e9
-    @ObservationIgnored private var releasedAt: TimeInterval = -1e9
+    @ObservationIgnored private var gesture = HotkeyGesture()
     @ObservationIgnored private var startedAt = Date()
     @ObservationIgnored private var wantStop = false
-    @ObservationIgnored private var ignoreNextUp = false
     @ObservationIgnored private var run: Task<Void, Never>?
     @ObservationIgnored private var resetTask: Task<Void, Never>?
     @ObservationIgnored private var target: NSRunningApplication?
@@ -156,67 +154,48 @@ final class DictationController {
     /// True while the person is recording a new shortcut, so pressing keys then does not start a dictation.
     @ObservationIgnored var recordingShortcut = false
 
+    /// The stage of the dictation, as the key's rules see it.
+    private var stage: HotkeyGesture.Stage {
+        switch phase {
+        case .idle, .finishing, .done, .failed: .settled
+        case .starting: .starting
+        case .listening(let locked): locked ? .locked : .listening
+        }
+    }
+
     private func triggerDown() {
         guard let settings, settings.dictation.enabled, !recordingShortcut else { return }
-        switch phase {
-        case .idle, .finishing, .done, .failed:
-            // Also while the last dictation is still being read or shown: the next one starts at once.
-            pressedAt = hotkey.eventTime
-            begin(locked: settings.dictation.mode == .toggle)
-        case .listening(locked: true):
-            ignoreNextUp = true
-            finish()
-        case .starting, .listening(locked: false):
-            if tapPending, hotkey.eventTime - releasedAt <= Self.doubleTapSeconds + 0.1 {
-                // A second tap straight after a quick one: hands-free, until the key is pressed again (or the close button).
-                tapPending = false
-                tapWindow?.cancel()
-                ignoreNextUp = true
-                if phase == .starting { ignoreNextLockTap = true } else { set(.listening(locked: true)) }
-            } else if phase == .starting {
-                // Pressed again before it had started: that is a tap to cancel.
-                cancel()
-            }
-        default: break
-        }
+        let action = gesture.keyDown(at: hotkey.eventTime, stage: stage, mode: settings.dictation.mode)
+        if gesture.tapPending == false { tapWindow?.cancel() }
+        perform(action)
     }
 
     private func triggerUp() {
-        if ignoreNextUp { ignoreNextUp = false; return }
-        guard let settings, settings.dictation.mode == .hold else { return }
-        switch phase {
-        case .starting, .listening(locked: false):
-            releasedAt = hotkey.eventTime
-            if hotkey.eventTime - pressedAt < Self.tapSeconds {
-                // A quick tap. It only means something if a second one follows at once; otherwise it was an accident, and
-                // the recording is thrown away without typing anything.
-                tapPending = true
-                tapWindow?.cancel()
-                tapWindow = Task { @MainActor [weak self] in
-                    // Longer than the gap itself: the app may be busy when the second press arrives, and that press is judged by its own time.
-                    try? await Task.sleep(for: .seconds(Self.doubleTapSeconds + 0.35))
-                    guard !Task.isCancelled, let self, self.tapPending else { return }
-                    self.tapPending = false
-                    self.cancel()
-                }
-            } else {
-                requestFinish()
+        guard let settings else { return }
+        // The key's rules only look at the mode when a release is not being ignored, so ask them first.
+        perform(gesture.keyUp(at: hotkey.eventTime, stage: stage, mode: settings.dictation.mode))
+    }
+
+    private func chord() { perform(gesture.chord(at: hotkey.eventTime, stage: stage)) }
+
+    private func perform(_ action: HotkeyGesture.Action) {
+        switch action {
+        case .none: break
+        case .begin(let locked): begin(locked: locked)
+        case .finish: finish()
+        case .requestFinish: requestFinish()
+        case .cancel: cancel()
+        case .lock: set(.listening(locked: true))
+        case .armTapWindow:
+            tapWindow?.cancel()
+            tapWindow = Task { @MainActor [weak self] in
+                try? await Task.sleep(for: .seconds(HotkeyGesture.tapWindowSeconds))
+                guard !Task.isCancelled, let self else { return }
+                self.perform(self.gesture.tapWindowExpired())
             }
-        default: break
         }
     }
-    /// A press shorter than this is a tap, not a hold.
-    private static let tapSeconds = 0.35
-    /// A second tap must start within this long of the first one's release.
-    private static let doubleTapSeconds = 0.3
-    @ObservationIgnored private var tapPending = false
     @ObservationIgnored private var tapWindow: Task<Void, Never>?
-    @ObservationIgnored private var ignoreNextLockTap = false
-
-    private func chord() {
-        // The key was only part of a shortcut such as Command-C, so throw the dictation away.
-        if hotkey.eventTime - pressedAt < 0.5, phase != .idle { cancel() }
-    }
 
     // MARK: Running
 
@@ -259,7 +238,7 @@ final class DictationController {
         case .idle, .finishing, .done, .failed: break
         default: return
         }
-        pressedAt = -1e9
+        gesture.startedElsewhere()
         Diagnostics.log("dictation start (menu or shortcut, locked \(locked))")
         begin(locked: locked)
     }
@@ -273,7 +252,7 @@ final class DictationController {
         target = NSWorkspace.shared.frontmostApplication
         targetName = target?.localizedName
         wantStop = false
-        ignoreNextLockTap = false
+        gesture.began()
         startedAt = Date()
         set(.starting)
         if settings.dictation.sounds { Self.play(Self.tink) }
@@ -298,7 +277,7 @@ final class DictationController {
                 }
                 if Task.isCancelled { return }
                 if wantStop { finish(); return }
-                if ignoreNextLockTap { ignoreNextLockTap = false; set(.listening(locked: true)) }
+                if gesture.takeLockWhenStarted() { set(.listening(locked: true)) }
                 else { set(.listening(locked: locked)) }
             case .noMic: fail("Allow the microphone in System Settings.")
             case .noKey: fail(transcriber.error ?? "Nativity is not ready for this language yet.")
@@ -315,7 +294,7 @@ final class DictationController {
         guard phase != .idle else { return }
         run?.cancel()
         wantStop = false
-        tapPending = false
+        gesture.cancelled()
         tapWindow?.cancel()
         Task { @MainActor in
             if transcriber.isActive { await transcriber.stop() }
@@ -435,35 +414,18 @@ final class DictationController {
 
     private func record(_ text: String, language: String, seconds: Double, app: String?) {
         guard let settings, settings.dictation.keepHistory, !text.isEmpty else { return }
-        let words = text.split { $0.isWhitespace }.count
-        history.insert(DictationRecord(text: text, language: language, app: app, seconds: seconds, words: words), at: 0)
-        if history.count > 300 { history.removeLast(history.count - 300) }
-        Self.save(history)
+        let entry = DictationRecord(text: text, language: language, app: app, seconds: seconds, words: DictationHistoryStore.wordCount(text))
+        history = DictationHistoryStore.adding(entry, to: history)
+        DictationHistoryStore.save(history)
     }
 
-    func clearHistory() { history = []; Self.save([]) }
-    func remove(_ id: UUID) { history.removeAll { $0.id == id }; Self.save(history) }
+    func clearHistory() { history = []; DictationHistoryStore.save([]) }
+    func remove(_ id: UUID) { history.removeAll { $0.id == id }; DictationHistoryStore.save(history) }
 
     var wordsToday: Int { history.filter { Calendar.current.isDateInToday($0.date) }.reduce(0) { $0 + $1.words } }
     var wordsTotal: Int { history.reduce(0) { $0 + $1.words } }
 
-    private static var historyURL: URL {
-        let base = (try? FileManager.default.url(for: .applicationSupportDirectory, in: .userDomainMask, appropriateFor: nil, create: true)) ?? FileManager.default.temporaryDirectory
-        let dir = base.appendingPathComponent("Nativity", isDirectory: true)
-        try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
-        return dir.appendingPathComponent("dictation-history.json")
-    }
-    private static func load() -> [DictationRecord] {
-        (try? JSONDecoder().decode([DictationRecord].self, from: Data(contentsOf: historyURL))) ?? []
-    }
-    private static func save(_ records: [DictationRecord]) {
-        var url = historyURL
-        try? JSONEncoder().encode(records).write(to: url, options: .atomic)
-        // What was dictated can be private: readable by this account only, and kept out of Time Machine and other backups.
-        try? FileManager.default.setAttributes([.posixPermissions: 0o600], ofItemAtPath: url.path)
-        var values = URLResourceValues(); values.isExcludedFromBackup = true
-        try? url.setResourceValues(values)
-    }
+    private static func load() -> [DictationRecord] { DictationHistoryStore.load() }
 }
 
 extension Notification.Name {

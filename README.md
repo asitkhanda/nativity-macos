@@ -43,7 +43,7 @@ xcodegen generate
 xcodebuild -project Nativity.xcodeproj -scheme Nativity -destination 'platform=macOS' -derivedDataPath build build
 ```
 
-Debug launch flags: `-demo`, `-exp`, `-seed`, `-offline`, `-lang xx`, `-wav file -autostart`, `-snap`.
+Debug launch flags: `-demo`, `-exp`, `-seed`, `-offline`, `-lang xx`, `-wav file -autostart`, `-snap`. Run the tests with `xcodebuild test -scheme NativityTests -destination 'platform=macOS' -skipMacroValidation`; see [CONTRIBUTING.md](CONTRIBUTING.md).
 
 Layout:
 
@@ -51,10 +51,13 @@ Layout:
 |---|---|
 | `Sources/Mac` | Dictation, hotkey, text insertion, pill, menu bar, settings |
 | `Sources/Core` | Speech engines, language catalog, offline model store, themes |
+| `Sources/Resources` | Fonts, the model catalog, and the Roman-spelling word lists (`Roman/*.tsv`) |
+| `Sources/Debug` | Debug-only benchmarks and screenshot helpers, never in a release build |
+| `Tests/` | Unit tests for the clean-up, safety check, shortcut rules, key gestures, history and romanisation |
 | `Packages/` | `BeamKit`, `TranscribeCpp`, and a vendored `onnxruntime-swift-package-manager` |
 | `Vendor/cactus` | Prebuilt Cactus (Lite) runtime for macOS arm64 |
 | `scripts/` | Version bump, DMG build, notarization, appcast and cask scripts |
-| `docs/` | Dictation spec and the on-device LLM benchmark for clean-up models |
+| `docs/` | Dictation spec, the on-device LLM benchmark for clean-up models, and the Swift 6 migration notes |
 
 `scripts/build-deps.py` keeps a self-hosted copy of every dependency the build downloads, so the app can still be built if an upstream disappears.
 
@@ -68,7 +71,7 @@ Required repository secrets (names only): `APPLE_CERTIFICATE_P12`, `APPLE_CERTIF
 
 ## Contributing
 
-Issues and pull requests are welcome. Add a line under **Unreleased** in `CHANGELOG.md` for every user-visible change (Added, Changed, Fixed, Removed). Please never commit keys, certificates, tokens or `.env` files.
+Issues and pull requests are welcome; start with [CONTRIBUTING.md](CONTRIBUTING.md). Add a line under **Unreleased** in `CHANGELOG.md` for every user-visible change (Added, Changed, Fixed, Removed). Please never commit keys, certificates, tokens or `.env` files.
 
 ## License
 

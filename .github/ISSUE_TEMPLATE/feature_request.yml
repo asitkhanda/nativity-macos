@@ -1,0 +1,11 @@
+name: Feature request
+description: An idea for Nativity
+labels: [enhancement]
+body:
+  - type: textarea
+    id: idea
+    attributes:
+      label: What would you like Nativity to do
+      description: Describe the situation you are in, not only the solution.
+    validations:
+      required: true

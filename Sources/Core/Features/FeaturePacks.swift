@@ -16,8 +16,7 @@ enum FeaturePack: String, CaseIterable, Identifiable {
     var approximateMB: Int { 820 }
 
     var directory: URL {
-        let base = try! FileManager.default.url(for: .applicationSupportDirectory, in: .userDomainMask, appropriateFor: nil, create: true)
-        return base.appendingPathComponent("Packs/\(rawValue)", isDirectory: true)
+        AppSupport.base.appendingPathComponent("Packs/\(rawValue)", isDirectory: true)
     }
 
     /// A file that must exist for the pack to count as installed.

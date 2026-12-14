@@ -1,0 +1,29 @@
+name: Bug report
+description: Something does not work, or types the wrong thing
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: What you pressed or said, what you expected, and what you got. Please do not paste private text.
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Nativity version
+      description: Settings › About
+    validations:
+      required: true
+  - type: input
+    id: macos
+    attributes:
+      label: macOS version and Mac model
+    validations:
+      required: true
+  - type: input
+    id: setup
+    attributes:
+      label: Language, speech model and app you were typing into
+      placeholder: "English, Apple speech, Notes"

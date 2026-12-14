@@ -67,8 +67,7 @@ final class OfflineModelStore: NSObject {
     // MARK: Where things live
 
     nonisolated private static var root: URL {
-        let base = try! FileManager.default.url(for: .applicationSupportDirectory, in: .userDomainMask, appropriateFor: nil, create: true)
-        let dir = base.appendingPathComponent("Offline", isDirectory: true)
+        let dir = AppSupport.base.appendingPathComponent("Offline", isDirectory: true)
         try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
         var values = URLResourceValues(); values.isExcludedFromBackup = true  // large and re-downloadable
         var d = dir; try? d.setResourceValues(values)

@@ -1,0 +1,42 @@
+name: CI
+
+# Runs on every pull request and on pushes to main, so a broken main is caught before a release tag is pushed.
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    name: Unit tests
+    runs-on: macos-26
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Debug code stays out of release builds
+        run: python3 scripts/check-debug-isolation.py
+
+      - name: Install XcodeGen
+        run: brew install xcodegen
+
+      - name: Generate the project
+        run: xcodegen generate
+
+      - name: Run unit tests
+        run: |
+          xcodebuild test \
+            -project Nativity.xcodeproj \
+            -scheme NativityTests \
+            -destination 'platform=macOS' \
+            -derivedDataPath build-test \
+            -skipMacroValidation \
+            CODE_SIGNING_ALLOWED=NO

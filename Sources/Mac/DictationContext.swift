@@ -99,9 +99,7 @@ final class DictationContext {
     var learnedCount: Int { terms.filter { $0.count >= Self.minimumCount }.count }
 
     private static var url: URL {
-        let base = (try? FileManager.default.url(for: .applicationSupportDirectory, in: .userDomainMask, appropriateFor: nil, create: true)) ?? FileManager.default.temporaryDirectory
-        let dir = base.appendingPathComponent("Nativity", isDirectory: true)
-        try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        let dir = AppSupport.folder
         return dir.appendingPathComponent("dictation-context.json")
     }
 

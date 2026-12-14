@@ -1,0 +1,1 @@
+Debug-only tools: benchmarks, the gate test and screenshot helpers. Every file here is wrapped in `#if DEBUG`, so none of it is in a release build. Launch flags (`-demo`, `-reset`, `-packmirror` and so on) may only be read inside `#if DEBUG`; `scripts/check-debug-isolation.py` enforces that in CI.

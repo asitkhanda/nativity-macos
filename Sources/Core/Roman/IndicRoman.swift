@@ -29,8 +29,9 @@ struct IndicRomanConfig {
     var sign: [Int: String]
 }
 
-/// Words borrowed from English, per language (see `IndicRomanLexicon_xx.swift`).
-enum IndicRomanLexicon {}
+/// Words borrowed from English, per language: `Sources/Resources/Roman/lexicon_xx.tsv`, one `native<TAB>roman` entry per line,
+/// loaded the first time a language is used.
+private final class RomanBundleToken {}
 
 /// Writes a language in English letters the way people type it ("main kal office jaunga"): the language's own words become everyday Roman
 /// spelling, and anything else (English words already written in Latin, numbers, punctuation) is left alone. Rules, plus a list of English
@@ -134,18 +135,11 @@ enum IndicRoman {
         cacheLock.lock(); defer { cacheLock.unlock() }
         if let hit = cache[language] { return hit }
         let text: String
-        switch language {
-        case "hi": text = IndicRomanLexicon.hi
-        case "mr": text = IndicRomanLexicon.mr
-        case "gu": text = IndicRomanLexicon.gu
-        case "pa": text = IndicRomanLexicon.pa
-        case "bn": text = IndicRomanLexicon.bn
-        case "or": text = IndicRomanLexicon.or
-        case "ta": text = IndicRomanLexicon.ta
-        case "te": text = IndicRomanLexicon.te
-        case "kn": text = IndicRomanLexicon.kn
-        case "ml": text = IndicRomanLexicon.ml
-        default: text = ""
+        if let url = Bundle(for: RomanBundleToken.self).url(forResource: "lexicon_\(language)", withExtension: "tsv"),
+           let loaded = try? String(contentsOf: url, encoding: .utf8) {
+            text = loaded
+        } else {
+            text = ""
         }
         var map = [String: String](minimumCapacity: 2000)
         for line in text.split(separator: "\n") {

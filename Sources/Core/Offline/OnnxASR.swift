@@ -36,7 +36,10 @@ extension SpeechDecoder {
 }
 
 enum OnnxEnvironment {
-    static let shared: ORTEnv = try! ORTEnv(loggingLevel: .warning)
+    private static let created = Result { try ORTEnv(loggingLevel: .warning) }
+    /// The one shared environment, made the first time it is asked for. If it cannot be made, the load that asked fails with an error
+    /// (the language shows as unavailable) instead of the app crashing.
+    static var shared: ORTEnv { get throws { try created.get() } }
 
     /// Heavier graph optimisation can copy the weights, which costs memory; this is adjustable so it can be measured.
     nonisolated(unsafe) static var graphLevel: ORTGraphOptimizationLevel = .all

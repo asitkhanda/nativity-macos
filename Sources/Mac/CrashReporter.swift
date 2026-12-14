@@ -23,9 +23,7 @@ private func nativityCrashHandler(_ sig: Int32) {
 @MainActor
 enum CrashReporter {
     private static var noteURL: URL {
-        let dir = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0].appendingPathComponent("Nativity", isDirectory: true)
-        try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
-        return dir.appendingPathComponent("last-crash")
+        AppSupport.folder.appendingPathComponent("last-crash")
     }
 
     /// Starts listening for crashes, and reports one from the last run if there was one. Call once at launch.
