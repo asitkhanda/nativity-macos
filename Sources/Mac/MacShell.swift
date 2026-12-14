@@ -124,6 +124,8 @@ struct MacShell: View {
             if a.contains("-livetext") { settings.dictation.liveText = true }
             // `-apple` reads English with Apple's speech model instead of Parakeet (use with `-scratch`).
             if a.contains("-apple") { settings.dictation.englishEngine = .apple }
+            // `-cohere` reads English with Cohere Nano (needs its files; `NV_COHERE_DIR` points at a folder other than the default).
+            if a.contains("-cohere") { settings.dictation.englishEngine = .cohere }
             // `-dictseed 300` fills the dictionary with test entries, to check a long list (use with `-scratch`).
             if let i = a.firstIndex(of: "-dictseed"), i + 1 < a.count, let n = Int(a[i + 1]) {
                 settings.dictation.dictionary = (1...max(1, n)).map { DictionaryEntry(heard: "heard word \($0)", write: "Written\($0)") }

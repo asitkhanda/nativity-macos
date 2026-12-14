@@ -190,10 +190,15 @@ final class AppSettings {
         return false
     }
 
+    /// English is being read by Cohere Nano (chosen in Settings, Dictation, and only while its files are installed).
+    var usesCohereEnglish: Bool {
+        data.language == "en" && data.provider == .offline && dictation.englishEngine == .cohere && CohereEngine.isInstalled
+    }
+
     /// Whether a service is set up and ready to listen: a key for the online ones, a downloaded model for Offline.
     func isReady(_ p: Provider) -> Bool {
         if p.needsKey { return hasKey(p) }
-        if usesAppleEnglish { return true }
+        if usesAppleEnglish || usesCohereEnglish { return true }
         guard let package = offlinePackage else { return false }
         return MainActor.assumeIsolated { OfflineModelStore.shared.isInstalled(package) }
     }

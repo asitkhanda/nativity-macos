@@ -130,7 +130,7 @@ struct SpeechAndMicrophonePage: View {
             // Apple's English speech model arrived in macOS 26; before that Parakeet is the only English model, so there is nothing to pick.
             if settings.data.language == "en", DictationSettingsPage.hasAppleSpeech {
                 NvSection(title: "English speech", footer: "Apple is the default because it is very quick. If you are not happy with the words it gives you, switch to Parakeet. Both run on this Mac with no internet, and the test below lets you hear both on your own voice.") {
-                    NvPickerRow(symbol: "waveform", title: "Model", selection: $settings.dictation.englishEngine, options: EnglishModelChoice.allCases, label: { $0.name })
+                    NvPickerRow(symbol: "waveform", title: "Model", selection: $settings.dictation.englishEngine, options: EnglishModelChoice.allCases.filter { $0 != .cohere || CohereEngine.isInstalled || settings.dictation.englishEngine == .cohere }, label: { $0.name })
                 }
                 EnglishCompareCard()
             }

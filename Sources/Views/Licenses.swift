@@ -47,6 +47,8 @@ enum LicenseCatalog {
         Group(title: "English dictation", entries: [
             LicenseEntry(name: "Parakeet TDT 0.6B v2", role: "Reads English speech. Credit: the model is NVIDIA's Parakeet TDT 0.6B v2, used under CC BY 4.0, in the GGUF form published by the Handy project.",
                          author: "NVIDIA.", kind: .ccBy4, link: "https://huggingface.co/nvidia/parakeet-tdt-0.6b-v2"),
+            LicenseEntry(name: "Cohere Transcribe 2 Nano", role: "An optional, experimental English speech model. Credit: Cohere Labs' cohere-transcribe-2.0-nano, converted to Core ML by Whisper Notes, whose example code the Core ML reader is based on.",
+                         author: "Cohere Labs. Core ML conversion by Whisper Notes.", kind: .apache2, link: "https://github.com/WhisperNotesHQ/cohere-transcribe-2-nano-coreml"),
             LicenseEntry(name: "transcribe.cpp", role: "The open engine that runs the English model on the Mac's GPU. From the Handy project.",
                          author: "The transcribe.cpp authors.", kind: .mit, holder: "2026 The transcribe.cpp authors",
                          link: "https://github.com/handy-computer/transcribe.cpp"),

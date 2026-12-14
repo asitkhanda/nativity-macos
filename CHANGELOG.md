@@ -8,6 +8,9 @@ Write each change under **Unreleased** as you make it. `scripts/bump-version.sh`
 
 ## [Unreleased]
 
+### Added
+- **An experimental English speech model: Cohere Nano.** It runs on this Mac through Core ML and the Neural Engine, and reads a minute of speech in about two seconds. It is not downloaded by the app yet: run `scripts/install-cohere-nano.sh`, restart Nativity, then choose **Cohere Nano (experimental)** under Settings › Voice typing › More settings › Speech and microphone. The first start after installing takes about half a minute while the Mac prepares the model, and about two seconds after that.
+
 ## [1.8.0] - 2026-12-09
 
 ### Added

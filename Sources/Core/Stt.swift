@@ -11,6 +11,8 @@ struct SttOptions {
     var offlineTier: OfflineTier = .lite
     /// English only: read it with Apple's on-device speech model instead of Parakeet.
     var appleEnglish = false
+    /// English only: read it with Cohere Nano (Core ML) instead of Parakeet.
+    var cohereEnglish = false
     /// Online Sarvam only: use Sarvam Dictate (finished text with punctuation, fillers removed, names spelled as in the dictionary)
     /// instead of plain transcription. Set for dictation into other apps.
     var sarvamDictate = false
@@ -355,6 +357,7 @@ func makeSession(provider: Provider, options: SttOptions, handlers: SttHandlers)
     case .offline:
         let catalog = OfflineCatalog.shared
         let language = options.language.id
+        if language == "en", options.cohereEnglish, CohereEngine.isInstalled { return CohereSession(handlers: handlers, livePreview: options.livePreview) }
         if language == "en", options.appleEnglish, #available(macOS 26.0, iOS 26.0, *) { return AppleEnglishSession(handlers: handlers, livePreview: options.livePreview) }
         // English letters in a language our rules do not cover (Nepali, Urdu, Kashmiri, Maithili): Apple's model writes it that way itself.
         if options.forDictation, options.englishLetters, language != "en", !IndicRoman.supports(language), #available(macOS 26.0, iOS 26.0, *),

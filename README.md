@@ -24,7 +24,7 @@ Nativity is not sandboxed and is not in the Mac App Store: typing into other app
 ## What it does
 
 - **Hold to talk, anywhere.** Press and hold the fn key (or right ⌥/⌘/⌃) in any app, speak, release. Esc cancels. A double-tap locks hands-free mode.
-- **Offline speech models.** English runs on NVIDIA Parakeet TDT 0.6B v2 through transcribe.cpp, the open speech engine from the Handy project, or on Apple's on-device speech model. Indian languages run on on-device models (ONNX Runtime and Cactus) chosen per language.
+- **Offline speech models.** English runs on NVIDIA Parakeet TDT 0.6B v2 through transcribe.cpp, the open speech engine from the Handy project, on Apple's on-device speech model, or (experimental, installed with `scripts/install-cohere-nano.sh`) on Cohere Transcribe 2 Nano through Core ML. Indian languages run on on-device models (ONNX Runtime and Cactus) chosen per language.
 - **Smart clean-up (English).** Removes fillers, stutters and false starts, fixes spoken corrections, and knows which app you are typing in and your dictionary words. It uses Apple Intelligence where available, or a small Qwen3.5-0.8B fine-tune on the Mac's GPU through MLX. A safety check throws away any output that uses words you did not say.
 - **Personal dictionary.** Learns the names and technical words you use, stored on your Mac as words only (no sentences, no audio). Export and import it between Macs.
 - **Menu bar app.** Closing the window keeps voice typing running from the menu bar; use **Quit Nativity** there to exit.
@@ -75,4 +75,4 @@ Issues and pull requests are welcome; start with [CONTRIBUTING.md](CONTRIBUTING.
 
 ## License
 
-Nativity for Mac is licensed under the [Apache License 2.0](LICENSE). Third-party components keep their own licenses: transcribe.cpp and ggml (MIT, see `Packages/TranscribeCpp/THIRD-PARTY-LICENSES.md`), BeamKit (MIT), Cactus and ONNX Runtime (Apache-2.0 and MIT), Apfel Grotezk font (SIL OFL 1.1), and Hugeicons / kubai icons (see `config/`). The Parakeet model is CC BY 4.0 by NVIDIA. The Nativity name and icon are not covered by the license.
+Nativity for Mac is licensed under the [Apache License 2.0](LICENSE). Third-party components keep their own licenses: transcribe.cpp and ggml (MIT, see `Packages/TranscribeCpp/THIRD-PARTY-LICENSES.md`), BeamKit (MIT), Cactus and ONNX Runtime (Apache-2.0 and MIT), Apfel Grotezk font (SIL OFL 1.1), and Hugeicons / kubai icons (see `config/`). The Parakeet model is CC BY 4.0 by NVIDIA. The optional Cohere Transcribe 2 Nano model and its Core ML reader are Apache-2.0 (Cohere Labs; Core ML conversion and example code by Whisper Notes, see `Sources/Core/Offline/CohereNano.swift`). The Nativity name and icon are not covered by the license.

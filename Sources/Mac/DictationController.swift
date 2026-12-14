@@ -121,6 +121,13 @@ final class DictationController {
         guard settings.data.provider == .offline else { return }
         if AppleSpeech26.needsRefresh { AppleSpeech26.refresh() }
         let language = settings.data.language
+        if language == "en", settings.usesCohereEnglish {
+            // Cohere Nano: the first load on a Mac takes about half a minute, so do it now, not on the first key press.
+            guard warmedKey != "en-cohere" else { return }
+            warmedKey = "en-cohere"
+            CohereEngine.shared.preload()
+            return
+        }
         if language == "en", settings.usesAppleEnglish {
             // Apple's model is the one in use: nothing of ours to load, but its language must be on this Mac before the first dictation.
             guard warmedKey != "en-apple" else { return }

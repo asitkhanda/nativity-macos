@@ -48,8 +48,16 @@ enum DictationMode: String, Codable, CaseIterable, Identifiable {
 /// Which speech model reads English dictation. Apple's runs on the Mac with nothing of ours to download; Parakeet is the open one.
 enum EnglishModelChoice: String, Codable, CaseIterable, Identifiable {
     case apple, parakeet
+    /// Experimental: Cohere Transcribe 2 Nano on Core ML. Only offered once its files are installed (`scripts/install-cohere-nano.sh`).
+    case cohere
     var id: String { rawValue }
-    var name: String { self == .apple ? "Apple" : "Parakeet" }
+    var name: String {
+        switch self {
+        case .apple: "Apple"
+        case .parakeet: "Parakeet"
+        case .cohere: "Cohere Nano (experimental)"
+        }
+    }
 }
 
 /// A word or phrase the speech model tends to get wrong, and what to write instead.

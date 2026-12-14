@@ -20,6 +20,7 @@
 		16B1CAA8D5A3B7EB07E2AF28 /* Transcriber.swift in Sources */ = {isa = PBXBuildFile; fileRef = 48E2824CACA4FDE449FF02EC /* Transcriber.swift */; };
 		176F9658838FB81F1D80C97A /* UsageStats.swift in Sources */ = {isa = PBXBuildFile; fileRef = CB1D390DCADB41C58555D408 /* UsageStats.swift */; };
 		1880F80A283F9DB2EC1F99C0 /* SettingsServicePages.swift in Sources */ = {isa = PBXBuildFile; fileRef = E0CD9CF96E222CFE7D312C67 /* SettingsServicePages.swift */; };
+		19AA1DCC14C986BBF81833B6 /* CohereNanoTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BD7A24839EFA90C12DC63F20 /* CohereNanoTests.swift */; };
 		1A458ABD9BC77B5ECE0D0144 /* OfflineModelStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = B71115934565D7321E8331B4 /* OfflineModelStore.swift */; };
 		1B3A540E8FF53E2EFF5A1004 /* PolishCheckTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 87AF668C268E8454D5F9F588 /* PolishCheckTests.swift */; };
 		1D54660E1919E6F34B0EDEDD /* StateShapes.swift in Sources */ = {isa = PBXBuildFile; fileRef = D374E36A7AD5DCE3C5DC6ABB /* StateShapes.swift */; };
@@ -57,6 +58,7 @@
 		503AA0A0DEC0479ED4694975 /* MacCommands.swift in Sources */ = {isa = PBXBuildFile; fileRef = 26A1AB6DF9EFD3167D0D9EED /* MacCommands.swift */; };
 		506DC29BAD8D530972F8D100 /* Licenses.swift in Sources */ = {isa = PBXBuildFile; fileRef = DFF284C4898B57AE1DFA42A1 /* Licenses.swift */; };
 		53E4B3B588CF05A60186814E /* Entrance.swift in Sources */ = {isa = PBXBuildFile; fileRef = 90071BFD1085F9BA1D0BD5ED /* Entrance.swift */; };
+		559FE7D254C8D0C6B10316AB /* CohereNano.swift in Sources */ = {isa = PBXBuildFile; fileRef = 796E17345C77495AE5233CC8 /* CohereNano.swift */; };
 		5622E2DEEE170D05E6EC2395 /* AppSupport.swift in Sources */ = {isa = PBXBuildFile; fileRef = B24EA55B60E8A1CAF0C231B8 /* AppSupport.swift */; };
 		573C99D742E820E07606F4DF /* SettingsMacSidebar.swift in Sources */ = {isa = PBXBuildFile; fileRef = 77F79AE6A962899AD6D588E4 /* SettingsMacSidebar.swift */; };
 		574BBFDEEA824CA5FA0D7F14 /* DictationCleanupTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0D830597E93262A1BC783269 /* DictationCleanupTests.swift */; };
@@ -118,6 +120,7 @@
 		B23BA4E9F74A4B6B51123754 /* lexicon_or.tsv in Resources */ = {isa = PBXBuildFile; fileRef = B5417A0BA3C489F00233585C /* lexicon_or.tsv */; };
 		B2FD5A97B5BCA5AC470E96B5 /* PolishCheck.swift in Sources */ = {isa = PBXBuildFile; fileRef = 47C9A923A434317245D24280 /* PolishCheck.swift */; };
 		B35F9B36DDE6CD6DB432B099 /* DictationCleanup.swift in Sources */ = {isa = PBXBuildFile; fileRef = EA0E9594A43E897AE21B9CFA /* DictationCleanup.swift */; };
+		B7B29D3CFF1E823041FC22FB /* CohereNano.swift in Sources */ = {isa = PBXBuildFile; fileRef = 796E17345C77495AE5233CC8 /* CohereNano.swift */; };
 		BB3AFE65882E63F9EBE415CC /* lexicon_kn.tsv in Resources */ = {isa = PBXBuildFile; fileRef = 2031D1D39719974A9A81669B /* lexicon_kn.tsv */; };
 		BB6C28F7B1BF14DD11B871D7 /* CrashReporter.swift in Sources */ = {isa = PBXBuildFile; fileRef = 48F5CD32CE48ADF94DD2B527 /* CrashReporter.swift */; };
 		BCD666AE1B8993AB4E0E0F33 /* PermissionDragHelper.swift in Sources */ = {isa = PBXBuildFile; fileRef = 01A4AA73D448332A914B9EB4 /* PermissionDragHelper.swift */; };
@@ -163,6 +166,7 @@
 		F90C35A76A02FC9D7F0AED6B /* NativityApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = B91D81BAE695A2351B1D71C7 /* NativityApp.swift */; };
 		F984B6D0F4F61E46E7405AE7 /* SttBench.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0D47385AA55E8B5A55B22263 /* SttBench.swift */; };
 		FA19493F43368E8D81676A11 /* IndicRomanTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A00CAB6DC682DD91D1274DC6 /* IndicRomanTests.swift */; };
+		FC3C140BB53330BD8C5377DD /* CohereSession.swift in Sources */ = {isa = PBXBuildFile; fileRef = C3F70A529A2BE436DFC7B6CC /* CohereSession.swift */; };
 		FD98B03111009753479539A8 /* ShortcutRulesTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3005F857F7DA68C9440C0941 /* ShortcutRulesTests.swift */; };
 		FE4BD3534E3273FADB56958A /* EnglishSession.swift in Sources */ = {isa = PBXBuildFile; fileRef = 81469ADEDAFAC1DAC3BABA7D /* EnglishSession.swift */; };
 		FFDE1AD464376231460B23A9 /* DictationHistoryStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBC4A3C0BD8815BD87AAEB5F /* DictationHistoryStore.swift */; };
@@ -232,6 +236,7 @@
 		75535484AF8E2F5D05A86340 /* Theme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Theme.swift; sourceTree = "<group>"; };
 		777B571EFBFBA18285AF8D24 /* FloatingPanel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FloatingPanel.swift; sourceTree = "<group>"; };
 		77F79AE6A962899AD6D588E4 /* SettingsMacSidebar.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsMacSidebar.swift; sourceTree = "<group>"; };
+		796E17345C77495AE5233CC8 /* CohereNano.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CohereNano.swift; sourceTree = "<group>"; };
 		7A3710A184984DCDB94DF9CA /* InsightsPage.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InsightsPage.swift; sourceTree = "<group>"; };
 		7ACF8B5761006B7C16AB499C /* ExperimentalPage.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExperimentalPage.swift; sourceTree = "<group>"; };
 		7BA20D36752C6E2F0E98022F /* AppleSpeech.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppleSpeech.swift; sourceTree = "<group>"; };
@@ -272,7 +277,9 @@
 		BBB3E69135AB9BE965C98B30 /* SettingsLanguagePage.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsLanguagePage.swift; sourceTree = "<group>"; };
 		BBC4A3C0BD8815BD87AAEB5F /* DictationHistoryStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DictationHistoryStore.swift; sourceTree = "<group>"; };
 		BC4230905758D36F113C5A5E /* MenuBar.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MenuBar.swift; sourceTree = "<group>"; };
+		BD7A24839EFA90C12DC63F20 /* CohereNanoTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CohereNanoTests.swift; sourceTree = "<group>"; };
 		C0ED67A1C94A83D3CA489BE4 /* lexicon_gu.tsv */ = {isa = PBXFileReference; path = lexicon_gu.tsv; sourceTree = "<group>"; };
+		C3F70A529A2BE436DFC7B6CC /* CohereSession.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CohereSession.swift; sourceTree = "<group>"; };
 		C43DEE384A1747A52143C574 /* silero-vad-v6.2-F32.gguf */ = {isa = PBXFileReference; path = "silero-vad-v6.2-F32.gguf"; sourceTree = "<group>"; };
 		C665C25381AA7FE6C21C9165 /* GateTest.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GateTest.swift; sourceTree = "<group>"; };
 		C75E72CC4913A3315946EBEC /* EnglishWriter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EnglishWriter.swift; sourceTree = "<group>"; };
@@ -473,6 +480,7 @@
 		729E594E584CF5103A4C278D /* NativityTests */ = {
 			isa = PBXGroup;
 			children = (
+				BD7A24839EFA90C12DC63F20 /* CohereNanoTests.swift */,
 				0D830597E93262A1BC783269 /* DictationCleanupTests.swift */,
 				035B3242F7B1DD40DEC7EA2F /* DictationHistoryStoreTests.swift */,
 				F68CAB4766BD5294E65402E3 /* HotkeyGestureTests.swift */,
@@ -499,6 +507,8 @@
 			children = (
 				7BA20D36752C6E2F0E98022F /* AppleSpeech.swift */,
 				276BF538B0C2E24C3B073DA0 /* Cactus-Bridging.h */,
+				796E17345C77495AE5233CC8 /* CohereNano.swift */,
+				C3F70A529A2BE436DFC7B6CC /* CohereSession.swift */,
 				9F4B93746806F18F0B484446 /* DictationSession.swift */,
 				81469ADEDAFAC1DAC3BABA7D /* EnglishSession.swift */,
 				8953ACE3AA89B2CDEFF86EB6 /* LiteSession.swift */,
@@ -758,6 +768,8 @@
 				236D95D8AE87FB1E314D1820 /* AppleSpeech.swift in Sources */,
 				ECE6E3DCAA6BD7588DD0D2B1 /* AudioCapture.swift in Sources */,
 				EB18A3E06883B76DD131925F /* BackgroundModels.swift in Sources */,
+				559FE7D254C8D0C6B10316AB /* CohereNano.swift in Sources */,
+				FC3C140BB53330BD8C5377DD /* CohereSession.swift in Sources */,
 				EAA097C65B55EF3CEAD2157C /* Components.swift in Sources */,
 				BB6C28F7B1BF14DD11B871D7 /* CrashReporter.swift in Sources */,
 				032B5F608F8FA0BE05871277 /* DebugSnap.swift in Sources */,
@@ -860,6 +872,8 @@
 			buildActionMask = 2147483647;
 			files = (
 				5622E2DEEE170D05E6EC2395 /* AppSupport.swift in Sources */,
+				B7B29D3CFF1E823041FC22FB /* CohereNano.swift in Sources */,
+				19AA1DCC14C986BBF81833B6 /* CohereNanoTests.swift in Sources */,
 				7F8F4505878617A5AA989EF0 /* DictationCleanup.swift in Sources */,
 				574BBFDEEA824CA5FA0D7F14 /* DictationCleanupTests.swift in Sources */,
 				68DCE482219684AC53F654D1 /* DictationHistoryStore.swift in Sources */,
