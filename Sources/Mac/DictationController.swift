@@ -61,6 +61,7 @@ final class DictationController {
 
     func attach(settings: AppSettings) {
         self.settings = settings
+        DictationPolish.preferred = settings.dictation.cleanupEngine
         if history.isEmpty { history = Self.load() }
         DictationContext.shared.seedFromHistoryIfNeeded(history, enabled: settings.experimental.usesSmartCleanup)
         if panel == nil {
@@ -120,6 +121,7 @@ final class DictationController {
     @ObservationIgnored private var warmedKey: String?
     private func warmModel() {
         guard let settings, settings.dictation.enabled, hotkey.isRunning else { return }
+        DictationPolish.preferred = settings.dictation.cleanupEngine
         if settings.dictation.polish { DictationPolish.prepare(for: settings.data.language) }
         guard settings.data.provider == .offline else { return }
         if AppleSpeech26.needsRefresh { AppleSpeech26.refresh() }
@@ -259,6 +261,7 @@ final class DictationController {
         guard let settings else { return }
         resetTask?.cancel()
         generation += 1
+        DictationPolish.preferred = settings.dictation.cleanupEngine
         target = NSWorkspace.shared.frontmostApplication
         targetName = target?.localizedName
         wantStop = false

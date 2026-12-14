@@ -9,6 +9,8 @@ Write each change under **Unreleased** as you make it. `scripts/bump-version.sh`
 ## [Unreleased]
 
 ### Changed
+- **Clean-up now uses the English dictation model whenever it is on your Mac, and Apple Intelligence when it is not.** On the Macs it was tried on, the dictation model was quicker (under a second for a sentence, against two to four) and took out spoken corrections ("Tuesday, no wait, Wednesday") that Apple's model often left in. The model row in Settings › Voice typing › Clean-up now shows on every Mac that types English, with a button to download it (about 820 MB), and once both models are there, a **Clean-up model** choice (Automatic, Apple Intelligence, English dictation model) lets you go back to Apple's. Nothing is downloaded by itself on a Mac with Apple Intelligence.
+- **The safety check no longer throws away a good clean-up of a short sentence** that had two ums and a correction in it. Dropped ums, "uh" and a leading "so" no longer count as lost words.
 - **Clean-up of a long dictation no longer makes you wait.** English clean-up now works on one sentence at a time and starts while you are still talking (with Cohere Nano, a recording is also read at its pauses as you go). When you let go only the last sentences are left, so the wait stays about the same however long you spoke. Before, a dictation of more than about 100 words ran into Apple's five-second limit and was typed as spoken, and a very long one was not cleaned at all. A sentence followed by a spoken correction ("no wait, Wednesday") is held until it can be cleaned together with it.
 
 ### Added

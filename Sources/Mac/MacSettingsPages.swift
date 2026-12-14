@@ -10,8 +10,8 @@ struct DictationSettingsPage: View {
     var body: some View {
         @Bindable var settings = settings
         let missing = MacPermissions.Kind.allCases.filter { !perms.granted($0) }
-        // The English dictation model only matters on a Mac without Apple Intelligence, or when it is already on this Mac.
-        let showModel = !AppleModel.status.available || FeaturePack.writer.isInstalled
+        // The English dictation model row: to get, update or remove it. The picker below it shows once both models are on this Mac.
+        let showModel = settings.data.language == "en"
         NvPage(title: "Voice typing") {
             NvSection(footer: "Hold the key, speak, and let go. Nativity types the words where your cursor is.") {
                 NvToggleRow(symbol: "keyboard", title: "Dictate into any app", isOn: $settings.dictation.enabled)
@@ -49,11 +49,15 @@ struct DictationSettingsPage: View {
                 NvSection(title: "Clean-up", footer: Self.cleanupNote(settings.data.language)) {
                     NvToggleRow(symbol: "textformat", title: "Tidy the text", detail: "Spacing, capitals and spoken \"new line\".", isOn: $settings.dictation.tidy)
                     NvDivider()
-                    NvToggleRow(symbol: "sparkles", title: "Remove ums and false starts", detail: AppleModel.status.available ? "With Apple Intelligence, on this Mac." : "With the English dictation model, on this Mac.",
+                    NvToggleRow(symbol: "sparkles", title: "Remove ums and false starts", detail: DictationPolish.usesWriter(for: settings.data.language) || !AppleModel.status.available ? "With the English dictation model, on this Mac." : "With Apple Intelligence, on this Mac.",
                                 isOn: $settings.dictation.polish, disabled: !DictationPolish.available(for: settings.data.language))
                     if showModel {
                         NvDivider()
                         DictationModelRow()
+                        if FeaturePack.writer.isInstalled, AppleModel.status.available {
+                            NvDivider()
+                            NvPickerRow(symbol: "cpu", title: "Clean-up model", selection: $settings.dictation.cleanupEngine, options: CleanupEngine.allCases, label: { $0.name })
+                        }
                     }
                     NvDivider()
                     NvToggleRow(symbol: "wand.and.stars", title: "Smart clean-up", detail: "Knows which app you are typing in and your dictionary words, and fixes misheard words. English only.",
@@ -81,6 +85,7 @@ struct DictationSettingsPage: View {
             }
         }
         .onAppear { perms.refresh() }
+        .onChange(of: settings.dictation.cleanupEngine) { _, engine in DictationPolish.preferred = engine }
         // Turning Smart clean-up on starts learning from the history already here.
         .onChange(of: settings.experimental.usesSmartCleanup) { _, on in
             DictationContext.shared.seedFromHistoryIfNeeded(DictationController.shared.history, enabled: on)

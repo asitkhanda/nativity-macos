@@ -73,7 +73,10 @@ enum PolishCheck {
         // New words are allowed only a little (digits for number words, a corrected contraction).
         let matched = kept.filter { $0 }.count
         // The clean-up only trims. If much of a longer dictation is gone, whole sentences were dropped: keep what was said.
-        if a.count >= 12, Double(matched) < Double(a.count) * 0.7 { return false }
+        // Fillers and joining words taken out ("um", "uh", a leading "so") are not content, so they do not count as lost: a short sentence
+        // with two ums and a correction in it is still fine.
+        let droppedFillers = a.indices.filter { !kept[$0] && (fillers.contains(a[$0]) || glue.contains(a[$0]) || leadIns.contains(a[$0])) }.count
+        if a.count >= 12, Double(matched + droppedFillers) < Double(a.count) * 0.7 { return false }
         // Number words turned into digits ("one thousand two hundred" to "1,250", "half past two" to "2:30 PM") are not new words. The digits and
         // am/pm marker that may be left out of the count are capped by the number words that went missing, so none can be added from nothing.
         let newTokens = b.indices.filter { !keptB[$0] }

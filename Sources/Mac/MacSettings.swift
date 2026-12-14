@@ -60,6 +60,20 @@ enum EnglishModelChoice: String, Codable, CaseIterable, Identifiable {
     }
 }
 
+/// Which model takes out ums and false starts. The English dictation model (the "writer" pack) is quicker and applies spoken corrections
+/// better than Apple's on this Mac, so Automatic uses it whenever it is downloaded and falls back to Apple Intelligence when it is not.
+enum CleanupEngine: String, Codable, CaseIterable, Identifiable {
+    case automatic, apple, writer
+    var id: String { rawValue }
+    var name: String {
+        switch self {
+        case .automatic: "Automatic"
+        case .apple: "Apple Intelligence"
+        case .writer: "English dictation model"
+        }
+    }
+}
+
 /// A word or phrase the speech model tends to get wrong, and what to write instead.
 struct DictionaryEntry: Codable, Equatable, Identifiable {
     var id = UUID()
@@ -107,6 +121,8 @@ struct DictationSettings: Codable, Equatable {
     /// The model that reads English. Apple's where this Mac has it (macOS 26 and later), because it is very quick; on an older Mac
     /// `usesAppleEnglish` is false and Parakeet reads instead. People who do not like the words can switch to Parakeet in Settings.
     var englishEngine: EnglishModelChoice = .apple
+    /// The model that cleans English dictation: the English dictation model when it is downloaded, otherwise Apple Intelligence.
+    var cleanupEngine: CleanupEngine = .automatic
     /// Which microphone to record from: "builtin" (the Mac's own, always, unless the person picks another), "default" (whatever macOS
     /// has chosen), or a device's id.
     var microphone = "builtin"
@@ -139,6 +155,7 @@ struct DictationSettings: Codable, Equatable {
         pressReturn = try c.decodeIfPresent(Bool.self, forKey: .pressReturn) ?? d.pressReturn
         liveText = try c.decodeIfPresent(Bool.self, forKey: .liveText) ?? d.liveText
         englishEngine = try c.decodeIfPresent(EnglishModelChoice.self, forKey: .englishEngine) ?? d.englishEngine
+        cleanupEngine = try c.decodeIfPresent(CleanupEngine.self, forKey: .cleanupEngine) ?? d.cleanupEngine
         microphone = try c.decodeIfPresent(String.self, forKey: .microphone) ?? d.microphone
         lowerVolume = try c.decodeIfPresent(Bool.self, forKey: .lowerVolume) ?? d.lowerVolume
     }

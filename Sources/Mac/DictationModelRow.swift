@@ -28,7 +28,7 @@ struct DictationModelRow: View {
         .confirmationDialog("Remove \(pack.title)?", isPresented: $confirmRemove, titleVisibility: .visible) {
             Button("Remove", role: .destructive) { store.remove(pack) }
         } message: {
-            Text("This frees about \(pack.approximateMB) MB. Without it, removing ums needs Apple Intelligence. Nativity may download it again by itself.")
+            Text("This frees about \(pack.approximateMB) MB. Without it, removing ums uses Apple Intelligence where your Mac has it.")
         }
         .task { await PackStore.shared.refreshLatest() }
     }
@@ -41,9 +41,9 @@ struct DictationModelRow: View {
             let apple = AppleModel.status.available
             if pack.isInstalled {
                 return store.updateAvailable(pack) ? "On this Mac. A newer version is available."
-                    : apple ? "On this Mac, as a back-up for when Apple Intelligence is not available." : "On this Mac. Removes ums and false starts from English dictation."
+                    : "On this Mac. Removes ums and false starts from English dictation, quicker than Apple Intelligence."
             }
-            if apple { return "Not downloaded. Your Mac uses Apple Intelligence, so you do not need it." }
+            if apple { return "Not downloaded. Your Mac uses Apple Intelligence. This model is quicker on longer dictations and applies spoken corrections (\"Tuesday, no, Wednesday\") better." }
             return network.online ? "Downloads by itself when your Mac is on Wi-Fi." : "Not on this Mac yet. Connect to the internet to get it."
         }
     }

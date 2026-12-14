@@ -52,4 +52,13 @@ final class PolishCheckTests: XCTestCase {
         XCTAssertTrue(PolishCheck.sounds("their", "there"))
         XCTAssertFalse(PolishCheck.sounds("cat", "dog"))
     }
+
+    func testAShortSentenceWithFillersAndACorrectionIsKept() {
+        XCTAssertTrue(PolishCheck.faithful("So I think we should meet on Wednesday.", to: "um so I think we should uh meet on Tuesday no wait Wednesday"))
+        XCTAssertTrue(PolishCheck.faithful("I think we should meet on Wednesday.", to: "um so I think we should uh meet on Tuesday no wait Wednesday", relaxed: true))
+    }
+
+    func testADroppedSentenceIsStillRefused() {
+        XCTAssertFalse(PolishCheck.faithful("Send the invoice today.", to: "um send the invoice today and then please call the vendor about the missing keys right now"))
+    }
 }

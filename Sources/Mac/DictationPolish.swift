@@ -10,8 +10,14 @@ import FoundationModels
 enum DictationPolish {
     static func available(for language: String) -> Bool { language == "en" && (appleAvailable(for: language) || EnglishWriter.canWrite(language)) }
 
+    /// The person's choice (Settings › Voice typing › Clean-up). Set whenever settings load or change.
+    nonisolated(unsafe) static var preferred: CleanupEngine = .automatic
+
+    /// True when the English dictation model, not Apple's, does the clean-up: it is downloaded and either chosen or left on Automatic.
+    static func usesWriter(for language: String) -> Bool { !appleAvailable(for: language) && EnglishWriter.canWrite(language) }
+
     private static func appleAvailable(for language: String) -> Bool {
-        if EnglishWriter.forced && EnglishWriter.canWrite(language) { return false }
+        if (EnglishWriter.forced || preferred != .apple) && EnglishWriter.canWrite(language) { return false }
         #if canImport(FoundationModels)
         if #available(macOS 26.0, *) {
             return SystemLanguageModel.default.availability == .available && SystemLanguageModel.default.supportsLocale(Locale(identifier: language))
