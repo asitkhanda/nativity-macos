@@ -107,6 +107,7 @@ targets:
       - Sources/Mac/DictationCleanup.swift
       - Sources/Mac/ShortcutRules.swift
       - Sources/Mac/HotkeyGesture.swift
+      - Sources/Mac/PolishPipeline.swift
       - Sources/Mac/DictationHistoryStore.swift
       - Sources/Core/AppSupport.swift
       - Sources/Core/Offline/CohereNano.swift

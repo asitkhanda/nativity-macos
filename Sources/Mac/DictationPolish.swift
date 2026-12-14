@@ -91,7 +91,8 @@ enum DictationPolish {
         static let tech = ["iOS", "macOS", "iPhone", "iPad", "Mac", "Xcode", "Swift", "SwiftUI", "GitHub", "API", "App Store", "Homebrew", "Nativity", "Claude", "Anthropic"]
     }
 
-    static func polish(_ text: String, language: String, context: Context? = nil) async -> String {
+    /// `timeout` is how long to wait for Apple's model before typing the text as it was said (the writing model gets twice as long).
+    static func polish(_ text: String, language: String, context: Context? = nil, timeout: Double = 5) async -> String {
         // A very long dictation is left as it was said: polishing it would take long and the model drifts over long text.
         // English only. Its cues are English fillers, and the Indian languages say words twice on purpose ("धीरे धीरे", "बार बार"),
         // which a stutter rule would wrongly take out.
@@ -104,7 +105,7 @@ enum DictationPolish {
                     guard let out = await EnglishWriter.shared.clean(text, app: context?.app, terms: context?.terms ?? [], maxTokens: budget) else { return nil }
                     return Self.faithful(out, to: text, context: context) ? out : nil
                 }
-                group.addTask { try? await Task.sleep(for: .seconds(10)); return nil }
+                group.addTask { try? await Task.sleep(for: .seconds(timeout * 2)); return nil }
                 let first = await group.next() ?? nil
                 group.cancelAll()
                 return first ?? text
@@ -120,7 +121,7 @@ enum DictationPolish {
                     let out = r.content.trimmingCharacters(in: .whitespacesAndNewlines)
                     return Self.faithful(out, to: text, context: context) ? out : nil
                 }
-                group.addTask { try? await Task.sleep(for: .seconds(5)); return nil }
+                group.addTask { try? await Task.sleep(for: .seconds(timeout)); return nil }
                 let first = await group.next() ?? nil
                 group.cancelAll()
                 return first ?? text

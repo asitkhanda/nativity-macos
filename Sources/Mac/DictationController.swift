@@ -45,6 +45,9 @@ final class DictationController {
     @ObservationIgnored private var startedAt = Date()
     @ObservationIgnored private var wantStop = false
     @ObservationIgnored private var run: Task<Void, Never>?
+    /// Cleans the sentences already said while the rest is still being spoken (see `PolishPipeline`).
+    @ObservationIgnored private var pipeline: PolishPipeline?
+    @ObservationIgnored private var feeder: Task<Void, Never>?
     @ObservationIgnored private var resetTask: Task<Void, Never>?
     @ObservationIgnored private var target: NSRunningApplication?
     @ObservationIgnored private var panel: FloatingPanel<DictationPill>?
@@ -265,6 +268,7 @@ final class DictationController {
         if settings.dictation.sounds { Self.play(Self.tink) }
         if settings.dictation.polish { DictationPolish.prepare(for: settings.data.language) }
         transcriber.clear()
+        startPipeline(settings)
         run = Task { @MainActor in
             let result = await transcriber.start(settings)
             // Cancelled while starting (a tap that was let go at once, or the close button): the microphone may have just opened.
@@ -292,6 +296,42 @@ final class DictationController {
         }
     }
 
+    /// What Smart clean-up tells the model: the app the words are going to and the words this person uses.
+    private func polishContext(_ settings: AppSettings) -> DictationPolish.Context? {
+        guard settings.experimental.usesSmartCleanup else { return nil }
+        let mine = settings.dictation.dictionary.map(\.write).filter { !$0.isEmpty }
+        return .init(app: targetName, terms: Array((mine + DictationContext.shared.hints(limit: 40) + DictationPolish.Context.tech).prefix(70)))
+    }
+
+    /// Tidies a piece of text the way the whole dictation is tidied.
+    nonisolated private static func tidied(_ text: String, tidy: Bool, language: String, dictionary: [DictionaryEntry]) -> String {
+        tidy ? DictationCleanup.tidy(text, language: language, dictionary: dictionary) : text.trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+
+    /// English clean-up of a long dictation is done a sentence at a time while it is spoken, so little is left to do at the end.
+    private func startPipeline(_ settings: AppSettings) {
+        stopPipeline()
+        let lang = settings.data.language, d = settings.dictation
+        guard d.polish, lang == "en", DictationPolish.available(for: lang) else { return }
+        let context = polishContext(settings), tidy = d.tidy, dictionary = d.dictionary
+        pipeline = PolishPipeline { raw, timeout in
+            await DictationPolish.polish(Self.tidied(raw, tidy: tidy, language: lang, dictionary: dictionary), language: lang, context: context, timeout: timeout)
+        }
+        feeder = Task { @MainActor [weak self] in
+            while !Task.isCancelled {
+                try? await Task.sleep(for: .milliseconds(400))
+                guard let self, let pipeline = self.pipeline else { return }
+                switch self.phase { case .starting, .listening: break; default: return }
+                pipeline.feed(self.transcriber.settledText)
+            }
+        }
+    }
+
+    private func stopPipeline() {
+        feeder?.cancel(); feeder = nil
+        pipeline?.cancel(); pipeline = nil
+    }
+
     /// The key came up. If the recording is still starting, finish as soon as it has.
     private func requestFinish() {
         if phase == .starting { wantStop = true } else { finish() }
@@ -303,6 +343,7 @@ final class DictationController {
         wantStop = false
         gesture.cancelled()
         tapWindow?.cancel()
+        stopPipeline()
         Task { @MainActor in
             if transcriber.isActive { await transcriber.stop() }
             transcriber.clear()
@@ -315,6 +356,8 @@ final class DictationController {
         set(.finishing)
         let seconds = Date().timeIntervalSince(startedAt)
         // This recording goes to its own job; the next one gets a fresh transcriber and can start straight away.
+        feeder?.cancel(); feeder = nil
+        let pipe = pipeline; pipeline = nil
         let t = transcriber
         transcriber = Self.makeTranscriber()
         let mine = generation
@@ -341,13 +384,14 @@ final class DictationController {
             // Typed in the order spoken: wait for an earlier dictation that is still being typed.
             await previous?.value
             // Escape while it was being read: nothing is typed.
-            if Task.isCancelled { if self.generation == mine { set(.idle) }; return }
+            if Task.isCancelled { pipe?.cancel(); if self.generation == mine { set(.idle) }; return }
             let current = { self.generation == mine }
             let d = settings.dictation
             let lang = settings.data.language
             var text = d.tidy ? DictationCleanup.tidy(raw, language: lang, dictionary: d.dictionary)
                               : raw.trimmingCharacters(in: .whitespacesAndNewlines)
             guard !text.isEmpty else {
+                pipe?.cancel()
                 if current() { fail(error ?? "Didn't catch anything.") }
                 return
             }
@@ -355,12 +399,14 @@ final class DictationController {
             let timingPolish0 = Date()
             #endif
             if d.polish {
-                var context: DictationPolish.Context?
-                if settings.experimental.usesSmartCleanup {
-                    let mine = d.dictionary.map(\.write).filter { !$0.isEmpty }
-                    context = .init(app: targetName, terms: Array((mine + DictationContext.shared.hints(limit: 40) + DictationPolish.Context.tech).prefix(70)))
+                if let pipe {
+                    // Cleaned a piece at a time; the sentences said earlier were done while the person was still speaking.
+                    let tidy = d.tidy, dictionary = d.dictionary
+                    let out = await pipe.finish(raw, budget: 10) { Self.tidied($0, tidy: tidy, language: lang, dictionary: dictionary) }
+                    if !out.isEmpty { text = out }
+                } else {
+                    text = await DictationPolish.polish(text, language: lang, context: polishContext(settings))
                 }
-                text = await DictationPolish.polish(text, language: lang, context: context)
             }
             // Experimental: the way people text, in English letters ("main kal office jaunga"). Words already in English letters stay.
             if settings.experimental.typesInEnglishLetters, IndicRoman.supports(lang) { text = IndicRoman.convert(text, language: lang) }

@@ -70,11 +70,17 @@ final class CohereSession: SttSession {
     private var previewedUpTo = 0                    // engine queue only
     private var finishing = false                    // engine queue only
     private var finalReady = false                   // main queue only
+    private var committedText = ""                   // engine queue only: what was read at pauses while the key was held
+    private var committedUpTo = 0                    // engine queue only: the first sample not in `committedText`
 
     private static let previewWindow = sampleRate * 10
     private static let previewMinNew = sampleRate / 2
     private static let maxSamples = sampleRate * 60 * 20
     private static let minSamples = sampleRate * 3 / 10
+    /// A recording is read in pieces at its pauses only once it is this long, so a short one is read whole, as before.
+    private static let commitAfter = sampleRate * 8
+    private static let pauseLength = sampleRate * 7 / 10
+    private static let pauseKept = sampleRate * 3 / 10
 
     /// A long recording takes a while to read, and the first load of the day can be slow.
     var finishGrace: TimeInterval { 60 }
@@ -114,21 +120,24 @@ final class CohereSession: SttSession {
             guard let self else { return }
             self.finishing = true
             self.stopPreview()
-            let audio = self.samples
+            let committed = self.committedText
+            let audio = Array(self.samples[min(self.committedUpTo, self.samples.count)...])
             self.samples = []
-            guard let transcriber = self.transcriber, audio.count >= Self.minSamples else {
+            guard let transcriber = self.transcriber, audio.count >= Self.minSamples || !committed.isEmpty else {
                 DispatchQueue.main.async { self.closeNow() }
                 return
             }
             // A recording with no speech in it must not be read: the model would make up words.
-            guard SpeechCheck.shared.hasSpeech(audio) else {
+            let hasTail = audio.count >= Self.minSamples && SpeechCheck.shared.hasSpeech(audio)
+            guard hasTail || !committed.isEmpty else {
                 DispatchQueue.main.async { self.closeNow() }
                 return
             }
             var text = ""
             var failure: String?
             do {
-                text = try transcriber.transcribe(audio)
+                let tail = hasTail ? try transcriber.transcribe(audio) : ""
+                text = committed.isEmpty ? tail : (tail.isEmpty ? committed : committed + " " + tail)
             } catch {
                 failure = (error as? LocalizedError)?.errorDescription ?? "The Cohere model could not read that."
             }
@@ -145,25 +154,49 @@ final class CohereSession: SttSession {
     }
 
     func close() {
-        engine.queue.async { [weak self] in self?.finishing = true; self?.stopPreview(); self?.samples = []; self?.transcriber = nil }
+        engine.queue.async { [weak self] in self?.finishing = true; self?.stopPreview(); self?.samples = []; self?.committedText = ""; self?.transcriber = nil }
         DispatchQueue.main.async { self.closeNow() }
     }
 
     // MARK: Live words
 
     private func startPreview() {
-        guard livePreview, previewTimer == nil else { return }
+        guard previewTimer == nil else { return }
         let timer = DispatchSource.makeTimerSource(queue: engine.queue)
         timer.schedule(deadline: .now() + 1.0, repeating: 1.0)
-        timer.setEventHandler { [weak self] in self?.previewTick() }
+        timer.setEventHandler { [weak self] in self?.tick() }
         previewTimer = timer
         timer.resume()
     }
 
     private func stopPreview() { previewTimer?.cancel(); previewTimer = nil }
 
+    private func tick() {
+        guard !finishing else { return }
+        commitAtPause()
+        if livePreview { previewTick() }
+    }
+
+    /// Once the recording is long, a pause is a good place to read what came before it, so that is already done when the key is let go.
+    /// The model is given the same audio it would have been given at the end (a stretch cut at a quiet moment), so the words do not change.
+    private func commitAtPause() {
+        guard let transcriber, samples.count - committedUpTo >= Self.commitAfter else { return }
+        let quiet = Array(samples.suffix(Self.pauseLength))
+        guard !SpeechCheck.shared.hasSpeech(quiet) else { return }
+        let cut = samples.count - Self.pauseLength + Self.pauseKept
+        let piece = Array(samples[committedUpTo..<cut])
+        guard SpeechCheck.shared.hasSpeech(piece), let text = try? transcriber.transcribe(piece) else { return }   // a failed read is left for the end
+        committedUpTo = cut
+        if !text.isEmpty { committedText = committedText.isEmpty ? text : committedText + " " + text }
+        let settled = committedText
+        DispatchQueue.main.async { [weak self] in
+            guard let self, !self.closed, !self.finalReady else { return }
+            self.handlers.onCommitted(settled)
+        }
+    }
+
     private func previewTick() {
-        guard !finishing, let transcriber, samples.count >= sampleRate, samples.count - previewedUpTo >= Self.previewMinNew else { return }
+        guard let transcriber, samples.count >= sampleRate, samples.count - previewedUpTo >= Self.previewMinNew else { return }
         previewedUpTo = samples.count
         let window = Array(samples.suffix(Self.previewWindow))
         guard SpeechCheck.shared.hasSpeech(window) else { return }

@@ -10,6 +10,10 @@ final class Transcriber {
     var text = ""
     /// Words heard but still open to change (offline only), shown after the text in a lighter colour.
     var partial = ""
+    /// Text that is final already and will be the start of `text` once it is complete (offline models that read a long recording in pieces).
+    var committed = ""
+    /// What will not change any more: everything said so far for services that stream it, or what was read so far for the offline ones.
+    var settledText: String { committed.isEmpty ? text : committed }
     var error: String?
     /// Smoothed voice level, 0 to 1. The glow and the bars follow it.
     var level = 0.0
@@ -71,6 +75,7 @@ final class Transcriber {
             },
             onDelta: { [weak self] in self?.text += $0 },
             onPartial: { [weak self] in self?.partial = $0 },
+            onCommitted: { [weak self] in self?.committed = $0 },
             onError: { [weak self] in self?.error = $0 },
             onClose: { [weak self] in self?.reset() }
         )
@@ -138,6 +143,7 @@ final class Transcriber {
     /// Clears the screen. A recording still running keeps only what is said from now on.
     func clear() {
         text = ""
+        committed = ""
     }
 
     #if DEBUG

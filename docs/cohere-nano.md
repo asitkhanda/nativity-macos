@@ -16,7 +16,7 @@ The first load after installing takes about 30 s while Core ML prepares the mode
 
 ## How it works
 
-`Sources/Core/Offline/CohereNano.swift` (no app dependencies, so it is unit-tested on its own) holds the mel features, the tokenizer, the four-step Core ML read and the pause-aware splitting of recordings longer than 35 s. `CohereSession.swift` is the dictation session, shaped like `EnglishSession` (the audio is kept while the key is held and read whole when it is let go; live words re-read the last ten seconds each second). Word timestamps and draft verification from the reference code are not used.
+`Sources/Core/Offline/CohereNano.swift` (no app dependencies, so it is unit-tested on its own) holds the mel features, the tokenizer, the four-step Core ML read and the pause-aware splitting of recordings longer than 35 s. `CohereSession.swift` is the dictation session, shaped like `EnglishSession` (the audio is kept while the key is held and read whole when it is let go; live words re-read the last ten seconds each second). Word timestamps and draft verification from the reference code are not used. Once a recording is longer than 8 s, a pause of 0.7 s makes the session read what came before it, so the words are already there when the key is let go and the clean-up of the earlier sentences can start (`Sources/Mac/PolishPipeline.swift`).
 
 ## Testing
 

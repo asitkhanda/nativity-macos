@@ -8,6 +8,9 @@ Write each change under **Unreleased** as you make it. `scripts/bump-version.sh`
 
 ## [Unreleased]
 
+### Changed
+- **Clean-up of a long dictation no longer makes you wait.** English clean-up now works on one sentence at a time and starts while you are still talking (with Cohere Nano, a recording is also read at its pauses as you go). When you let go only the last sentences are left, so the wait stays about the same however long you spoke. Before, a dictation of more than about 100 words ran into Apple's five-second limit and was typed as spoken, and a very long one was not cleaned at all. A sentence followed by a spoken correction ("no wait, Wednesday") is held until it can be cleaned together with it.
+
 ### Added
 - **An experimental English speech model: Cohere Nano.** It runs on this Mac through Core ML and the Neural Engine, and reads a minute of speech in about two seconds. It is not downloaded by the app yet: run `scripts/install-cohere-nano.sh`, restart Nativity, then choose **Cohere Nano (experimental)** under Settings › Voice typing › More settings › Speech and microphone. The first start after installing takes about half a minute while the Mac prepares the model, and about two seconds after that.
 

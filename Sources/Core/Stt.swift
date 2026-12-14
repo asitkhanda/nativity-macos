@@ -34,6 +34,9 @@ struct SttHandlers {
     var onDelta: (String) -> Void
     /// Words that are heard but may still change, shown in a lighter colour after the text. Only the offline service uses it.
     var onPartial: (String) -> Void = { _ in }
+    /// Text that is final and will be the start of what `onDelta` gives at the end (the offline model reads a long recording in pieces as
+    /// it is spoken). It is the whole of it so far, not a new piece. Lets the clean-up begin before the key is let go.
+    var onCommitted: (String) -> Void = { _ in }
     var onError: (String) -> Void
     var onClose: () -> Void
 }
