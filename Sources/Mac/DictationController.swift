@@ -319,23 +319,6 @@ final class DictationController {
         let context = polishContext(settings), tidy = d.tidy, dictionary = d.dictionary
         pipeline = PolishPipeline { raw, timeout in
             let text = Self.tidied(raw, tidy: tidy, language: lang, dictionary: dictionary)
-            #if DEBUG
-            // NV_SKIP=1: send the model only the sentences that look like they need it (idea 3 in docs/branch-notes.md).
-            if let n = ProcessInfo.processInfo.environment["NV_SKIP"].flatMap(Int.init) {
-                // NV_SKIP=1 sends only the sentences that look like they need it; NV_SKIP=2 sends each with its neighbour as well.
-                let units = PolishChunker.units(text)
-                let needs = units.map { DictationPolish.needsPolish($0.trimmingCharacters(in: .whitespacesAndNewlines)) }
-                var out = "", sent = 0
-                for span in PolishChunker.spans(units, needs: needs, minUnits: n) {
-                    guard span.send else { out += span.text; continue }
-                    sent += 1
-                    let tail = String(span.text.reversed().prefix { $0.isWhitespace }.reversed())
-                    out += await DictationPolish.polish(span.text.trimmingCharacters(in: .whitespacesAndNewlines), language: lang, context: context, timeout: timeout) + tail
-                }
-                print("NVSKIP sent \(sent) spans of \(units.count) sentences (\(text.split(separator: " ").count) words)")
-                return out
-            }
-            #endif
             return await DictationPolish.polish(text, language: lang, context: context, timeout: timeout)
         }
         feeder = Task { @MainActor [weak self] in

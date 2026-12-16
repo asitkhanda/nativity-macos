@@ -1,6 +1,6 @@
 #!/bin/bash
 # Makes 16 kHz mono clips with macOS's `say`: short.wav, numbers.wav and long.wav for the real-model Cohere tests, and
-# long_pauses16.wav for running a long dictation through a debug build (see docs/branch-notes.md).
+# long_pauses16.wav for running a long dictation through a debug build (see docs/cohere-nano.md).
 #   scripts/make-cohere-test-audio.sh <output folder>
 set -euo pipefail
 OUT="${1:?usage: make-cohere-test-audio.sh <output folder>}"

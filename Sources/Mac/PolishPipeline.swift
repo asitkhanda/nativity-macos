@@ -176,15 +176,7 @@ final class PolishPipeline {
             for job in jobs { job.task.cancel() }
             jobs = []; queued = 0; tail = nil
         }
-        #if DEBUG
-        let t0 = Date()
-        print("NVPIPE finish: \(jobs.count) pieces already queued, \(rest.split(separator: " ").count) words left to clean")
-        defer { print("NVPIPE finish took \(Int(Date().timeIntervalSince(t0) * 1000)) ms") }
-        #endif
         for job in jobs { results.append(await value(of: job.task, raw: job.raw, deadline: deadline, fallback: fallback)) }
-        #if DEBUG
-        print("NVPIPE queued pieces done after \(Int(Date().timeIntervalSince(t0) * 1000)) ms")
-        #endif
         // What is left, a piece at a time, each after the one before.
         for piece in PolishChunker.pieces(rest, minWords: finishMinWords) {
             if piece.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { continue }

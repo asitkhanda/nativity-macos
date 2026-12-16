@@ -121,17 +121,10 @@ enum DictationPolish {
         if #available(macOS 26.0, *) {
             let session = await MainActor.run { ApplePolishWarmup.takeSession(instructions: context?.instructions) }
             defer { Task { @MainActor in ApplePolishWarmup.ensurePrewarmed() } }
-            #if DEBUG
-            let t0 = Date()
-            defer { print("NVAPPLE \(text.split(separator: " ").count) words in \(Int(Date().timeIntervalSince(t0) * 1000)) ms") }
-            #endif
             return await withTaskGroup(of: String?.self) { group in
                 group.addTask {
                     guard let r = try? await session.respond(to: text) else { return nil }
                     let out = r.content.trimmingCharacters(in: .whitespacesAndNewlines)
-                    #if DEBUG
-                    if text.lowercased().contains("no wait") { print("NVIO in: \(text)\nNVIO out: \(out)") }
-                    #endif
                     return Self.faithful(out, to: text, context: context) ? out : nil
                 }
                 group.addTask { try? await Task.sleep(for: .seconds(timeout)); return nil }

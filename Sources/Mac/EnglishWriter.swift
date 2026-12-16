@@ -101,24 +101,7 @@ actor EnglishWriter {
 
     // MARK: The two jobs
 
-    #if DEBUG
-    /// `NV_INSTR=short|minimal` swaps Apple's instructions for shorter ones, to measure what the length costs.
-    static var dictationInstructions: String {
-        switch ProcessInfo.processInfo.environment["NV_INSTR"] {
-        case "short": return shortInstructions
-        case "minimal": return minimalInstructions
-        default: return fullInstructions
-        }
-    }
-    static let shortInstructions = """
-        Clean up raw voice dictation. Keep every sentence, in order. Remove fillers (um, uh, you know) and stutters. Remove only the fragment that was taken back (a false start said again, or the word before "no wait" / "I mean"). Fix punctuation and capitalization. Never delete a whole sentence, summarise, or add facts. Return ONLY the cleaned text.
-        """
-    static let minimalInstructions = "Clean up this dictation: remove fillers and anything the speaker took back (\"no wait\"), fix punctuation. Keep all else. Return only the text."
-    #else
-    static var dictationInstructions: String { fullInstructions }
-    #endif
-
-    static let fullInstructions = """
+    static let dictationInstructions = """
         You clean up raw voice dictation into the written text the speaker meant. Keep every sentence and idea they said, in order.
         Do:
         - Remove filler words (um, uh, er, ah, you know) and stutters.
