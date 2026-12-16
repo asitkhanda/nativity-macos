@@ -49,5 +49,10 @@ final class PackManifestTests: XCTestCase {
             XCTAssertTrue(p.isSafe, id)
             XCTAssertEqual(p.files.reduce(0) { $0 + $1.size }, p.sizeBytes, id)
         }
+        // Everything Cohere Nano needs to count as installed is in the pack (as a file, or as a folder of files).
+        let paths = try XCTUnwrap(m.packs["cohere"]).files.map(\.path)
+        for required in CohereNano.requiredFiles {
+            XCTAssertTrue(paths.contains { $0 == required || $0.hasPrefix(required + "/") }, "the cohere pack has no \(required)")
+        }
     }
 }
