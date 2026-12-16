@@ -9,6 +9,15 @@ enum PolishChunker {
     /// Apple's model takes about two seconds and then 0.024 s a word, and the clean-up gives up after five, so a piece stays well under that.
     static let maxWords = 70
 
+    /// Marks that end a sentence: Latin, ellipsis, and the danda and double danda that Odia, Hindi, Bengali and other Indian scripts use.
+    static let sentenceEnds: Set<Character> = [".", "?", "!", "…", "।", "॥"]
+
+    /// True when `ch` can begin a sentence: a capital, a digit, or a letter of a script with no capitals (Odia, Devanagari, Bengali, Tamil...).
+    /// A lowercase Latin letter does not ("3 p.m. and then" goes on).
+    static func startsSentence(_ ch: Character) -> Bool {
+        ch.isUppercase || ch.isNumber || (ch.isLetter && !ch.isLowercase)
+    }
+
     static func pieces(_ text: String, minWords: Int = PolishChunker.minWords, maxWords: Int = PolishChunker.maxWords) -> [String] {
         var out: [String] = []
         var current = ""
@@ -16,15 +25,14 @@ enum PolishChunker {
         var inWord = false
         var lastWasEnd = false
         for ch in text {
-            // A new sentence starts at the first capital letter or digit after a sentence end and a space.
-            // (A sentence starts with a capital or a digit: "3 p.m. and then" goes on.)
-            if lastWasEnd, ch.isUppercase || ch.isNumber, words >= minWords {
+            // A new sentence starts at the first capital, digit or caseless-script letter after a sentence end and a space.
+            if lastWasEnd, startsSentence(ch), words >= minWords {
                 out.append(current); current = ""; words = 0
             }
             current.append(ch)
             if ch.isWhitespace { inWord = false } else {
                 if !inWord { words += 1; inWord = true }
-                lastWasEnd = ".?!…".contains(ch)
+                lastWasEnd = sentenceEnds.contains(ch)
                 continue
             }
             // Whitespace keeps `lastWasEnd` as it was: "end. Next" still counts as after a sentence end.
@@ -34,6 +42,51 @@ enum PolishChunker {
             // A short leftover joins the piece before it, unless that one is already being cleaned (the caller decides by index).
             out.append(current)
         }
+        // A spoken correction ("No wait, Thursday") is never left at the start of a piece: on its own the model cannot tell what it
+        // corrects, and the sentence before it would be typed with the wrong word in it.
+        var merged: [String] = []
+        for piece in out {
+            if !merged.isEmpty, startsWithCorrection(piece) { merged[merged.count - 1] += piece } else { merged.append(piece) }
+        }
+        return merged
+    }
+
+    /// First words of a spoken correction in Odia, Hindi and Bengali ("no", "wait", "I mean", "actually"). Written without a native review: a
+    /// wrong entry only holds one piece back until the next arrives, it never changes the text. Have a speaker of each language check them.
+    static let indicCorrectionCues: Set<String> = [
+        "ନା", "ଅପେକ୍ଷା", "ମାନେ", "ଅର୍ଥାତ୍", "ଆଚ୍ଛା",            // Odia
+        "नहीं", "रुको", "रुकिए", "मतलब", "दरअसल", "माफ़",       // Hindi
+        "না", "দাঁড়াও", "মানে", "আসলে",                        // Bengali
+    ]
+
+    /// A piece cut into the units that can be cleaned on their own: a sentence, plus any sentences after it that begin with a spoken
+    /// correction ("No wait, Thursday."), because that correction only makes sense next to what it corrects. Put back together they are
+    /// exactly the piece.
+    static func units(_ piece: String) -> [String] {
+        var out: [String] = []
+        for sentence in pieces(piece, minWords: 1, maxWords: .max) {
+            if let last = out.last, startsWithCorrection(sentence) { out[out.count - 1] = last + sentence } else { out.append(sentence) }
+        }
+        return out
+    }
+
+    /// Groups `units` into what is sent to the model and what is left as said. A unit that `needs` cleaning is sent with at least
+    /// `minUnits - 1` neighbours (the one before it, or the one after if it is first): Apple's model applies a spoken correction only
+    /// when it sees some text before it, and sentences that touch are sent as one call. Put back together, the texts are the units.
+    static func spans(_ units: [String], needs: [Bool], minUnits: Int = 2) -> [(text: String, send: Bool)] {
+        var inSpan = [Bool](repeating: false, count: units.count)
+        for i in units.indices where needs[i] {
+            var lo = i, hi = i
+            while hi - lo + 1 < minUnits {
+                if lo > 0 { lo -= 1 } else if hi + 1 < units.count { hi += 1 } else { break }
+            }
+            for k in lo...hi { inSpan[k] = true }
+        }
+        var out: [(text: String, send: Bool)] = []
+        for i in units.indices {
+            if let last = out.last, last.send == inSpan[i] { out[out.count - 1].text += units[i] }
+            else { out.append((units[i], inSpan[i])) }
+        }
         return out
     }
 
@@ -41,6 +94,7 @@ enum PolishChunker {
     static func startsWithCorrection(_ piece: String) -> Bool {
         let words = piece.lowercased().split { !$0.isLetter && $0 != "'" }.prefix(3).map(String.init)
         guard let first = words.first else { return false }
+        if indicCorrectionCues.contains(first) { return true }
         if ["no", "wait", "actually", "sorry", "scratch", "never", "rather", "meant", "oops"].contains(first) { return true }
         return words.starts(with: ["i", "mean"]) || words.starts(with: ["i", "meant"]) || words.starts(with: ["or", "rather"])
     }
@@ -87,7 +141,7 @@ final class PolishPipeline {
         for i in 0..<(pieces.count - 1) {
             if PolishChunker.startsWithCorrection(pieces[i + 1]) { break }
             // A piece without sentence-ending punctuation was cut at a pause, not at a sentence: wait for more of it.
-            guard let end = pieces[i].trimmingCharacters(in: .whitespacesAndNewlines).last, ".?!…".contains(end) else { break }
+            guard let end = pieces[i].trimmingCharacters(in: .whitespacesAndNewlines).last, PolishChunker.sentenceEnds.contains(end) else { break }
             enqueue(pieces[i], timeout: Self.speakingTimeout)
         }
     }
@@ -122,7 +176,15 @@ final class PolishPipeline {
             for job in jobs { job.task.cancel() }
             jobs = []; queued = 0; tail = nil
         }
+        #if DEBUG
+        let t0 = Date()
+        print("NVPIPE finish: \(jobs.count) pieces already queued, \(rest.split(separator: " ").count) words left to clean")
+        defer { print("NVPIPE finish took \(Int(Date().timeIntervalSince(t0) * 1000)) ms") }
+        #endif
         for job in jobs { results.append(await value(of: job.task, raw: job.raw, deadline: deadline, fallback: fallback)) }
+        #if DEBUG
+        print("NVPIPE queued pieces done after \(Int(Date().timeIntervalSince(t0) * 1000)) ms")
+        #endif
         // What is left, a piece at a time, each after the one before.
         for piece in PolishChunker.pieces(rest, minWords: finishMinWords) {
             if piece.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { continue }

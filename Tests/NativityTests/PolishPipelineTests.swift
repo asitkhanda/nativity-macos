@@ -24,6 +24,58 @@ final class PolishChunkerTests: XCTestCase {
         XCTAssertEqual(pieces.count, 1)
     }
 
+    func testIndianScriptsAreCutAtTheDanda() {
+        let odia = "ମୁଁ ଆଜି ଅଫିସକୁ ଯାଉଛି ଏବଂ ସେଠାରେ ବହୁତ କାମ ଅଛି। ଆମେ ଆସନ୍ତାକାଲି ବୈଠକ କରିବୁ ଏବଂ ସବୁ ବିଷୟ ଆଲୋଚନା କରିବୁ। ଧନ୍ୟବାଦ।"
+        let pieces = PolishChunker.pieces(odia, minWords: 8, maxWords: 70)
+        XCTAssertEqual(pieces.joined(), odia)
+        XCTAssertEqual(pieces.count, 3)  // two full sentences, then the short closing one
+        let hindi = "मैं आज दफ़्तर जा रहा हूँ और वहाँ बहुत काम है। हम कल बैठक करेंगे और सब कुछ तय करेंगे। शुक्रिया।"
+        XCTAssertEqual(PolishChunker.pieces(hindi, minWords: 8, maxWords: 70).count, 3)
+    }
+
+    func testLowercaseLatinAfterAFullStopStaysInThePiece() {
+        XCTAssertEqual(PolishChunker.pieces("We meet at 3 p.m. and then we go home together after the long day.", minWords: 3, maxWords: 70).count, 1)
+    }
+
+    func testAPieceNeverStartsWithACorrection() {
+        let text = "Please remember to book the conference room for the planning session on Wednesday. No wait, Thursday morning. The new onboarding flow reduced drop off by almost a third in the first week."
+        for lo in [1, 5, 8, 12] {
+            let pieces = PolishChunker.pieces(text, minWords: lo, maxWords: 70)
+            XCTAssertEqual(pieces.joined(), text, "\(lo)")
+            for p in pieces.dropFirst() { XCTAssertFalse(PolishChunker.startsWithCorrection(p), "\(lo): \(p)") }
+        }
+    }
+
+    func testUnitsKeepACorrectionWithWhatItCorrects() {
+        let text = "Book the room for Wednesday. No wait, Thursday morning. Then send the notes to everyone. Thanks."
+        let units = PolishChunker.units(text)
+        XCTAssertEqual(units.joined(), text)
+        XCTAssertEqual(units, ["Book the room for Wednesday. No wait, Thursday morning. ", "Then send the notes to everyone. ", "Thanks."])
+    }
+
+    func testSpansSendEachNeedyUnitWithANeighbour() {
+        let units = ["A one. ", "B two. ", "C three. ", "D four. ", "E five. "]
+        let mid = [false, false, true, false, false]
+        XCTAssertEqual(PolishChunker.spans(units, needs: mid, minUnits: 1).map(\.send), [false, true, false])
+        let two = PolishChunker.spans(units, needs: mid, minUnits: 2)
+        XCTAssertEqual(two.filter(\.send).map(\.text), ["B two. C three. "])  // the one before it comes along
+        XCTAssertEqual(two.map(\.text).joined(), units.joined())
+        // The first unit has nothing before it, so the one after comes along.
+        let first = PolishChunker.spans(units, needs: [true, false, false, false, false], minUnits: 2)
+        XCTAssertEqual(first.first?.text, "A one. B two. ")
+        XCTAssertEqual(first.first?.send, true)
+        // Two neighbours that both need cleaning are one call, with the sentence before them.
+        let pair = PolishChunker.spans(units, needs: [false, true, true, false, false], minUnits: 2)
+        XCTAssertEqual(pair.filter(\.send).map(\.text), ["A one. B two. C three. "])
+        // Nothing needs cleaning: nothing is sent.
+        XCTAssertTrue(PolishChunker.spans(units, needs: [Bool](repeating: false, count: 5)).allSatisfy { !$0.send })
+    }
+
+    func testIndianCorrectionsAreRecognised() {
+        for s in ["ନା, ବୁଧବାର।", "मतलब बुधवार।", "না, বুধবার।"] { XCTAssertTrue(PolishChunker.startsWithCorrection(s), s) }
+        XCTAssertFalse(PolishChunker.startsWithCorrection("ଧନ୍ୟବାଦ।"))
+    }
+
     func testCorrectionsAreRecognised() {
         for s in ["No wait, Wednesday.", "Actually let's skip it.", "I mean the other one.", "Scratch that.", "Sorry, Thursday.", "or rather Friday"] {
             XCTAssertTrue(PolishChunker.startsWithCorrection(s), s)
@@ -152,4 +204,30 @@ final class PolishPipelinePieceSizeTests: XCTestCase {
 private actor Log2 {
     var count = 0
     func add(_ s: String) { count += 1 }
+}
+
+final class PolishChunkerEdgeCaseTests: XCTestCase {
+    func testEmptyAndBlankText() {
+        XCTAssertEqual(PolishChunker.pieces(""), [])
+        XCTAssertEqual(PolishChunker.pieces("   \n ").joined(), "   \n ")
+    }
+
+    func testNewlinesAndMixedScriptsRoundTrip() {
+        let text = "Send the report today please and thanks a lot.\nମୁଁ କାଲି ଆସିବି ଏବଂ ସବୁ କାମ ଶେଷ କରିବି ବୋଲି ଭାବୁଛି।\n\nम्हणून आपण उद्या भेटू आणि सर्व ठरवू या।"
+        for (lo, hi) in [(1, 5), (3, 20), (8, 70)] {
+            XCTAssertEqual(PolishChunker.pieces(text, minWords: lo, maxWords: hi).joined(), text, "\(lo)/\(hi)")
+        }
+    }
+
+    func testALongIndianRunOnIsCutAtTheLimit() {
+        let text = (1...150).map { _ in "କାମ" }.joined(separator: " ")
+        let pieces = PolishChunker.pieces(text, minWords: 8, maxWords: 70)
+        XCTAssertEqual(pieces.joined(), text)
+        XCTAssertEqual(pieces.count, 3)
+    }
+
+    func testDigitsAfterASentenceEndStartANewSentence() {
+        let pieces = PolishChunker.pieces("The meeting is booked for the main room upstairs. 3 people are coming to it today.", minWords: 8, maxWords: 70)
+        XCTAssertEqual(pieces.count, 2)
+    }
 }
