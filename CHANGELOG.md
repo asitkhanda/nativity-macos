@@ -8,6 +8,8 @@ Write each change under **Unreleased** as you make it. `scripts/bump-version.sh`
 
 ## [Unreleased]
 
+## [1.9.0] - 2026-12-17
+
 ### Added
 - **Cohere Nano is now the English speech model, and Nativity downloads it for you.** It runs on this Mac through Core ML and the Neural Engine, reads a minute of speech in about two seconds, and in our tests made far fewer mistakes than Apple's model, especially with names and technical words ("Priya Raghunathan", "Xcode", "Kubernetes"). It is about 490 MB and arrives in the background when your Mac is on Wi-Fi. **Everyone is moved to it once, whichever English model they used before**; until it has downloaded, your Mac keeps reading with the model it had. Apple's model and Parakeet are still there to choose under Settings › Voice typing › More settings › Speech and microphone, and are not downloaded unless you pick them.
 - **When you change language from the menu bar, Nativity tells you what it is getting.** It says which model it is downloading for the language, and its size. Where another model read that language clearly better in our tests (today that is SraVaani for Odia, Malayalam and Punjabi), it offers it, with the download size and how many fewer words it got wrong, and downloads it only if you say yes.
@@ -158,7 +160,8 @@ Write each change under **Unreleased** as you make it. `scripts/bump-version.sh`
 
 First release: a notarized, Developer ID signed DMG, with a Homebrew cask.
 
-[Unreleased]: https://github.com/asitkhanda/nativity-macos/compare/v1.8.0...HEAD
+[Unreleased]: https://github.com/asitkhanda/nativity-macos/compare/v1.9.0...HEAD
+[1.9.0]: https://github.com/asitkhanda/nativity-macos/compare/v1.8.0...v1.9.0
 [1.8.0]: https://github.com/asitkhanda/nativity-macos/compare/v1.6.0...v1.8.0
 [1.6.0]: https://github.com/asitkhanda/nativity-macos/compare/v1.5.0...v1.6.0
 [1.5.0]: https://github.com/asitkhanda/nativity-macos/compare/v1.4.1...v1.5.0
