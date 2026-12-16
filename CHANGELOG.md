@@ -24,6 +24,8 @@ Write each change under **Unreleased** as you make it. `scripts/bump-version.sh`
 - **Clean-up of a long dictation no longer makes you wait.** English clean-up now works on one sentence at a time and starts while you are still talking (with Cohere Nano, a recording is also read at its pauses as you go). When you let go only the last sentences are left, so the wait stays about the same however long you spoke. Before, a dictation of more than about 100 words ran into Apple's five-second limit and was typed as spoken, and a very long one was not cleaned at all.
 
 ### Fixed
+- **Going back from a sub-page keeps your place.** Open Pill and sounds, Dictionary or any other sub-page and go back, and the page you left is where you left it, not scrolled back to the top.
+- **The Model page lists the English models.** For English it showed only Parakeet, as if that were the model in use. It now lists Cohere Nano, Apple and Parakeet, with the one you use selected, their sizes and download progress, and a Download button for Cohere if it is not on your Mac yet.
 - **A spoken correction is no longer split from the sentence it corrects.** When "no wait, Thursday" landed at the start of the part being cleaned at the end of a dictation, the sentence before it was typed with the wrong day in it ("on Wednesday. Thursday morning."). The two now stay together.
 
 ### Security

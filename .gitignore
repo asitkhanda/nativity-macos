@@ -10,3 +10,4 @@ xcuserdata/
 .swiftpm/
 build-sparkle/
 build-test/
+build-dbg/

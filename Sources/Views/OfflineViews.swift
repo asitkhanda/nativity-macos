@@ -27,7 +27,12 @@ struct OfflineModelContent: View {
             // Every model gets a card. One that does not read this language is shown dimmed and says so, so nobody takes a
             // missing model for a mistake in their settings.
             // The model in use comes first, then the others that read this language, then the ones that do not.
+            #if os(macOS)
+            // English is read by Cohere Nano, Apple's model or Parakeet, chosen by `dictation.englishEngine`, so those are the cards for it.
+            if lang.id == "en" { englishCards } else { ForEach(ordered(for: lang)) { tierCard($0, lang: lang) } }
+            #else
             ForEach(ordered(for: lang)) { tierCard($0, lang: lang) }
+            #endif
             if let hint = ModelAdvice.hint(for: settings.offlineTier, language: lang) {
                 Label(hint, systemImage: "lightbulb")
                     .font(.nv(size: 14)).foregroundStyle(Color.nvMuted)
@@ -35,6 +40,103 @@ struct OfflineModelContent: View {
             }
         }
     }
+
+    #if os(macOS)
+    // MARK: English on the Mac
+
+    private var englishCards: some View {
+        VStack(alignment: .leading, spacing: Metrics.gap) {
+            englishCard(.cohere)
+            if DictationSettingsPage.hasAppleSpeech { englishCard(.apple) }
+            englishCard(.parakeet)
+        }
+    }
+
+    /// One English model as a card: the choice button on top and, for the chosen one that is not on this Mac yet, its download controls.
+    private func englishCard(_ engine: EnglishModelChoice) -> some View {
+        let selected = settings.dictation.englishEngine == engine
+        let pack = FeaturePack.cohere
+        let packState = PackStore.shared.state(pack)
+        let parakeet = catalog.package(.english, language: "en")
+        let parakeetState = parakeet.map { store.state($0) } ?? .notInstalled
+        let title = engine.name
+        let detail: String = switch engine {
+        case .cohere: "\(pack.approximateMB) MB · English · runs on the Neural Engine"
+        case .apple: "No download · built into your Mac (macOS 26 or later)"
+        case .parakeet: "\(ByteFormat.megabytes(parakeet?.totalBytes ?? 0)) · English"
+        }
+        let maker: String = switch engine {
+        case .cohere: "Cohere Labs, Core ML by Whisper Notes"
+        case .apple: "Apple"
+        case .parakeet: OfflineTier.english.maker
+        }
+        let status: (text: String, color: Color) = switch engine {
+        case .cohere:
+            if pack.isInstalled { ("On this Mac", ready) }
+            else if case .downloading(let f) = packState { ("Downloading \(Int(f * 100))%", Color.nvAccentText) }
+            else if case .failed = packState { ("Download failed", Color.nvDangerText) }
+            else { ("Not downloaded", Color.nvMuted) }
+        case .apple: ("Nothing to download", ready)
+        case .parakeet:
+            switch parakeetState {
+            case .installed: ("On this Mac", ready)
+            case .downloading(let f): ("Downloading \(Int(f * 100))%", Color.nvAccentText)
+            case .verifying: ("Checking…", Color.nvAccentText)
+            case .failed: ("Download failed", Color.nvDangerText)
+            case .notInstalled: ("Not downloaded", Color.nvMuted)
+            }
+        }
+        return VStack(alignment: .leading, spacing: 0) {
+            Button {
+                settings.dictation.englishEngine = engine
+            } label: {
+                VStack(alignment: .leading, spacing: 10) {
+                    HStack(spacing: 8) {
+                        Text(title).font(.nv(size: Metrics.title, weight: .bold)).foregroundStyle(Color.nvInk)
+                        if engine == .cohere { chip("Recommended", fg: Color.nvAccentText, bg: Color.nvTint) }
+                        Spacer()
+                        Image(systemName: selected ? "checkmark.circle.fill" : "circle")
+                            .font(.nv(size: 22)).foregroundStyle(selected ? Color.accent600 : Color.nvLine)
+                    }
+                    Text(detail).font(.nv(size: Metrics.body)).foregroundStyle(Color.nvMuted)
+                    HStack(spacing: 8) {
+                        Text("by \(maker)").font(.nv(size: Metrics.body - 2)).foregroundStyle(Color.nvMuted.opacity(0.8))
+                        Spacer()
+                        Text(status.text).font(.nv(size: 13, weight: .semibold)).foregroundStyle(status.color)
+                    }
+                }
+                .padding(Metrics.pad)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .sensoryFeedback(.selection, trigger: selected)
+
+            if selected, engine == .cohere, !pack.isInstalled {
+                Divider().padding(.horizontal, Metrics.pad)
+                VStack(alignment: .leading, spacing: 10) {
+                    if case .downloading(let f) = packState {
+                        ProgressView(value: f).tint(Color.accent600)
+                        Button("Cancel") { PackStore.shared.cancel(pack) }.font(.nv(size: 15, weight: .medium)).foregroundStyle(Color.nvMuted)
+                    } else {
+                        downloadButton("Download · \(pack.approximateMB) MB") { BackgroundModels.shared.notePackWanted(pack); PackStore.shared.get(pack) }
+                        Text("Until it arrives, \(DictationSettingsPage.hasAppleSpeech ? "Apple's model" : "Parakeet") reads your English.")
+                            .font(.nv(size: 14)).foregroundStyle(Color.nvMuted)
+                    }
+                }
+                .padding(Metrics.pad)
+            }
+            if selected, engine == .parakeet, let parakeet, case .notInstalled = parakeetState {
+                Divider().padding(.horizontal, Metrics.pad)
+                actions(parakeet, state: parakeetState).padding(Metrics.pad)
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .card(radius: Metrics.radius)
+        .overlay(RoundedRectangle(cornerRadius: Metrics.radius).stroke(selected ? Color.accent600 : .clear, lineWidth: 2))
+        .animation(.smooth(duration: 0.25), value: selected)
+    }
+    #endif
 
     private func ordered(for lang: Lang) -> [OfflineTier] {
         let chosen = settings.offlineTier

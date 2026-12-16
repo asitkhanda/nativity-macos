@@ -182,6 +182,31 @@ struct MacShell: View {
                     DictationController.shared.stopFromMenu()
                 }
             }
+            // `-snap name -snapout <folder>` saves a picture of this window as snap-name.png after a few seconds (see Sources/Debug/DebugSnap.swift).
+            if let i = a.firstIndex(of: "-snap"), i + 1 < a.count {
+                let name = a[i + 1]
+                Task { @MainActor in try? await Task.sleep(for: .seconds(4)); DebugSnap.take(name) }
+            }
+            // `-scrollcheck` scrolls the page, opens a sub-page and comes back, and prints the scroll position before and after (use with `-page dictation`).
+            if a.contains("-scrollcheck") {
+                Task { @MainActor in
+                    try? await Task.sleep(for: .seconds(3))
+                    func scrollViews(_ v: NSView?) -> [NSScrollView] { guard let v else { return [] }; return ((v as? NSScrollView).map { [$0] } ?? []) + v.subviews.flatMap { scrollViews($0) } }
+                    func position() -> String {
+                        let views = scrollViews(NSApp.windows.first(where: { $0.canBecomeMain })?.contentView).filter { ($0.documentView?.frame.height ?? 0) > $0.frame.height + 50 && $0.frame.width > 300 }
+                        return views.map { "y=\(Int($0.contentView.bounds.origin.y))/\(Int(($0.documentView?.frame.height ?? 0) - $0.frame.height))" }.joined(separator: " ")
+                    }
+                    print("NVSCROLL start: \(position())")
+                    for v in scrollViews(NSApp.windows.first(where: { $0.canBecomeMain })?.contentView) where (v.documentView?.frame.height ?? 0) > v.frame.height + 50 && v.frame.width > 300 {
+                        v.contentView.scroll(to: NSPoint(x: 0, y: 400)); v.reflectScrolledClipView(v.contentView)
+                    }
+                    try? await Task.sleep(for: .seconds(1)); print("NVSCROLL scrolled: \(position())")
+                    stack = [AnyView(Text("A sub-page").frame(maxWidth: .infinity, maxHeight: .infinity))]
+                    try? await Task.sleep(for: .seconds(1)); print("NVSCROLL in sub-page: \(position())")
+                    stack = []
+                    try? await Task.sleep(for: .seconds(1)); print("NVSCROLL back: \(position())")
+                }
+            }
             // `-sidebarcheck` prints the sidebar's width, tries to drag the divider far to the right and to the left, and prints the width again.
             if a.contains("-sidebarcheck") {
                 Task { @MainActor in
@@ -227,12 +252,13 @@ struct MacShell: View {
         NSApp.windows.first(where: { $0.canBecomeMain })?.makeKeyAndOrderFront(nil)
     }
 
+    /// The page, and the pages opened from it. Every page stays alive underneath the one in front (hidden, not removed), so going back
+    /// finds it exactly as it was left, scrolled to the same place, instead of rebuilt from the top.
     @ViewBuilder private var detail: some View {
-        Group {
-            if let top = stack.last {
-                top.environment(\.macDepth, stack.count).id(stack.count)
-            } else {
-                root
+        ZStack {
+            root.hiddenUnless(stack.isEmpty)
+            ForEach(Array(stack.enumerated()), id: \.offset) { index, view in
+                view.environment(\.macDepth, index + 1).hiddenUnless(index == stack.count - 1)
             }
         }
         .environment(\.macPush, { view in stack.append(view) })
@@ -345,6 +371,13 @@ struct SidebarRow: View {
 /// The sidebar button: a plain icon on the title bar, just after the close, minimise and zoom buttons, drawn like part of the window
 /// (no glass, no border), and in the same place whether the sidebar is open or closed. Its icon shows which.
 ///
+private extension View {
+    /// Keeps the view in place but out of sight and out of reach (no clicks, no keyboard focus, hidden from VoiceOver) unless `shown`.
+    func hiddenUnless(_ shown: Bool) -> some View {
+        opacity(shown ? 1 : 0).allowsHitTesting(shown).disabled(!shown).accessibilityHidden(!shown)
+    }
+}
+
 /// Holds the sidebar at one width. The window's split view belongs to SwiftUI, so its sidebar item is found by looking for the split view
 /// controller and its minimum and maximum width are both set to `width`. Collapsing and expanding still work: only dragging is gone.
 private struct SidebarWidthLock: NSViewRepresentable {
