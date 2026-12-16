@@ -89,3 +89,38 @@ Indian models on short clips and a small bonus for the last language heard. Nati
 IndicConformer XL in `OnnxASR.swift`, one shared encoder with a mask per language). Missing: per-language confidence from the Indian
 decoder, comparing it with `transcribe_token::p` from transcribe.cpp, an "Auto" language setting, and English-only clean-up per piece.
 First step would be a small accuracy and timing test before any UI.
+
+## Planned feature: ignore other speakers (not built)
+
+Goal: dictation keeps only the voice of the person using the Mac. The owner asked for the plan to be recorded, not built. Nativity has no
+speaker recognition today (`SpeechCheck` only tells speech from other sound).
+
+**Do this first.** Record real clips of the situation that matters (someone at the next desk, a TV): your voice alone, the other alone,
+taking turns, and talking over each other. Try two cheap options on them before adding a model: a headset or close microphone, and Apple's
+voice processing (`AVAudioInputNode.setVoiceProcessingEnabled`; note it can lower other audio). If neither is good enough, those clips are
+the test set for stage 1.
+
+| Stage | What it handles | Needs |
+|---|---|---|
+| 1. Voiceprint check on each stretch between pauses; drop stretches that are not the enrolled voice before transcription | Others speaking between your sentences | A small speaker-embedding model (WeSpeaker, ECAPA or CAM++ are candidates, none tried) on the ONNX Runtime already in the app |
+| 2. Add speaker tracking (diarisation) | Turns with no pause between them | A second model |
+| 3. Target-speaker transcription or voice extraction | Overlapping speech | Heavy; may replace the speech engine. No small, proven on-device model has been identified |
+
+A voiceprint-aware speech detector ("personal VAD") would be a better form of stage 1 if a good small model exists; not searched for yet.
+
+Stage 1 design:
+
+- Enrolment: 20-30 s of natural speech on the microphone that will be used. Keep the voiceprint on the Mac only, say what it is, and give
+  "delete my voice". It is biometric data.
+- Cut at pauses as the Cohere session does (`commitAtPause` in `CohereSession.swift`) and filter samples before `transcribe`. Cohere and
+  Parakeet read recorded audio, so this is direct; Apple's speech model is fed live and would need about a second of buffering.
+- Score only stretches of at least 1 s. Keep a very short one ("yes", "no") when it sits next to your own speech.
+- Start lenient and offer a strict setting: dropping the user's own words is worse than letting a few of someone else's through.
+- Update the voiceprint only from dictations with a single voice.
+- The setting must not promise "only you": stage 1 does not remove a voice that overlaps yours.
+- Tune the threshold on the real recordings above, never on `say` voices. Measure own words lost and other people's words leaked.
+
+Reference: [Dibs](https://github.com/lookastraybug/dibs) (Apache-2.0) enrols a voiceprint from a read script, labels speakers with LS-EEND,
+checks each against the voiceprint on the parts where they talk alone, and uses a Whisper-based target-speaker model (DiCoW, up to 3.57 GB)
+for overlap. Its author reports 0.4-6% of own words wrong and about 1% or less of others' leaking in most tests, and that Apple's voice
+isolation did not work well. Not verified here; its matching code and thresholds were not read.
