@@ -6,6 +6,9 @@ Voice typing for the Mac, in English and 22 Indian languages. Hold a key in any 
 
 Requires macOS 15 or later on Apple Silicon. Apple Intelligence and Liquid Glass features light up on macOS 26.
 
+> **Working branch.** If you are on `improvements/tests-and-structure` (person or AI agent), read [docs/branch-notes.md](docs/branch-notes.md) first:
+> what is done, what is not tested, what is left, and what not to build. Remove this note before merging.
+
 ## Install
 
 ```bash
