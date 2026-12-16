@@ -110,6 +110,7 @@ targets:
       - Sources/Mac/PolishPipeline.swift
       - Sources/Mac/DictationHistoryStore.swift
       - Sources/Core/AppSupport.swift
+      - Sources/Core/PackManifest.swift
       - Sources/Core/Offline/CohereNano.swift
       - Sources/Mac/MacSettings.swift
       - Sources/Core/Roman

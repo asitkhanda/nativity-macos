@@ -5,11 +5,12 @@ import Foundation
 final class CohereEngine: @unchecked Sendable {
     static let shared = CohereEngine()
 
-    /// Where the install script puts the files (see `scripts/install-cohere-nano.sh`).
+    /// The pack the app downloads (`FeaturePack.cohere`), or else the folder the install script fills (`scripts/install-cohere-nano.sh`).
     static var directory: URL {
         #if DEBUG
         if let path = ProcessInfo.processInfo.environment["NV_COHERE_DIR"] { return URL(fileURLWithPath: path) }
         #endif
+        if FeaturePack.cohere.isInstalled { return FeaturePack.cohere.directory }
         return OfflineModelStore.directory(CohereNano.folderName)
     }
     static var isInstalled: Bool { CohereNano.isInstalled(in: directory) }

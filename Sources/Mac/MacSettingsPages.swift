@@ -41,8 +41,8 @@ struct DictationSettingsPage: View {
                     KeyConflictNotice()
                 }
 
-                NvSection(title: "Try it", footer: settings.data.language == "en" && Self.hasAppleSpeech
-                          ? "Not happy with the words? You can switch the English speech model to Parakeet under More settings › Speech and microphone." : nil) {
+                NvSection(title: "Try it", footer: settings.data.language == "en"
+                          ? "Not happy with the words? You can switch the English speech model under More settings › Speech and microphone." : nil) {
                     NvTextArea(text: $sample, placeholder: "Click here, then \(settings.dictation.mode == .hold ? "hold" : "press") \(settings.dictation.triggerShort) and speak")
                 }
 

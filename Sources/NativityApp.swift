@@ -71,10 +71,11 @@ struct NativityApp: App {
                 UsageCounter.checkIn(settings)
                 DictationController.shared.attach(settings: settings)
                 BackgroundModels.shared.attach(settings: settings)
+                AppUpdater.showWhatsNewAfterUpdate()
             }
             .onChange(of: settings.data.dictation) { DictationController.shared.reconfigure() }
             .onChange(of: settings.data.onboarded) { DictationController.shared.reconfigure(); BackgroundModels.shared.attach(settings: settings) }
-            .onChange(of: settings.data.experimental) { BackgroundModels.shared.syncExperimental() }
+            .onChange(of: settings.data.experimental) { BackgroundModels.shared.syncPacks() }
             .onChange(of: settings.data.language) { BackgroundModels.shared.start() }
             #endif
         }

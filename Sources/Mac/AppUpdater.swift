@@ -25,8 +25,12 @@ final class AppUpdater {
 
     private var updater: SPUUpdater { controller.updater }
 
+    /// Tells the updater's events to this app: when a check the person asked for finds nothing, What's new opens (the update alert itself
+    /// carries the release notes, written into the appcast from `CHANGELOG.md`).
+    @ObservationIgnored private let events = UpdaterEvents()
+
     private init() {
-        controller = SPUStandardUpdaterController(startingUpdater: true, updaterDelegate: nil, userDriverDelegate: nil)
+        controller = SPUStandardUpdaterController(startingUpdater: true, updaterDelegate: events, userDriverDelegate: nil)
         automaticallyInstalls = controller.updater.automaticallyDownloadsUpdates
         observations = [
             controller.updater.observe(\.canCheckForUpdates, options: [.initial, .new]) { [weak self] u, _ in
@@ -45,8 +49,44 @@ final class AppUpdater {
 
     func checkForUpdates() {
         NSApp.activate()
+        events.userAsked = true
         controller.checkForUpdates(nil)
     }
+
+    /// The first launch of a new version shows What's new, once. A fresh install shows nothing: there is nothing new to someone who has never had it.
+    static func showWhatsNewAfterUpdate() {
+        let key = "whatsnew.lastSeenVersion"
+        let defaults = UserDefaults.standard
+        let last = defaults.string(forKey: key)
+        defaults.set(AppInfo.version, forKey: key)
+        guard let last, last != AppInfo.version else { return }
+        WhatsNewRequest.pending = true
+        Task { @MainActor in
+            try? await Task.sleep(for: .seconds(2))
+            if WhatsNewRequest.pending { NotificationCenter.default.post(name: .nvOpenWhatsNew, object: nil) }
+        }
+    }
+}
+
+/// Asks for What's new to be opened. `pending` stays set until a window has shown it, so a window opened later still does.
+enum WhatsNewRequest { @MainActor static var pending = false }
+
+extension Notification.Name { static let nvOpenWhatsNew = Notification.Name("nativity.openWhatsNew") }
+
+/// Sparkle's events. `userAsked` is set by "Check for Updates…" so that the quiet daily check never opens a window.
+final class UpdaterEvents: NSObject, SPUUpdaterDelegate, @unchecked Sendable {
+    nonisolated(unsafe) var userAsked = false
+
+    func updaterDidNotFindUpdate(_ updater: SPUUpdater) {
+        guard userAsked else { return }
+        userAsked = false
+        Task { @MainActor in
+            WhatsNewRequest.pending = true
+            NotificationCenter.default.post(name: .nvOpenWhatsNew, object: nil)
+        }
+    }
+
+    func updater(_ updater: SPUUpdater, didFindValidUpdate item: SUAppcastItem) { userAsked = false }
 }
 
 /// "Check for Updates…", for the app menu.

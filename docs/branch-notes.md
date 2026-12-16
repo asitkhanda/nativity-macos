@@ -18,6 +18,15 @@ Do not push, merge or release without being asked.
 | `7576284` | Clean-up happens a sentence at a time while you speak (`Sources/Mac/PolishPipeline.swift`) |
 | `4787fcf` | "Clean-up model" setting; the English dictation model is preferred when downloaded |
 
+## Defaults and models (decided 2026-12-17)
+
+- English speech: **Cohere Nano** by default, downloaded by the app as a pack. Until it arrives Apple's model reads (macOS 26) or Parakeet. Apple's model and Parakeet remain choices, and are fetched only when chosen.
+- English clean-up: the **English dictation model** (writer v2) is downloaded for everyone. Apple Intelligence stays as the "Clean-up model" option.
+- Other languages: **IndicConformer** for the language in use. Shruti, IndicConformer XL and SraVaani are never downloaded unasked. When a language is switched (menu bar), `LanguageSwitch` says what is downloading and, where a model read the language 4+ points better in our tests, offers it with its size (`ModelAdvice.suggestion`). A language only XL or SraVaani reads gets that model.
+- The Mac now checks the signature on `packs.json`, as iOS does (`PackManifest.swift`).
+- Not touched: iOS and Android. R2: see `model-mirror/PUBLISH-2026-12-17.md` (nothing has been run against R2).
+- Debug-only switches added: `-cleanup`, `-parakeet`, `-langswitch <id>`, `NV_SKIP`, `NV_INSTR`, `NV_SUPPORT_DIR`, `NV_PACKS_KEY`, and the `NVIO` / `NVAPPLE` / `NVPIPE` / `NVSKIP` / `NVLANG` prints. Strip the experiment ones before merging.
+
 ## Build and test
 
 ```bash

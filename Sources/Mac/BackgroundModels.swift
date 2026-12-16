@@ -1,6 +1,8 @@
 import Foundation
 
-/// Keeps the offline speech models the person uses on the Mac, quietly: English, and the model for the language they chose. With
+/// Keeps the models the person uses on the Mac, quietly: for English, Cohere Nano (speech) and the English dictation model (clean-up);
+/// for another language, IndicConformer for that language (or the one model that reads it). Shruti, IndicConformer XL and SraVaani
+/// are fetched only when the person picks them. With
 /// "Keep every model" switched on it fetches every language's model as well, a couple at a time, so switching language later never
 /// waits for a download. That is off by default, because all of them together are several gigabytes.
 ///
@@ -58,10 +60,18 @@ final class BackgroundModels {
     /// Called once onboarding is done, and again at every launch: it only fetches what is missing.
     func attach(settings: AppSettings) {
         self.settings = settings
+        // Cohere Nano became the default English model: every Mac moves over once, whatever it used before. It keeps reading with
+        // Apple's model (or Parakeet) until Cohere has downloaded.
+        if !UserDefaults.standard.bool(forKey: "english.movedToCohere") {
+            UserDefaults.standard.set(true, forKey: "english.movedToCohere")
+            // Apple's was the old default and Parakeet the way out of it; Cohere reads more accurately than either in our tests. Anyone
+            // can pick theirs again under Settings › Voice typing › More settings › Speech and microphone.
+            if settings.dictation.englishEngine != .cohere { settings.dictation.englishEngine = .cohere }
+        }
         start()
-        syncExperimental()
-        // With the writing model on this Mac and no Apple Intelligence, load it now so the first dictation is not slowed by it.
-        if FeaturePack.writer.isInstalled, !AppleModel.status.available { Task { await EnglishWriter.shared.warm() } }
+        syncPacks()
+        // The English dictation model is loaded now, so the first dictation is not slowed by it.
+        if FeaturePack.writer.isInstalled { Task { await EnglishWriter.shared.warm() } }
     }
 
     func start() {
@@ -125,7 +135,8 @@ final class BackgroundModels {
         let catalog = OfflineCatalog.shared
         if enabled { return catalog.everyPackage }
         var out: [OfflinePackage] = []
-        if let english = catalog.package(.english, language: "en") { out.append(english) }
+        // Parakeet only for someone who chose it: English is read by Cohere Nano, which is a pack (`syncPacks`).
+        if settings?.dictation.englishEngine == .parakeet, let english = catalog.package(.english, language: "en") { out.append(english) }
         if let settings, settings.data.language != "en",
            let own = catalog.package(settings.offlineTier, language: settings.data.language), !out.contains(where: { $0.id == own.id }) {
             out.append(own)
@@ -152,17 +163,46 @@ final class BackgroundModels {
         bytesLeft = all.filter { !store.isInstalled($0) }.reduce(0) { $0 + $1.totalBytes }
     }
 
-    // MARK: Experimental packs
+    // MARK: Packs
 
-    /// Prefetches the English dictation model on a Mac without Apple Intelligence, so dictation clean-up works the first time it is wanted.
-    func syncExperimental() {
-        guard let settings, settings.data.onboarded else { return }
-        guard NetworkStatus.shared.online, !NetworkStatus.shared.metered else { return }
-        var wanted: [FeaturePack] = []
-        if !AppleModel.status.available { wanted.append(.writer) }
-        for pack in wanted where !pack.isInstalled {
-            if case .downloading = PackStore.shared.state(pack) { continue }
-            PackStore.shared.get(pack)
+    /// The packs every Mac gets: the English speech model (Cohere Nano) and the English dictation clean-up model. They are fetched in the
+    /// background on an unmetered connection, Cohere first, and never brought back once the person has removed them. Retried every minute
+    /// until both are there.
+    func syncPacks() {
+        guard !packLoop else { return }
+        packLoop = true
+        Task { @MainActor [weak self] in
+            defer { self?.packLoop = false }
+            while let self {
+                guard let settings = self.settings, settings.data.onboarded else { return }
+                let wanted = Self.defaultPacks.filter { !$0.isInstalled && !self.removedPacks.contains($0.rawValue) }
+                if wanted.isEmpty { return }
+                if NetworkStatus.shared.online, !NetworkStatus.shared.metered, !ProcessInfo.processInfo.isLowPowerModeEnabled {
+                    for pack in wanted {
+                        if case .downloading = PackStore.shared.state(pack) { continue }
+                        guard self.hasRoom(megabytes: pack.approximateMB) else { continue }
+                        PackStore.shared.get(pack)
+                    }
+                }
+                try? await Task.sleep(for: .seconds(60))
+            }
         }
+    }
+
+    static let defaultPacks: [FeaturePack] = [.cohere, .writer]
+    @ObservationIgnored private var packLoop = false
+
+    private var removedPacks: Set<String> { Set(UserDefaults.standard.stringArray(forKey: "packs.removed") ?? []) }
+    func notePackRemoved(_ pack: FeaturePack) {
+        UserDefaults.standard.set(Array(removedPacks.union([pack.rawValue])), forKey: "packs.removed")
+    }
+    func notePackWanted(_ pack: FeaturePack) {
+        UserDefaults.standard.set(Array(removedPacks.subtracting([pack.rawValue])), forKey: "packs.removed")
+    }
+
+    private func hasRoom(megabytes: Int) -> Bool {
+        let need = Int64(megabytes) * 1_300_000
+        guard let free = try? URL(fileURLWithPath: NSHomeDirectory()).resourceValues(forKeys: [.volumeAvailableCapacityForImportantUsageKey]).volumeAvailableCapacityForImportantUsage else { return true }
+        return free > need + Self.reserve
     }
 }

@@ -40,6 +40,7 @@ struct MenuBarContent: View {
             }
             Divider().padding(.vertical, 8)
             languageRow
+            languageNotice
             if !dictation.history.isEmpty {
                 Divider().padding(.vertical, 8)
                 Text("RECENT").font(.nv(size: 11, weight: .bold)).tracking(0.8).foregroundStyle(Color.nvMuted).padding(.horizontal, 10)
@@ -97,7 +98,7 @@ struct MenuBarContent: View {
             Text("Language")
             Spacer()
             Menu {
-                ForEach(Languages.all) { l in Button(l.name) { settings.data.language = l.id } }
+                ForEach(Languages.all) { l in Button(l.name) { LanguageSwitch.shared.change(to: l, settings: settings) } }
             } label: {
                 HStack(spacing: 5) {
                     Text(settings.language.name).font(.nv(size: 12, weight: .medium)).lineLimit(1)
@@ -111,6 +112,26 @@ struct MenuBarContent: View {
         }
         .font(.nv(size: 13, weight: .medium)).foregroundStyle(Color.nvInk)
         .padding(.horizontal, 10).frame(height: 30)
+    }
+
+    /// What happened when the language was switched: the model being downloaded, and a more precise one on offer.
+    @ViewBuilder private var languageNotice: some View {
+        if let notice = LanguageSwitch.shared.notice {
+            VStack(alignment: .leading, spacing: 6) {
+                Text(notice.title).font(.nv(size: 12, weight: .semibold)).foregroundStyle(Color.nvInk)
+                Text(notice.message).font(.nv(size: 11.5)).foregroundStyle(Color.nvMuted).fixedSize(horizontal: false, vertical: true)
+                HStack(spacing: 8) {
+                    if let offer = notice.offer {
+                        Button(offer.label) { LanguageSwitch.shared.accept(offer, settings: settings) }.buttonStyle(.glass(.primary))
+                    }
+                    Button(notice.offer == nil ? "OK" : "Not now") { LanguageSwitch.shared.dismiss() }.buttonStyle(.glass(.secondary))
+                }
+            }
+            .padding(10)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(Color.nvTint, in: .rect(cornerRadius: 10))
+            .padding(.top, 4)
+        }
     }
 
     private func row(_ title: String, symbol: String, hint: String? = nil, action: @escaping () -> Void) -> some View {

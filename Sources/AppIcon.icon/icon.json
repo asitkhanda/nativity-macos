@@ -1,0 +1,22 @@
+{
+  "fill" : { "automatic-gradient" : "extended-srgb:0.00000,0.53333,1.00000,1.00000" },
+  "groups" : [
+    {
+      "layers" : [
+        {
+          "glass" : false,
+          "hidden-specializations" : [ { "value" : true, "appearance" : "dark" } ],
+          "image-name" : "speak-light.png",
+          "name" : "Speak light"
+        },
+        {
+          "glass" : false,
+          "hidden-specializations" : [ { "value" : true }, { "value" : false, "appearance" : "dark" } ],
+          "image-name" : "speak-dark.png",
+          "name" : "Speak dark"
+        }
+      ]
+    }
+  ],
+  "supported-platforms" : { "squares" : [ "macOS" ] }
+}

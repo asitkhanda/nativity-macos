@@ -75,11 +75,27 @@ enum ModelAdvice {
     /// which is too much for a first run, where the tiny Shruti model gets people started at once. A language nothing but
     /// SraVaani reads gets SraVaani.
     static func firstTier(_ language: String) -> OfflineTier {
+        #if os(macOS)
+        // The Mac starts everyone on IndicConformer, or on the only model that reads the language. A more precise model is offered
+        // when the language is chosen (`suggestion`), never downloaded unasked.
+        return OfflineCatalog.shared.effectiveTier(.quick, language: language)
+        #else
         switch mostPrecise(language) {
         case .quick?: .quick
         case .vaani?: .vaani
         default: .lite
         }
+        #endif
+    }
+
+    /// A model that read this language clearly better than the one in use (4 points of word error or more in our tests), so the
+    /// person can be offered it when they switch to the language. Nil when there is nothing worth offering.
+    struct Suggestion { let tier: OfflineTier; let mineError: Double; let bestError: Double }
+    static func suggestion(for language: String, using tier: OfflineTier) -> Suggestion? {
+        guard tier != .lite, let best = mostPrecise(language), best != tier, let row = readSpeech[language],
+              let mine = error(row, tier), let top = error(row, best), mine - top >= 4,
+              OfflineCatalog.shared.package(best, language: language) != nil else { return nil }
+        return Suggestion(tier: best, mineError: mine, bestError: top)
     }
 
     /// A plain word for how this model compares with the others on offer for the language, worked out rather than written down:

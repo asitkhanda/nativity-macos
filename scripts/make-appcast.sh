@@ -31,6 +31,9 @@ SIG="$(sign -p "$DMG")"
 LENGTH="$(stat -f%z "$DMG")"
 DATE="$(LC_ALL=C date -u '+%a, %d %b %Y %H:%M:%S +0000')"
 NOTES="https://github.com/asitkhanda/nativity-macos-releases/releases/tag/v$VERSION"
+# What's new, from CHANGELOG.md, goes into the update window itself. A release with no changelog entry stops here, so it never ships
+# with empty notes (bump-version.sh writes the entry from [Unreleased]).
+NOTES_HTML="$(python3 scripts/changelog-section.py "$VERSION" --html)" || { echo "Write the changelog entry for $VERSION first."; exit 1; }
 
 cat > "$OUT" <<XML
 <?xml version="1.0" encoding="utf-8"?>
@@ -48,7 +51,9 @@ cat > "$OUT" <<XML
       <sparkle:minimumSystemVersion>$MIN_MACOS</sparkle:minimumSystemVersion>
       <sparkle:hardwareRequirements>arm64</sparkle:hardwareRequirements>
       <sparkle:fullReleaseNotesLink>$NOTES</sparkle:fullReleaseNotesLink>
-      <description><![CDATA[<p>Nativity $VERSION is ready. See what's new on the <a href="$NOTES">release page</a>.</p>]]></description>
+      <description><![CDATA[<h2>What's new in Nativity $VERSION</h2>
+$NOTES_HTML
+<p><a href="$NOTES">Release page</a></p>]]></description>
       <enclosure url="$URL" length="$LENGTH" type="application/octet-stream" sparkle:edSignature="$SIG"/>
     </item>
   </channel>

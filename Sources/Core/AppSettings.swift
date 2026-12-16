@@ -43,6 +43,9 @@ struct SettingsData: Codable, Equatable {
     var theme: GlowTheme?
     /// Offline only: the model that was chosen. Nil until the person picks one, then the phone's recommendation is used.
     var offlineTier: OfflineTier?
+    /// Offline only: a model chosen for one language (the person accepted "read more precisely" advice when switching to it). It
+    /// wins over `offlineTier` for that language. Nil until one is chosen; optional so older saved settings still load.
+    var languageTiers: [String: OfflineTier]?
     /// A service that was chosen but is not ready yet (Offline while its model downloads). The current service stays active
     /// until it is ready, and then this takes over.
     var pendingProvider: Provider?
@@ -96,6 +99,10 @@ final class AppSettings {
             let a = CommandLine.arguments
             if a.contains("-offline") { data.provider = .offline }
             if let i = a.firstIndex(of: "-theme"), i + 1 < a.count { data.theme = GlowTheme(rawValue: a[i + 1]) }
+            // `-cleanup apple|writer|automatic` picks the dictation clean-up model, to compare them without the settings screen.
+            if let i = a.firstIndex(of: "-cleanup"), i + 1 < a.count, let e = CleanupEngine(rawValue: a[i + 1]) {
+                var d = data.dictation ?? DictationSettings(); d.cleanupEngine = e; data.dictation = d
+            }
             if let i = a.firstIndex(of: "-lang"), i + 1 < a.count { data.language = a[i + 1] }
             if let i = a.firstIndex(of: "-tier"), i + 1 < a.count { data.offlineTier = OfflineTier(rawValue: a[i + 1]) }
         }
@@ -135,7 +142,7 @@ final class AppSettings {
     /// have; otherwise Lite, the default.
     var offlineTier: OfflineTier {
         let catalog = OfflineCatalog.shared
-        if let chosen = data.offlineTier { return catalog.effectiveTier(chosen, language: data.language) }
+        if let chosen = data.languageTiers?[data.language] ?? data.offlineTier { return catalog.effectiveTier(chosen, language: data.language) }
         let alreadyThere: OfflineTier? = MainActor.assumeIsolated {
             // Best first. Measured on real speech in 14 languages (FLEURS), XL and SraVaani make about half the mistakes of Quick.
             [OfflineTier.accurate, .vaani, .quick].first { tier in
@@ -183,17 +190,25 @@ final class AppSettings {
         if let fallback = Provider.allCases.first(where: { $0.needsKey && hasKey($0) }) { data.provider = fallback }
     }
 
-    /// English is being read by Apple's on-device model (chosen in Settings, Dictation) rather than Parakeet.
-    var usesAppleEnglish: Bool {
-        guard data.language == "en", data.provider == .offline, dictation.englishEngine == .apple else { return false }
-        if #available(macOS 26.0, iOS 26.0, *) { return true }
-        return false
+    /// The English model that will really read: the one chosen, or the next best while the chosen one is not on this Mac. Cohere Nano
+    /// (the default) falls back to Apple's model where there is one, so dictation works while it downloads, and to Parakeet otherwise.
+    var resolvedEnglishEngine: EnglishModelChoice {
+        let appleThere: Bool = { if #available(macOS 26.0, iOS 26.0, *) { return true }; return false }()
+        switch dictation.englishEngine {
+        case .cohere:
+            // Reading the pack's state here makes screens that ask refresh when the download finishes.
+            _ = MainActor.assumeIsolated { PackStore.shared.state(.cohere) }
+            return CohereEngine.isInstalled ? .cohere : (appleThere ? .apple : .parakeet)
+        case .apple: return appleThere ? .apple : .parakeet
+        case .parakeet: return .parakeet
+        }
     }
 
+    /// English is being read by Apple's on-device model rather than Cohere Nano or Parakeet.
+    var usesAppleEnglish: Bool { data.language == "en" && data.provider == .offline && resolvedEnglishEngine == .apple }
+
     /// English is being read by Cohere Nano (chosen in Settings, Dictation, and only while its files are installed).
-    var usesCohereEnglish: Bool {
-        data.language == "en" && data.provider == .offline && dictation.englishEngine == .cohere && CohereEngine.isInstalled
-    }
+    var usesCohereEnglish: Bool { data.language == "en" && data.provider == .offline && resolvedEnglishEngine == .cohere }
 
     /// Whether a service is set up and ready to listen: a key for the online ones, a downloaded model for Offline.
     func isReady(_ p: Provider) -> Bool {

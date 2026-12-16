@@ -1,13 +1,6 @@
 import CryptoKit
 import Foundation
 
-/// What the manifest at the mirror (`packs.json`) says about the packs: each pack's files, with sizes and SHA-256 checksums.
-struct PackManifest: Decodable {
-    struct File: Decodable { let path: String; let size: Int64; let sha256: String }
-    struct Pack: Decodable { let title: String; let version: Int; let sizeBytes: Int64; let files: [File] }
-    let packs: [String: Pack]
-}
-
 /// Downloads the feature packs from the mirror (Cloudflare R2) and installs them.
 ///
 /// Downloads run in a background session, so they carry on when the app is left, and finish even if the system has closed the
@@ -178,26 +171,44 @@ final class PackEngine: NSObject, URLSessionDownloadDelegate, @unchecked Sendabl
 
     enum Failure: Error { case text(String) }
 
+    /// The pack list with its signature (packs.json.sig, base64), checked against the key built into the app. The files in a pack are
+    /// trusted only through the checksums in this list, so an unsigned or altered list means nothing is downloaded.
+    static func fetchVerifiedManifest(from base: URL) async throws -> (data: Data, manifest: PackManifest) {
+        func get(_ name: String) async throws -> Data {
+            var request = URLRequest(url: base.appendingPathComponent(name))
+            request.cachePolicy = .reloadIgnoringLocalCacheData
+            request.timeoutInterval = 20
+            let (data, response) = try await URLSession.shared.data(for: request)
+            guard (response as? HTTPURLResponse)?.statusCode == 200, data.count < 2_000_000 else { throw Failure.text("The pack list could not be loaded.") }
+            return data
+        }
+        async let list = get("packs.json")
+        async let sig = get("packs.json.sig")
+        let (data, signature) = try await (list, sig)
+        do { return (data, try PackManifest.verified(data: data, signature: signature, trustedKeys: Self.trustedKeys)) }
+        catch PackManifest.VerificationError.unsigned { throw Failure.text("The pack list is not signed by Nativity, so nothing was downloaded.") }
+    }
+
+    /// The keys whose signature is accepted on the pack list. Debug builds can add one with `NV_PACKS_KEY` (hex), to test a local mirror.
+    static var trustedKeys: [String] {
+        #if DEBUG
+        if let extra = ProcessInfo.processInfo.environment["NV_PACKS_KEY"] { return PackManifest.trustedKeys + [extra] }
+        #endif
+        return PackManifest.trustedKeys
+    }
+
     static func fetchManifest() async throws -> PackManifest {
         guard let base = PackEngine.mirror else { throw Failure.text("No download address is set up.") }
-        var request = URLRequest(url: base.appendingPathComponent("packs.json"))
-        request.cachePolicy = .reloadIgnoringLocalCacheData
-        request.timeoutInterval = 20
-        let (data, response) = try await URLSession.shared.data(for: request)
-        guard (response as? HTTPURLResponse)?.statusCode == 200 else { throw Failure.text("The pack list could not be loaded.") }
-        return try JSONDecoder().decode(PackManifest.self, from: data)
+        return try await fetchVerifiedManifest(from: base).manifest
     }
 
     func begin(_ pack: FeaturePack) async {
         lock.withLock { cancelledPacks.remove(pack); attempts = attempts.filter { !$0.key.hasPrefix(pack.rawValue + "|") } }
         do {
             guard let base = PackEngine.mirror else { throw Failure.text("No download address is set up.") }
-            var request = URLRequest(url: base.appendingPathComponent("packs.json"))
-            request.cachePolicy = .reloadIgnoringLocalCacheData
-            request.timeoutInterval = 20
-            let (data, response) = try await URLSession.shared.data(for: request)
-            guard (response as? HTTPURLResponse)?.statusCode == 200 else { throw Failure.text("The pack list could not be loaded.") }
-            guard let entry = try JSONDecoder().decode(PackManifest.self, from: data).packs[pack.rawValue] else { throw Failure.text("This pack is not published yet.") }
+            let (data, manifest) = try await Self.fetchVerifiedManifest(from: base)
+            guard let entry = manifest.packs[pack.rawValue] else { throw Failure.text("This pack is not published yet.") }
+            guard entry.isSafe else { throw Failure.text("The pack list looks wrong, so nothing was downloaded.") }
 
             let fm = FileManager.default
             let staging = Self.staging(pack)

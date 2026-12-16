@@ -45,17 +45,17 @@ enum DictationMode: String, Codable, CaseIterable, Identifiable {
     var name: String { self == .hold ? "Hold to talk" : "Press to start and stop" }
 }
 
-/// Which speech model reads English dictation. Apple's runs on the Mac with nothing of ours to download; Parakeet is the open one.
+/// Which speech model reads English dictation. Cohere Nano (Core ML) is the default and is downloaded by Nativity. Apple's runs on the
+/// Mac with nothing to download (macOS 26 and later) and Parakeet is another open model; both are there to choose, and neither is
+/// fetched unless chosen. While Cohere Nano is still downloading, dictation uses Apple's model if the Mac has it.
 enum EnglishModelChoice: String, Codable, CaseIterable, Identifiable {
-    case apple, parakeet
-    /// Experimental: Cohere Transcribe 2 Nano on Core ML. Only offered once its files are installed (`scripts/install-cohere-nano.sh`).
-    case cohere
+    case cohere, apple, parakeet
     var id: String { rawValue }
     var name: String {
         switch self {
+        case .cohere: "Cohere Nano"
         case .apple: "Apple"
         case .parakeet: "Parakeet"
-        case .cohere: "Cohere Nano (experimental)"
         }
     }
 }
@@ -118,9 +118,9 @@ struct DictationSettings: Codable, Equatable {
     /// Show the words in the pill as they are heard. Off by default: like Granola and Wispr Flow, the text appears all at once
     /// when you finish, already tidied, instead of flickering while you speak.
     var liveText = false
-    /// The model that reads English. Apple's where this Mac has it (macOS 26 and later), because it is very quick; on an older Mac
-    /// `usesAppleEnglish` is false and Parakeet reads instead. People who do not like the words can switch to Parakeet in Settings.
-    var englishEngine: EnglishModelChoice = .apple
+    /// The model that reads English: Cohere Nano, which Nativity downloads by itself. Until it is on the Mac, Apple's model reads
+    /// (macOS 26 and later) or Parakeet (older), see `AppSettings.resolvedEnglishEngine`.
+    var englishEngine: EnglishModelChoice = .cohere
     /// The model that cleans English dictation: the English dictation model when it is downloaded, otherwise Apple Intelligence.
     var cleanupEngine: CleanupEngine = .automatic
     /// Which microphone to record from: "builtin" (the Mac's own, always, unless the person picks another), "default" (whatever macOS

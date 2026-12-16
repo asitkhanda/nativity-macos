@@ -75,13 +75,13 @@ struct MacShell: View {
     private static let use: [Page] = [.voiceTyping, .insights, .recent]
     private static let setup: [Page] = [.model, .language, .appearance, .experimental, .about]
 
-    /// The sidebar does not resize: wide enough for every name on one line ("Experimental", "Meetings"), with room
-    /// for a larger text size.
-    static let sidebarWidth: CGFloat = 236
+    /// The sidebar has one fixed width, with no dragging: min, ideal and max are all this. It still collapses and expands. Wide enough for
+    /// every name on one line ("Experimental", "Insights") with room for a larger text size, and narrow enough to leave the page the space.
+    static let sidebarWidth: CGFloat = 240
 
     var body: some View {
         NavigationSplitView(columnVisibility: $columns) {
-            sidebar.navigationSplitViewColumnWidth(Self.sidebarWidth).toolbar(removing: .sidebarToggle)
+            sidebar.navigationSplitViewColumnWidth(min: Self.sidebarWidth, ideal: Self.sidebarWidth, max: Self.sidebarWidth).toolbar(removing: .sidebarToggle)
         } detail: {
             // The page lives on its own rounded panel, floating a little way in from the window's edge, over the sidebar's tint.
             ZStack { detail }
@@ -104,6 +104,9 @@ struct MacShell: View {
         .navigationSplitViewStyle(.balanced)
         // The system's own sidebar button is taken out; ours (below) stays put beside the window buttons.
         .toolbar(removing: .sidebarToggle)
+        // SwiftUI's own width modifier did not hold the sidebar still (measured: it could be dragged from 140 to 520 pt), so the
+        // sidebar's item in the window's split view is locked to one width as well.
+        .background(SidebarWidthLock(width: Self.sidebarWidth))
         .background(TitlebarSidebarButton(open: columns != .detailOnly) {
             withAnimation(.smooth(duration: 0.25)) { columns = columns == .detailOnly ? .all : .detailOnly }
         })
@@ -124,6 +127,13 @@ struct MacShell: View {
             if a.contains("-livetext") { settings.dictation.liveText = true }
             // `-apple` reads English with Apple's speech model instead of Parakeet (use with `-scratch`).
             if a.contains("-apple") { settings.dictation.englishEngine = .apple }
+            // `-langswitch or` switches the language the way the menu bar does and prints what the person is told (use with `-scratch`).
+            if let i = a.firstIndex(of: "-langswitch"), i + 1 < a.count {
+                LanguageSwitch.shared.change(to: Languages.byId(a[i + 1]), settings: settings)
+                if let n = LanguageSwitch.shared.notice { print("NVLANG \(n.title) | \(n.message.replacingOccurrences(of: "\n\n", with: " // ")) | offer=\(n.offer?.label ?? "none")") } else { print("NVLANG (no notice)") }
+            }
+            // `-parakeet` reads English with Parakeet (use with `-scratch`).
+            if a.contains("-parakeet") { settings.dictation.englishEngine = .parakeet }
             // `-cohere` reads English with Cohere Nano (needs its files; `NV_COHERE_DIR` points at a folder other than the default).
             if a.contains("-cohere") { settings.dictation.englishEngine = .cohere }
             // `-dictseed 300` fills the dictionary with test entries, to check a long list (use with `-scratch`).
@@ -172,6 +182,26 @@ struct MacShell: View {
                     DictationController.shared.stopFromMenu()
                 }
             }
+            // `-sidebarcheck` prints the sidebar's width, tries to drag the divider far to the right and to the left, and prints the width again.
+            if a.contains("-sidebarcheck") {
+                Task { @MainActor in
+                    try? await Task.sleep(for: .seconds(4))
+                    func all(_ v: NSView?) -> [NSSplitView] { guard let v else { return [] }; var out: [NSSplitView] = []; if let s = v as? NSSplitView { out.append(s) }; for c in v.subviews { out += all(c) }; return out }
+                    let window = NSApp.windows.first(where: { $0.canBecomeMain })
+                    let views = all(window?.contentView.flatMap { $0.superview ?? $0 })
+                    for (i, s) in views.enumerated() { print("NVSIDEBAR split \(i): vertical=\(s.isVertical) subviews=\(s.subviews.count) delegate=\(String(describing: type(of: s.delegate as Any))) items=\((s.delegate as? NSSplitViewController)?.splitViewItems.count ?? -1)") }
+                    guard let vc = views.compactMap({ $0.delegate as? NSSplitViewController }).first(where: { $0.splitViewItems.count >= 2 }) else { print("NVSIDEBAR no split view controller"); return }
+                    let item = vc.splitViewItems[0]
+                    func report(_ when: String) { print("NVSIDEBAR \(when): sidebar width=\(Int(item.viewController.view.frame.width)) min=\(Int(item.minimumThickness)) max=\(Int(item.maximumThickness)) collapsed=\(item.isCollapsed) canCollapse=\(item.canCollapse)") }
+                    report("start")
+                    vc.splitView.setPosition(520, ofDividerAt: 0); vc.splitView.layoutSubtreeIfNeeded(); report("after dragging right")
+                    vc.splitView.setPosition(120, ofDividerAt: 0); vc.splitView.layoutSubtreeIfNeeded(); report("after dragging left")
+                    item.isCollapsed = true; vc.splitView.layoutSubtreeIfNeeded(); report("after collapsing")
+                    item.isCollapsed = false; vc.splitView.layoutSubtreeIfNeeded(); report("after expanding")
+                    try? await Task.sleep(for: .seconds(1)); report("1 s after expanding")
+                    vc.splitView.setPosition(520, ofDividerAt: 0); vc.splitView.layoutSubtreeIfNeeded(); report("dragging again after expanding")
+                }
+            }
             if a.contains("-gatetest") { GateTest.start(settings: settings) }
             if a.contains("-draghelper") { PermissionDragHelper.shared.show(for: .inputMonitoring) }
         }
@@ -181,8 +211,20 @@ struct MacShell: View {
             if let p = SettingsPage.pending { page = Page(p); SettingsPage.pending = nil } else { page = .voiceTyping }
         }
         .onReceive(NotificationCenter.default.publisher(for: .nvClosePages)) { _ in page = .voiceTyping }
+        .onReceive(NotificationCenter.default.publisher(for: .nvOpenWhatsNew)) { _ in showWhatsNew() }
+        .onAppear { if WhatsNewRequest.pending { showWhatsNew() } }
         .onReceive(NotificationCenter.default.publisher(for: .nvOpenDictation)) { _ in page = .voiceTyping }
         .background { shortcuts }
+    }
+
+    /// Opens What's new (About, then the page): after an update, and when "Check for Updates" finds nothing new.
+    private func showWhatsNew() {
+        WhatsNewRequest.pending = false
+        page = .about
+        stack = [AnyView(WhatsNewPage())]
+        if NSApp.activationPolicy() != .regular { NSApp.setActivationPolicy(.regular) }
+        NSApp.activate()
+        NSApp.windows.first(where: { $0.canBecomeMain })?.makeKeyAndOrderFront(nil)
     }
 
     @ViewBuilder private var detail: some View {
@@ -303,6 +345,49 @@ struct SidebarRow: View {
 /// The sidebar button: a plain icon on the title bar, just after the close, minimise and zoom buttons, drawn like part of the window
 /// (no glass, no border), and in the same place whether the sidebar is open or closed. Its icon shows which.
 ///
+/// Holds the sidebar at one width. The window's split view belongs to SwiftUI, so its sidebar item is found by looking for the split view
+/// controller and its minimum and maximum width are both set to `width`. Collapsing and expanding still work: only dragging is gone.
+private struct SidebarWidthLock: NSViewRepresentable {
+    let width: CGFloat
+
+    /// Re-applies the lock whenever the split view changes (SwiftUI puts its own limits back when the sidebar is expanded again).
+    final class Coordinator {
+        var observer: NSObjectProtocol?
+        deinit { if let observer { NotificationCenter.default.removeObserver(observer) } }
+    }
+
+    func makeCoordinator() -> Coordinator { Coordinator() }
+    func makeNSView(context: Context) -> NSView { NSView() }
+
+    func updateNSView(_ view: NSView, context: Context) {
+        let width = self.width
+        if context.coordinator.observer == nil {
+            context.coordinator.observer = NotificationCenter.default.addObserver(forName: NSSplitView.didResizeSubviewsNotification, object: nil, queue: .main) { [weak view] _ in
+                MainActor.assumeIsolated { Self.lock(in: view?.window?.contentView, width: width) }
+            }
+        }
+        // The split view is built after this view first appears, and may be rebuilt, so the lock is applied now and again shortly after.
+        for delay in [0.0, 0.3, 1.0] {
+            DispatchQueue.main.asyncAfter(deadline: .now() + delay) { Self.lock(in: view.window?.contentView, width: width) }
+        }
+    }
+
+    @MainActor static func lock(in root: NSView?, width: CGFloat) {
+        func find(_ v: NSView?) -> NSSplitViewController? {
+            guard let v else { return nil }
+            if let vc = (v as? NSSplitView)?.delegate as? NSSplitViewController, vc.splitViewItems.count >= 2 { return vc }
+            for c in v.subviews { if let vc = find(c) { return vc } }
+            return nil
+        }
+        guard let vc = find(root?.window?.contentView.flatMap { $0.superview ?? $0 }) else { return }
+        let item = vc.splitViewItems[0]
+        guard item.minimumThickness != width || item.maximumThickness != width else { return }
+        item.minimumThickness = width
+        item.maximumThickness = width
+        item.holdingPriority = .defaultHigh
+    }
+}
+
 /// It sits in the title bar's own view as an AppKit button, because a SwiftUI button drawn there does not get the clicks. The window is
 /// given an (empty) unified toolbar, which makes the title bar the taller modern kind, so the window buttons keep their usual margins.
 private struct TitlebarSidebarButton: NSViewRepresentable {

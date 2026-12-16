@@ -164,11 +164,12 @@ extension OfflineCatalog {
 extension OfflineTier {
     /// Which tier to suggest. Lite is the default for everyone: it is about 30 MB, starts at once, and keeps English words in
     /// English letters. Quick and Accurate stay available, and are suggested per language where they read more precisely.
-    /// On a Mac, IndicConformer XL: one download for all 22 languages, and the most accurate across them (character errors 2–10%
-    /// on real speech, against 10–22% for Shruti). A Mac has the room for it; Shruti is for small phones.
+    /// On a Mac, IndicConformer (about 140 MB for the language in use): far more accurate than Shruti, and the model Nativity fetches
+    /// for everyone. Shruti, IndicConformer XL and SraVaani are not downloaded unless the person picks them, or accepts the advice
+    /// shown when they switch to a language one of them reads more precisely (`ModelAdvice.suggestion`).
     static var recommended: OfflineTier {
         #if os(macOS)
-        .accurate
+        .quick
         #else
         .lite
         #endif

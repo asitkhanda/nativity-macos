@@ -4,7 +4,11 @@ import Foundation
 /// in, so the app still opens and works for the session instead of crashing at launch.
 enum AppSupport {
     nonisolated static var base: URL {
-        (try? FileManager.default.url(for: .applicationSupportDirectory, in: .userDomainMask, appropriateFor: nil, create: true))
+        #if DEBUG
+        // `NV_SUPPORT_DIR=<folder>` keeps a test run's models and packs in another folder (not the keychain), to see what a fresh Mac sees.
+        if let dir = ProcessInfo.processInfo.environment["NV_SUPPORT_DIR"] { return URL(fileURLWithPath: dir, isDirectory: true) }
+        #endif
+        return (try? FileManager.default.url(for: .applicationSupportDirectory, in: .userDomainMask, appropriateFor: nil, create: true))
             ?? FileManager.default.temporaryDirectory
     }
 

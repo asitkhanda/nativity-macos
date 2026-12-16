@@ -1,10 +1,10 @@
 import SwiftUI
 
-/// The English dictation model, as a row in Voice typing › Clean-up: whether it is on this Mac, and the buttons to get, update or
-/// remove it. Nativity downloads it by itself on a Mac without Apple Intelligence (`BackgroundModels.syncExperimental`), so
-/// these are for checking on it, updating it, or taking it off to free the space.
+/// A model pack (the English dictation model, or the English speech model), as a row: whether it is on this Mac, and the buttons to get,
+/// update or remove it. Nativity downloads both by itself (`BackgroundModels.syncPacks`), so these are for checking on them, updating
+/// them, or taking one off to free the space.
 struct DictationModelRow: View {
-    private let pack = FeaturePack.writer
+    var pack: FeaturePack = .writer
     private let store = PackStore.shared
     private let network = NetworkStatus.shared
     @State private var confirmGet = false
@@ -14,21 +14,23 @@ struct DictationModelRow: View {
         let state = store.state(pack)
         VStack(spacing: 0) {
             NvRow(symbol: pack.isInstalled ? "checkmark.seal" : "arrow.down.circle",
-                  title: "English dictation model · about \(pack.approximateMB) MB", detail: detail(state)) { actions(state) }
+                  title: "\(pack.title) · about \(pack.approximateMB) MB", detail: detail(state)) { actions(state) }
             if case .downloading(let fraction) = state {
                 ProgressView(value: fraction).accessibilityLabel("Downloading \(pack.title)")
                     .padding(.horizontal, 16).padding(.bottom, 12)
             }
         }
         .confirmationDialog("Download \(pack.title)?", isPresented: $confirmGet, titleVisibility: .visible) {
-            Button("Download \(pack.approximateMB) MB") { store.get(pack) }
+            Button("Download \(pack.approximateMB) MB") { BackgroundModels.shared.notePackWanted(pack); store.get(pack) }
         } message: {
             Text(network.metered ? "You are on mobile data, so this will use about \(pack.approximateMB) MB of it." : "It is about \(pack.approximateMB) MB. Keep Nativity open until it finishes.")
         }
         .confirmationDialog("Remove \(pack.title)?", isPresented: $confirmRemove, titleVisibility: .visible) {
-            Button("Remove", role: .destructive) { store.remove(pack) }
+            Button("Remove", role: .destructive) { BackgroundModels.shared.notePackRemoved(pack); store.remove(pack) }
         } message: {
-            Text("This frees about \(pack.approximateMB) MB. Without it, removing ums uses Apple Intelligence where your Mac has it.")
+            Text(pack == .cohere
+                 ? "This frees about \(pack.approximateMB) MB. Without it, English dictation uses Apple's speech model where your Mac has it, and Parakeet otherwise."
+                 : "This frees about \(pack.approximateMB) MB. Without it, removing ums uses Apple Intelligence where your Mac has it.")
         }
         .task { await PackStore.shared.refreshLatest() }
     }
@@ -38,6 +40,10 @@ struct DictationModelRow: View {
         case .downloading(let f): return "Downloading… \(Int(f * 100))%"
         case .failed(let message): return message
         case .idle:
+            if pack == .cohere {
+                if pack.isInstalled { return store.updateAvailable(pack) ? "On this Mac. A newer version is available." : "On this Mac. Reads your English dictation, on the Neural Engine." }
+                return network.online ? "Downloads by itself when your Mac is on Wi-Fi. Until then Apple's speech model reads your English where your Mac has it." : "Not on this Mac yet. Connect to the internet to get it."
+            }
             let apple = AppleModel.status.available
             if pack.isInstalled {
                 return store.updateAvailable(pack) ? "On this Mac. A newer version is available."

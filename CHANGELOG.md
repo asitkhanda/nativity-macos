@@ -8,13 +8,24 @@ Write each change under **Unreleased** as you make it. `scripts/bump-version.sh`
 
 ## [Unreleased]
 
-### Changed
-- **Clean-up now uses the English dictation model whenever it is on your Mac, and Apple Intelligence when it is not.** On the Macs it was tried on, the dictation model was quicker (under a second for a sentence, against two to four) and took out spoken corrections ("Tuesday, no wait, Wednesday") that Apple's model often left in. The model row in Settings › Voice typing › Clean-up now shows on every Mac that types English, with a button to download it (about 820 MB), and once both models are there, a **Clean-up model** choice (Automatic, Apple Intelligence, English dictation model) lets you go back to Apple's. Nothing is downloaded by itself on a Mac with Apple Intelligence.
-- **The safety check no longer throws away a good clean-up of a short sentence** that had two ums and a correction in it. Dropped ums, "uh" and a leading "so" no longer count as lost words.
-- **Clean-up of a long dictation no longer makes you wait.** English clean-up now works on one sentence at a time and starts while you are still talking (with Cohere Nano, a recording is also read at its pauses as you go). When you let go only the last sentences are left, so the wait stays about the same however long you spoke. Before, a dictation of more than about 100 words ran into Apple's five-second limit and was typed as spoken, and a very long one was not cleaned at all. A sentence followed by a spoken correction ("no wait, Wednesday") is held until it can be cleaned together with it.
-
 ### Added
-- **An experimental English speech model: Cohere Nano.** It runs on this Mac through Core ML and the Neural Engine, and reads a minute of speech in about two seconds. It is not downloaded by the app yet: run `scripts/install-cohere-nano.sh`, restart Nativity, then choose **Cohere Nano (experimental)** under Settings › Voice typing › More settings › Speech and microphone. The first start after installing takes about half a minute while the Mac prepares the model, and about two seconds after that.
+- **Cohere Nano is now the English speech model, and Nativity downloads it for you.** It runs on this Mac through Core ML and the Neural Engine, reads a minute of speech in about two seconds, and in our tests made far fewer mistakes than Apple's model, especially with names and technical words ("Priya Raghunathan", "Xcode", "Kubernetes"). It is about 490 MB and arrives in the background when your Mac is on Wi-Fi. **Everyone is moved to it once, whichever English model they used before**; until it has downloaded, your Mac keeps reading with the model it had. Apple's model and Parakeet are still there to choose under Settings › Voice typing › More settings › Speech and microphone, and are not downloaded unless you pick them.
+- **When you change language from the menu bar, Nativity tells you what it is getting.** It says which model it is downloading for the language, and its size. Where another model read that language clearly better in our tests (today that is SraVaani for Odia, Malayalam and Punjabi), it offers it, with the download size and how many fewer words it got wrong, and downloads it only if you say yes.
+- **What's new now appears when you update.** The update window shows what changed in the new version, the first start after an update opens What's new once, and Check for Updates opens it when there is nothing newer.
+
+### Changed
+- **Indian languages now start on IndicConformer (about 140 MB for your language)**, which reads far more precisely than the tiny Shruti model, instead of the large 680 MB IndicConformer XL. Shruti, IndicConformer XL and SraVaani are still there in Settings › Model and are never downloaded unless you choose them. A language that only one of them reads gets that one. If you already use a model, it stays.
+- **The English dictation model is now downloaded for everyone**, not only on Macs without Apple Intelligence (about 820 MB, in the background on Wi-Fi). Clean-up uses it whenever it is on your Mac, and Apple Intelligence when it is not. On the Macs it was tried on, the dictation model was quicker (under a second for a sentence, against two to four) and took out spoken corrections ("Tuesday, no wait, Wednesday") that Apple's model often left in. Once both models are there, a **Clean-up model** choice (Automatic, Apple Intelligence, English dictation model) lets you go back to Apple's.
+- **The sidebar has one fixed width.** It still collapses and expands, but it can no longer be dragged wider or narrower, and it starts at a comfortable width for every name on one line.
+- **A new Nativity Speak icon**, with a light and a dark version.
+- **The safety check no longer throws away a good clean-up of a short sentence** that had two ums and a correction in it. Dropped ums, "uh" and a leading "so" no longer count as lost words.
+- **Clean-up of a long dictation no longer makes you wait.** English clean-up now works on one sentence at a time and starts while you are still talking (with Cohere Nano, a recording is also read at its pauses as you go). When you let go only the last sentences are left, so the wait stays about the same however long you spoke. Before, a dictation of more than about 100 words ran into Apple's five-second limit and was typed as spoken, and a very long one was not cleaned at all.
+
+### Fixed
+- **A spoken correction is no longer split from the sentence it corrects.** When "no wait, Thursday" landed at the start of the part being cleaned at the end of a dictation, the sentence before it was typed with the wrong day in it ("on Wednesday. Thursday morning."). The two now stay together.
+
+### Security
+- **Model downloads are checked against a signed list.** The pack list that tells Nativity which files to download (the English speech model and the English dictation model) must now carry Nativity's signature, as it already does on iPhone, or nothing is downloaded. Each file is also checked against its checksum.
 
 ## [1.8.0] - 2026-12-09
 

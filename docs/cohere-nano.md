@@ -1,8 +1,10 @@
-# Cohere Nano (experimental English model)
+# Cohere Nano (the default English model)
 
 Cohere Transcribe 2 Nano, converted to Core ML by Whisper Notes ([model](https://huggingface.co/whispernotes/cohere-transcribe-2-nano-coreml), [code](https://github.com/WhisperNotesHQ/cohere-transcribe-2-nano-coreml), [write-up](https://whispernotes.app/research/cohere-transcribe-2-nano-core-ml)). Apache-2.0. Needs macOS 15 or later.
 
 ## Install on a Mac
+
+The app downloads it by itself (a signed pack, `FeaturePack.cohere`, fetched in the background on an unmetered connection). The script below is for development, and for building the files that are published to the mirror (`model-mirror/stage-packs.py`).
 
 ```bash
 scripts/install-cohere-nano.sh
@@ -35,6 +37,6 @@ To try it in a debug build of the app with a recorded clip instead of the microp
 ## Known limits
 
 - The numbers on the model page are the publisher's own, on read speech; compare it with Parakeet and Apple on your own voice before relying on it.
-- Not hosted on the Nativity model mirror, so there is no in-app download yet.
+- Hosted on the mirror as the `cohere` pack once `model-mirror/PUBLISH-2026-12-17.md` has been followed; until then only the install script puts it on a Mac.
 - A recording is read in stretches of up to 33 s, cut at the quietest moment near the end of each.
 - The model supports 14 languages; only English is wired up. No Indian language is among them.

@@ -103,6 +103,7 @@ jobs:
 
           Or download the DMG below, open it and drag Nativity to Applications.
           NOTES
+          { printf '\n## What'"'"'s new\n\n'; python3 scripts/changelog-section.py "$VERSION" --markdown; } >> "$RUNNER_TEMP/notes.md"
           # Also published as plain Nativity.dmg, so https://github.com/<repo>/releases/latest/download/Nativity.dmg (the website's
           # download button) always gives the newest version. appcast.xml likewise, at .../releases/latest/download/appcast.xml.
           cp "$DMG" "$RUNNER_TEMP/Nativity.dmg"
