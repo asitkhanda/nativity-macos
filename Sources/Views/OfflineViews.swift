@@ -230,7 +230,7 @@ struct OfflineModelContent: View {
                         }
                     } else {
                         Text(lang.id == "en" ? "Doesn't read English" : "Doesn't read \(lang.name) yet").font(.nv(size: 15, weight: .medium)).foregroundStyle(Color.nvInk.opacity(0.75))
-                        Text(coverage(tier)).font(.nv(size: 15)).foregroundStyle(Color.nvMuted)
+                        Text([coverage(tier), sizeNote(tier)].compactMap { $0 }.joined(separator: " · ")).font(.nv(size: 15)).foregroundStyle(Color.nvMuted)
                         Text("by \(tier.maker)").font(.nv(size: 13)).foregroundStyle(Color.nvMuted.opacity(0.8))
                     }
                 }
@@ -290,6 +290,19 @@ struct OfflineModelContent: View {
         #else
         false
         #endif
+    }
+
+    /// How big a model is, for the cards of models that do not read the chosen language: per language for the ones that are a package for
+    /// each language (Shruti, IndicConformer), otherwise the one download.
+    private func sizeNote(_ tier: OfflineTier) -> String? {
+        var seen = Set<String>()
+        let packages = Languages.all.compactMap { catalog.package(tier, language: $0.id) }.filter { $0.tier == tier && seen.insert($0.id).inserted }
+        guard !packages.isEmpty else { return nil }
+        if tier == .lite || tier == .quick {
+            let average = packages.reduce(Int64(0)) { $0 + $1.totalBytes } / Int64(packages.count)
+            return "\(ByteFormat.megabytes(average)) for each language"
+        }
+        return ByteFormat.megabytes(packages[0].totalBytes)
     }
 
     /// What a model does cover, for the cards of models that do not read the chosen language.
