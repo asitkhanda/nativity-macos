@@ -64,20 +64,12 @@ struct MacSettingsDetail: View {
 #if os(macOS)
 // MARK: - Mac: Theme, on the Appearance page
 
-/// The six colour sets, with a live glow above them so a theme can be seen before choosing it.
+/// The six colour sets.
 struct MacThemeSection: View {
     @Environment(AppSettings.self) private var settings
-    @State private var trace = VoiceTrace()
 
     var body: some View {
         NvSection(title: "Theme", footer: "Colours the voice bars in the dictation pill, the highlights and the icons.") {
-            StageGlow(p: 1, trace: trace, theme: settings.theme, simulate: true, glowH: 110, oy: 92)
-                .frame(height: 110).frame(maxWidth: .infinity)
-                .background(Color.nvBg)
-                .clipShape(.rect(cornerRadius: 10))
-                .padding(12)
-                .animation(.smooth, value: settings.theme)
-            NvDivider(inset: 0)
             ForEach(Array(GlowTheme.allCases.enumerated()), id: \.element) { i, theme in
                 if i > 0 { NvDivider(inset: 16) }
                 Button { withAnimation(.smooth) { settings.data.theme = theme } } label: {
