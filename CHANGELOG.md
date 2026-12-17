@@ -8,6 +8,8 @@ Write each change under **Unreleased** as you make it. `scripts/bump-version.sh`
 
 ## [Unreleased]
 
+## [1.9.2] - 2026-12-17
+
 ### Fixed
 - **On the Model page, a model that does not read the chosen language showed "0 MB" and "Not downloaded" even when it was on your Mac.** IndicConformer XL and SraVaani did this on English. Every card now shows its own size and state, and these models are marked as not reading English.
 - **Delete is now red**, so it cannot be mistaken for a normal button, and deleting a model that holds several languages (Shruti, IndicConformer) says which it will remove and how much space it frees.
@@ -180,7 +182,8 @@ Write each change under **Unreleased** as you make it. `scripts/bump-version.sh`
 
 First release: a notarized, Developer ID signed DMG, with a Homebrew cask.
 
-[Unreleased]: https://github.com/asitkhanda/nativity-macos/compare/v1.9.1...HEAD
+[Unreleased]: https://github.com/asitkhanda/nativity-macos/compare/v1.9.2...HEAD
+[1.9.2]: https://github.com/asitkhanda/nativity-macos/compare/v1.9.1...v1.9.2
 [1.9.1]: https://github.com/asitkhanda/nativity-macos/compare/v1.9.0...v1.9.1
 [1.9.0]: https://github.com/asitkhanda/nativity-macos/compare/v1.8.0...v1.9.0
 [1.8.0]: https://github.com/asitkhanda/nativity-macos/compare/v1.6.0...v1.8.0
