@@ -29,7 +29,14 @@ struct OfflineModelContent: View {
             // The model in use comes first, then the others that read this language, then the ones that do not.
             #if os(macOS)
             // English is read by Cohere Nano, Apple's model or Parakeet, chosen by `dictation.englishEngine`, so those are the cards for it.
-            if lang.id == "en" { englishCards } else { ForEach(ordered(for: lang)) { tierCard($0, lang: lang) } }
+            // The other models are listed too, dimmed, so each can still be seen (and deleted) whatever language is chosen.
+            if lang.id == "en" {
+                englishCards
+                ForEach(ordered(for: lang)) { tierCard($0, lang: lang) }
+            } else {
+                ForEach(ordered(for: lang)) { tierCard($0, lang: lang) }
+                ForEach([EnglishModelChoice.cohere, .parakeet]) { englishOnlyCard($0, lang: lang) }
+            }
             #else
             ForEach(ordered(for: lang)) { tierCard($0, lang: lang) }
             #endif
@@ -102,6 +109,7 @@ struct OfflineModelContent: View {
             .buttonStyle(.plain)
             .sensoryFeedback(.selection, trigger: selected)
 
+            if !selected, engine != .apple { englishRemoval(pack) }
             if selected, engine != .apple, !pack.isInstalled {
                 Divider().padding(.horizontal, Metrics.pad)
                 VStack(alignment: .leading, spacing: 10) {
@@ -122,13 +130,45 @@ struct OfflineModelContent: View {
         .overlay(RoundedRectangle(cornerRadius: Metrics.radius).stroke(selected ? Color.accent600 : .clear, lineWidth: 2))
         .animation(.smooth(duration: 0.25), value: selected)
     }
+
+    /// An English model's card when another language is chosen: dimmed, with what it is on this Mac and a way to delete it.
+    private func englishOnlyCard(_ engine: EnglishModelChoice, lang: Lang) -> some View {
+        let pack: FeaturePack = engine == .parakeet ? .parakeet : .cohere
+        let maker = engine == .parakeet ? "NVIDIA, Core ML by FluidInference" : "Cohere Labs, Core ML by Whisper Notes"
+        return VStack(alignment: .leading, spacing: 0) {
+            VStack(alignment: .leading, spacing: 10) {
+                Text(engine.name).font(.nv(size: Metrics.title, weight: .bold)).foregroundStyle(Color.nvInk)
+                Text("Doesn't read \(lang.name)").font(.nv(size: 15, weight: .medium)).foregroundStyle(Color.nvInk.opacity(0.75))
+                Text("Reads English only · \(pack.approximateMB) MB").font(.nv(size: 15)).foregroundStyle(Color.nvMuted)
+                Text("by \(maker)").font(.nv(size: 13)).foregroundStyle(Color.nvMuted.opacity(0.8))
+            }
+            .padding(Metrics.pad)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            englishRemoval(pack)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .card(radius: Metrics.radius)
+        .opacity(0.8)
+    }
+
+    /// The foot of an English model's card when it is installed and not the one in use: a button to delete it.
+    @ViewBuilder private func englishRemoval(_ pack: FeaturePack) -> some View {
+        if pack.isInstalled {
+            Divider().padding(.horizontal, Metrics.pad)
+            RemovalStrip(summary: "On this \(Platform.device)", bytes: Int64(pack.approximateMB) * 1_000_000, blocked: nil) {
+                BackgroundModels.shared.notePackRemoved(pack)
+                PackStore.shared.remove(pack)
+            }
+        }
+    }
     #endif
 
     private func ordered(for lang: Lang) -> [OfflineTier] {
         let chosen = settings.offlineTier
         func rank(_ t: OfflineTier) -> Int { t == chosen ? 0 : (catalog.supports(t, language: lang.id) ? 1 : 2) }
         // Every model is listed. The ones that cannot read this language come last and are greyed out, so it is clear they exist.
-        let all = OfflineTier.allCases
+        // English has no card of its own here: its models are the English cards (`englishCards`), whichever language is chosen.
+        let all = OfflineTier.allCases.filter { $0 != .english }
         return all.sorted { (rank($0), all.firstIndex(of: $0)!) < (rank($1), all.firstIndex(of: $1)!) }
     }
 
@@ -202,6 +242,7 @@ struct OfflineModelContent: View {
                 Divider().padding(.horizontal, Metrics.pad)
                 allLanguagesRow()
             }
+            if !(selected && available) { tierRemoval(tier) }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .card(radius: Metrics.radius)
@@ -209,6 +250,38 @@ struct OfflineModelContent: View {
         .opacity(available ? 1 : 0.8)
         .animation(.smooth(duration: 0.25), value: selected)
         .animation(.smooth(duration: 0.25), value: state)
+    }
+
+    // MARK: Models that are not the one in use
+
+    /// Every installed package of a model, across languages (Shruti and IndicConformer are one package per language).
+    private func installedPackages(_ tier: OfflineTier) -> [OfflinePackage] {
+        var seen = Set<String>()
+        return Languages.all.compactMap { catalog.package(tier, language: $0.id) }
+            .filter { $0.tier == tier && store.isInstalled($0) && seen.insert($0.id).inserted }
+    }
+
+    /// The foot of a card that is not the model in use: what of it is on this Mac, and a button to delete it.
+    @ViewBuilder private func tierRemoval(_ tier: OfflineTier) -> some View {
+        let packages = installedPackages(tier)
+        if !packages.isEmpty {
+            let names = packages.compactMap { $0.language }.map { Languages.byId($0).name }
+            let what = names.isEmpty ? "On this \(Platform.device)" : (names.count <= 3 ? "On this \(Platform.device): \(names.joined(separator: ", "))" : "On this \(Platform.device): \(names.count) languages")
+            let bytes = packages.reduce(Int64(0)) { $0 + $1.totalBytes }
+            Divider().padding(.horizontal, Metrics.pad)
+            RemovalStrip(summary: what, bytes: bytes, blocked: keepEverything ? "Turn off “Keep every language ready” to delete it." : nil) {
+                for package in packages { store.delete(package) }
+                settings.offlineModelRemoved()
+            }
+        }
+    }
+
+    private var keepEverything: Bool {
+        #if os(macOS)
+        BackgroundModels.shared.enabled
+        #else
+        false
+        #endif
     }
 
     /// What a model does cover, for the cards of models that do not read the chosen language.
@@ -333,6 +406,34 @@ struct OfflineModelContent: View {
                 }
             }
             .padding(.horizontal, Metrics.pad).padding(.vertical, 12)
+        }
+    }
+}
+
+/// A line at the foot of a model's card: what is on this device, and a Delete button that asks first.
+private struct RemovalStrip: View {
+    let summary: String
+    let bytes: Int64
+    /// Why it cannot be deleted right now, if it cannot.
+    let blocked: String?
+    let delete: () -> Void
+    @State private var confirm = false
+
+    var body: some View {
+        HStack(spacing: 12) {
+            Label(summary, systemImage: "checkmark.circle.fill").font(.nv(size: 13, weight: .semibold)).foregroundStyle(ready)
+            Spacer(minLength: 8)
+            if let blocked {
+                Text(blocked).font(.nv(size: 12)).foregroundStyle(Color.nvMuted).multilineTextAlignment(.trailing)
+            } else {
+                Button("Delete", role: .destructive) { confirm = true }.font(.nv(size: 14, weight: .medium))
+            }
+        }
+        .padding(.horizontal, Metrics.pad).padding(.vertical, 12)
+        .confirmationDialog("Delete this model?", isPresented: $confirm, titleVisibility: .visible) {
+            Button("Delete \(ByteFormat.megabytes(bytes))", role: .destructive, action: delete)
+        } message: {
+            Text("This frees \(ByteFormat.megabytes(bytes)). You can download it again whenever you want it.")
         }
     }
 }

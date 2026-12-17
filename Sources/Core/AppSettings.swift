@@ -152,6 +152,8 @@ final class AppSettings {
         return catalog.effectiveTier(alreadyThere ?? .recommended, language: data.language)
     }
 
+    /// The name of the offline model that reads the chosen language: for English the speech model in use (Cohere Nano, Apple or Parakeet).
+    var offlineModelName: String { data.language == "en" ? resolvedEnglishEngine.name : offlineTier.title }
     var offlinePackage: OfflinePackage? { OfflineCatalog.shared.package(offlineTier, language: data.language) }
 
     /// Chooses Offline: it becomes the active service at once only if its model is ready or there is nothing else usable to

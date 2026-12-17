@@ -8,6 +8,11 @@ Write each change under **Unreleased** as you make it. `scripts/bump-version.sh`
 
 ## [Unreleased]
 
+### Fixed
+- **The home card and Settings said "Parakeet" for English whichever English model was chosen.** They now name the model that is reading (Cohere Nano, Apple or Parakeet).
+- **The Model page now lists every model, whatever language is chosen.** On English, Shruti, IndicConformer, IndicConformer XL and SraVaani are shown dimmed as not reading English; on any other language, Cohere Nano and Parakeet are shown the same way, as reading English only.
+- **Any model that is on your Mac, and is not the one in use, can be deleted from its card** (it asks first). Before, a model could only be deleted while its language was chosen.
+
 ### Changed
 - **Parakeet now runs through Core ML on the Neural Engine, like Cohere Nano.** It reads a half-minute recording in about a third of a second (the old GGUF version ran on the GPU). It is a 465 MB download that Nativity fetches only if you choose Parakeet under Settings › Voice typing › More settings › Speech and microphone. The old 539 MB Parakeet file is removed from your Mac the first time this version starts, to give the space back.
 

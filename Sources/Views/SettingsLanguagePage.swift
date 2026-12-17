@@ -112,7 +112,7 @@ struct LanguagePage: View {
               let package = settings.offlinePackage, !OfflineModelStore.shared.isInstalled(package) else { return }
         let store = OfflineModelStore.shared
         let size = ByteFormat.megabytes(package.totalBytes)
-        let tier = settings.offlineTier.title
+        let tier = settings.offlineModelName
         let hint = ModelAdvice.switchHint(to: lang, using: settings.offlineTier).map { "\n\n" + $0 } ?? ""
         let network = NetworkStatus.shared
         store.download(package)

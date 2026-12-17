@@ -95,7 +95,7 @@ Group {
 
     private func status(_ p: Provider) -> String {
         if p == .offline {
-            if settings.isReady(p) { return "\(settings.offlineTier.title) · Ready" }
+            if settings.isReady(p) { return "\(settings.offlineModelName) · Ready" }
             if settings.data.pendingProvider == .offline, let package = settings.offlinePackage, case .downloading(let progress) = store.state(package) {
                 return "Downloading \(Int(progress * 100))% · switches when ready"
             }

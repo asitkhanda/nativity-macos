@@ -254,7 +254,7 @@ struct SettingsView: View {
 
     static func serviceValue(_ settings: AppSettings) -> String {
         switch settings.data.provider {
-        case .offline: "Offline · \(settings.offlineTier.title)"
+        case .offline: "Offline · \(settings.offlineModelName)"
         case .some(let p): p.name
         case nil: "Not set"
         }
