@@ -135,8 +135,7 @@ final class BackgroundModels {
         let catalog = OfflineCatalog.shared
         if enabled { return catalog.everyPackage }
         var out: [OfflinePackage] = []
-        // Parakeet only for someone who chose it: English is read by Cohere Nano, which is a pack (`syncPacks`).
-        if settings?.dictation.englishEngine == .parakeet, let english = catalog.package(.english, language: "en") { out.append(english) }
+        // Both English speech models are packs (`syncPacks`); nothing English is fetched here.
         if let settings, settings.data.language != "en",
            let own = catalog.package(settings.offlineTier, language: settings.data.language), !out.contains(where: { $0.id == own.id }) {
             out.append(own)
@@ -165,7 +164,8 @@ final class BackgroundModels {
 
     // MARK: Packs
 
-    /// The packs every Mac gets: the English speech model (Cohere Nano) and the English dictation clean-up model. They are fetched in the
+    /// The packs every Mac gets: the English speech model (Cohere Nano) and the English dictation clean-up model (and Parakeet, for someone
+    /// who chose it). They are fetched in the
     /// background on an unmetered connection, Cohere first, and never brought back once the person has removed them. Retried every minute
     /// until both are there.
     func syncPacks() {
@@ -175,7 +175,9 @@ final class BackgroundModels {
             defer { self?.packLoop = false }
             while let self {
                 guard let settings = self.settings, settings.data.onboarded else { return }
-                let wanted = Self.defaultPacks.filter { !$0.isInstalled && !self.removedPacks.contains($0.rawValue) }
+                // Parakeet is fetched only for someone who chose it (and so does not count as "removed": choosing it is asking for it).
+                let chosen: [FeaturePack] = settings.dictation.englishEngine == .parakeet ? [.parakeet] : []
+                let wanted = Self.defaultPacks.filter { !$0.isInstalled && !self.removedPacks.contains($0.rawValue) } + chosen.filter { !$0.isInstalled }
                 if wanted.isEmpty { return }
                 if NetworkStatus.shared.online, !NetworkStatus.shared.metered, !ProcessInfo.processInfo.isLowPowerModeEnabled {
                     for pack in wanted {

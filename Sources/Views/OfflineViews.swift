@@ -55,36 +55,26 @@ struct OfflineModelContent: View {
     /// One English model as a card: the choice button on top and, for the chosen one that is not on this Mac yet, its download controls.
     private func englishCard(_ engine: EnglishModelChoice) -> some View {
         let selected = settings.dictation.englishEngine == engine
-        let pack = FeaturePack.cohere
+        let pack: FeaturePack = engine == .parakeet ? .parakeet : .cohere
         let packState = PackStore.shared.state(pack)
-        let parakeet = catalog.package(.english, language: "en")
-        let parakeetState = parakeet.map { store.state($0) } ?? .notInstalled
         let title = engine.name
         let detail: String = switch engine {
         case .cohere: "\(pack.approximateMB) MB · English · runs on the Neural Engine"
         case .apple: "No download · built into your Mac (macOS 26 or later)"
-        case .parakeet: "\(ByteFormat.megabytes(parakeet?.totalBytes ?? 0)) · English"
+        case .parakeet: "\(pack.approximateMB) MB · English · runs on the Neural Engine"
         }
         let maker: String = switch engine {
         case .cohere: "Cohere Labs, Core ML by Whisper Notes"
         case .apple: "Apple"
-        case .parakeet: OfflineTier.english.maker
+        case .parakeet: "NVIDIA, Core ML by FluidInference"
         }
         let status: (text: String, color: Color) = switch engine {
-        case .cohere:
+        case .cohere, .parakeet:
             if pack.isInstalled { ("On this Mac", ready) }
             else if case .downloading(let f) = packState { ("Downloading \(Int(f * 100))%", Color.nvAccentText) }
             else if case .failed = packState { ("Download failed", Color.nvDangerText) }
             else { ("Not downloaded", Color.nvMuted) }
         case .apple: ("Nothing to download", ready)
-        case .parakeet:
-            switch parakeetState {
-            case .installed: ("On this Mac", ready)
-            case .downloading(let f): ("Downloading \(Int(f * 100))%", Color.nvAccentText)
-            case .verifying: ("Checking…", Color.nvAccentText)
-            case .failed: ("Download failed", Color.nvDangerText)
-            case .notInstalled: ("Not downloaded", Color.nvMuted)
-            }
         }
         return VStack(alignment: .leading, spacing: 0) {
             Button {
@@ -112,7 +102,7 @@ struct OfflineModelContent: View {
             .buttonStyle(.plain)
             .sensoryFeedback(.selection, trigger: selected)
 
-            if selected, engine == .cohere, !pack.isInstalled {
+            if selected, engine != .apple, !pack.isInstalled {
                 Divider().padding(.horizontal, Metrics.pad)
                 VStack(alignment: .leading, spacing: 10) {
                     if case .downloading(let f) = packState {
@@ -120,15 +110,11 @@ struct OfflineModelContent: View {
                         Button("Cancel") { PackStore.shared.cancel(pack) }.font(.nv(size: 15, weight: .medium)).foregroundStyle(Color.nvMuted)
                     } else {
                         downloadButton("Download · \(pack.approximateMB) MB") { BackgroundModels.shared.notePackWanted(pack); PackStore.shared.get(pack) }
-                        Text("Until it arrives, \(DictationSettingsPage.hasAppleSpeech ? "Apple's model" : "Parakeet") reads your English.")
+                        Text("Until it arrives, \(engine == .cohere ? (DictationSettingsPage.hasAppleSpeech ? "Apple's model" : "Parakeet") : (CoreMLEnglishEngine.cohere.isInstalled ? "Cohere Nano" : "Apple's model")) reads your English.")
                             .font(.nv(size: 14)).foregroundStyle(Color.nvMuted)
                     }
                 }
                 .padding(Metrics.pad)
-            }
-            if selected, engine == .parakeet, let parakeet, case .notInstalled = parakeetState {
-                Divider().padding(.horizontal, Metrics.pad)
-                actions(parakeet, state: parakeetState).padding(Metrics.pad)
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)

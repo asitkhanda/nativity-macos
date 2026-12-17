@@ -60,7 +60,7 @@ final class LanguageSwitch {
     static func notice(for lang: Lang, settings: AppSettings, previous: Lang) -> Notice? {
         let catalog = OfflineCatalog.shared
         if lang.id == "en" {
-            guard settings.data.provider == .offline, !CohereEngine.isInstalled else { return nil }
+            guard settings.data.provider == .offline, !CoreMLEnglishEngine.cohere.isInstalled else { return nil }
             return Notice(title: "English", message: "Nativity is downloading the English speech model (Cohere Nano, \(FeaturePack.cohere.approximateMB) MB). Until it arrives, \(settings.resolvedEnglishEngine == .apple ? "Apple's speech model" : "Parakeet") reads your English.")
         }
         guard settings.data.provider == .offline else { return nil }

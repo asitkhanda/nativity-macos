@@ -9,10 +9,12 @@ struct SttOptions {
     let style: Style
     /// Offline only: which model was chosen.
     var offlineTier: OfflineTier = .lite
-    /// English only: read it with Apple's on-device speech model instead of Parakeet.
+    /// English only: read it with Apple's on-device speech model.
     var appleEnglish = false
-    /// English only: read it with Cohere Nano (Core ML) instead of Parakeet.
+    /// English only: read it with Cohere Nano (Core ML).
     var cohereEnglish = false
+    /// English only: read it with Parakeet (Core ML).
+    var parakeetEnglish = false
     /// Online Sarvam only: use Sarvam Dictate (finished text with punctuation, fillers removed, names spelled as in the dictionary)
     /// instead of plain transcription. Set for dictation into other apps.
     var sarvamDictate = false
@@ -53,6 +55,27 @@ protocol SttSession: AnyObject {
 
 extension SttSession {
     var finishGrace: TimeInterval { 8 }
+}
+
+/// A session for when no model is there to listen: it reports why and closes, so the person is told instead of left talking to nothing.
+final class UnavailableSession: SttSession {
+    private let handlers: SttHandlers
+    private let message: String
+    private var done = false
+    init(handlers: SttHandlers, message: String) {
+        self.handlers = handlers
+        self.message = message
+        DispatchQueue.main.async { [weak self] in self?.fail() }
+    }
+    private func fail() {
+        guard !done else { return }
+        done = true
+        handlers.onError(message)
+        handlers.onClose()
+    }
+    func sendAudio(_ pcm: Data) {}
+    func finish() {}
+    func close() { done = true }
 }
 
 /// Shared WebSocket plumbing for both services.
@@ -360,17 +383,19 @@ func makeSession(provider: Provider, options: SttOptions, handlers: SttHandlers)
     case .offline:
         let catalog = OfflineCatalog.shared
         let language = options.language.id
-        if language == "en", options.cohereEnglish, CohereEngine.isInstalled { return CohereSession(handlers: handlers, livePreview: options.livePreview) }
+        if language == "en", options.cohereEnglish, CoreMLEnglishEngine.cohere.isInstalled { return CoreMLEnglishSession(engine: .cohere, handlers: handlers, livePreview: options.livePreview) }
+        if language == "en", options.parakeetEnglish, CoreMLEnglishEngine.parakeet.isInstalled { return CoreMLEnglishSession(engine: .parakeet, handlers: handlers, livePreview: options.livePreview) }
         if language == "en", options.appleEnglish, #available(macOS 26.0, iOS 26.0, *) { return AppleEnglishSession(handlers: handlers, livePreview: options.livePreview) }
         // English letters in a language our rules do not cover (Nepali, Urdu, Kashmiri, Maithili): Apple's model writes it that way itself.
         if options.forDictation, options.englishLetters, language != "en", !IndicRoman.supports(language), #available(macOS 26.0, iOS 26.0, *),
            AppleSpeech.languages.contains(language) {
             return AppleEnglishSession(language: language, handlers: handlers)
         }
+        // English is read by one of the three models above. If none of them is on this Mac, say so instead of listening.
+        if language == "en" { return UnavailableSession(handlers: handlers, message: "No English speech model is on this Mac yet. Nativity is downloading one; until then, choose Apple's model in Settings if your Mac has it.") }
         // The caller has already checked the model is installed; this only finds where it lives.
         let package = catalog.package(options.offlineTier, language: language) ?? catalog.package(.accurate, language: language)!
         let directory = OfflineModelStore.directory(package.id)
-        if package.tier == .english { return EnglishSession(package: package, directory: directory, handlers: handlers, livePreview: options.livePreview) }
         // Dictation types its text once, at the end, so the recording is read whole instead of streamed: far fewer lost words.
         if options.forDictation {
             let reader: OfflineDictationSession.Reader = package.tier == .lite

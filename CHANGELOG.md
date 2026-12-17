@@ -8,6 +8,9 @@ Write each change under **Unreleased** as you make it. `scripts/bump-version.sh`
 
 ## [Unreleased]
 
+### Changed
+- **Parakeet now runs through Core ML on the Neural Engine, like Cohere Nano.** It reads a half-minute recording in about a third of a second (the old GGUF version ran on the GPU). It is a 465 MB download that Nativity fetches only if you choose Parakeet under Settings › Voice typing › More settings › Speech and microphone. The old 539 MB Parakeet file is removed from your Mac the first time this version starts, to give the space back.
+
 ## [1.9.0] - 2026-12-17
 
 ### Added

@@ -12,11 +12,29 @@ enum FeaturePack: String, CaseIterable, Identifiable {
     /// The English speech model: Cohere Transcribe 2 Nano, converted to Core ML (Apache-2.0, 0.47 GB installed). It reads English
     /// dictation on the Neural Engine, and is the Mac's default English model.
     case cohere
+    /// The other English speech model to choose: NVIDIA's Parakeet TDT 0.6B v2, converted to Core ML (CC BY 4.0, 0.46 GB installed). It
+    /// is downloaded only for someone who picks it.
+    case parakeet
     var id: String { rawValue }
 
-    var title: String { self == .cohere ? "English speech model" : "English dictation model" }
+    /// Whether this pack is one of the English speech models (as opposed to the clean-up model).
+    var isEnglishSpeech: Bool { self == .cohere || self == .parakeet }
+
+    var title: String {
+        switch self {
+        case .cohere: "English speech model"
+        case .parakeet: "Parakeet speech model"
+        case .writer: "English dictation model"
+        }
+    }
     /// Size in MB, for the screen's wording.
-    var approximateMB: Int { self == .cohere ? 490 : 820 }
+    var approximateMB: Int {
+        switch self {
+        case .cohere: 490
+        case .parakeet: 465
+        case .writer: 820
+        }
+    }
 
     var directory: URL {
         AppSupport.base.appendingPathComponent("Packs/\(rawValue)", isDirectory: true)
@@ -27,6 +45,7 @@ enum FeaturePack: String, CaseIterable, Identifiable {
 
     var isInstalled: Bool {
         if self == .cohere { return CohereNano.isInstalled(in: directory) }
+        if self == .parakeet { return ParakeetCoreML.isInstalled(in: directory) }
         return FileManager.default.fileExists(atPath: directory.appendingPathComponent(marker).path)
     }
 
@@ -39,5 +58,8 @@ enum FeaturePack: String, CaseIterable, Identifiable {
             let dir = base.appendingPathComponent("Packs/\(name)", isDirectory: true)
             if FileManager.default.fileExists(atPath: dir.path) { try? FileManager.default.removeItem(at: dir) }
         }
+        // The Parakeet model in GGUF form (539 MB), which an earlier Mac app ran with transcribe.cpp. Parakeet is now a Core ML pack.
+        let oldParakeet = OfflineModelStore.directory("english-parakeet")
+        if FileManager.default.fileExists(atPath: oldParakeet.path) { try? FileManager.default.removeItem(at: oldParakeet) }
     }
 }

@@ -81,7 +81,7 @@ final class Transcriber {
         )
         let live = makeSession(
             provider: provider,
-            options: SttOptions(apiKey: s.key(provider), language: s.language, speed: s.data.speed, style: s.style(for: provider), offlineTier: s.offlineTier, appleEnglish: s.usesAppleEnglish, cohereEnglish: s.usesCohereEnglish, sarvamDictate: forDictation, vocabulary: forDictation ? s.dictation.dictionary.map { ($0.heard, $0.write) } : [], forDictation: forDictation, englishLetters: forDictation && s.experimental.typesInEnglishLetters, livePreview: forDictation && s.dictation.liveText),
+            options: SttOptions(apiKey: s.key(provider), language: s.language, speed: s.data.speed, style: s.style(for: provider), offlineTier: s.offlineTier, appleEnglish: s.usesAppleEnglish, cohereEnglish: s.usesCohereEnglish, parakeetEnglish: s.usesParakeetEnglish, sarvamDictate: forDictation, vocabulary: forDictation ? s.dictation.dictionary.map { ($0.heard, $0.write) } : [], forDictation: forDictation, englishLetters: forDictation && s.experimental.typesInEnglishLetters, livePreview: forDictation && s.dictation.liveText),
             handlers: handlers
         )
         session = live

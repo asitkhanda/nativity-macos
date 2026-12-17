@@ -68,17 +68,16 @@ final class EnglishCompare {
     }
 
     private func readParakeet(_ audio: [Float]) async -> Reading? {
-        guard let package = OfflineCatalog.shared.package(.english, language: "en"), OfflineModelStore.shared.isInstalled(package) else {
+        guard CoreMLEnglishEngine.parakeet.isInstalled else {
             return Reading(text: "(The Parakeet model is not on this Mac.)", seconds: 0)
         }
-        let directory = OfflineModelStore.shared.directory(package)
         return await withCheckedContinuation { cont in
-            EnglishEngine.shared.load(package: package, directory: directory) { result in
+            CoreMLEnglishEngine.parakeet.load { result in
                 let start = Date()
                 switch result {
                 case .success(let model):
-                    let text = (try? model.session().run(audio).text.trimmingCharacters(in: .whitespacesAndNewlines)) ?? ""
-                    EnglishEngine.shared.scheduleUnload()
+                    let text = (try? model.transcribe(audio).trimmingCharacters(in: .whitespacesAndNewlines)) ?? ""
+                    CoreMLEnglishEngine.parakeet.scheduleUnload()
                     cont.resume(returning: Reading(text: text, seconds: Date().timeIntervalSince(start)))
                 case .failure(let error):
                     cont.resume(returning: Reading(text: "(\(error.localizedDescription))", seconds: 0))

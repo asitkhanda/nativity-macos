@@ -130,7 +130,7 @@ final class DictationController {
             // Cohere Nano: the first load on a Mac takes about half a minute, so do it now, not on the first key press.
             guard warmedKey != "en-cohere" else { return }
             warmedKey = "en-cohere"
-            CohereEngine.shared.preload()
+            CoreMLEnglishEngine.cohere.preload()
             return
         }
         if language == "en", settings.usesAppleEnglish {
@@ -141,9 +141,9 @@ final class DictationController {
             return
         }
         if language == "en" {
-            guard warmedKey != "en", let package = OfflineCatalog.shared.package(.english, language: "en"), OfflineModelStore.shared.isInstalled(package) else { return }
+            guard settings.usesParakeetEnglish, warmedKey != "en" else { return }
             warmedKey = "en"
-            EnglishEngine.shared.preload(package: package, directory: OfflineModelStore.shared.directory(package))
+            CoreMLEnglishEngine.parakeet.preload()
             return
         }
         guard let package = settings.offlinePackage, OfflineModelStore.shared.isInstalled(package) else { return }

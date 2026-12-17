@@ -194,13 +194,19 @@ final class AppSettings {
     /// (the default) falls back to Apple's model where there is one, so dictation works while it downloads, and to Parakeet otherwise.
     var resolvedEnglishEngine: EnglishModelChoice {
         let appleThere: Bool = { if #available(macOS 26.0, iOS 26.0, *) { return true }; return false }()
+        // Reading the packs' state here makes screens that ask refresh when a download finishes.
+        _ = MainActor.assumeIsolated { PackStore.shared.state(.cohere); PackStore.shared.state(.parakeet) }
+        let parakeetThere = CoreMLEnglishEngine.parakeet.isInstalled
         switch dictation.englishEngine {
         case .cohere:
-            // Reading the pack's state here makes screens that ask refresh when the download finishes.
-            _ = MainActor.assumeIsolated { PackStore.shared.state(.cohere) }
-            return CohereEngine.isInstalled ? .cohere : (appleThere ? .apple : .parakeet)
+            if CoreMLEnglishEngine.cohere.isInstalled { return .cohere }
+            return appleThere ? .apple : .parakeet
         case .apple: return appleThere ? .apple : .parakeet
-        case .parakeet: return .parakeet
+        case .parakeet:
+            if parakeetThere { return .parakeet }
+            // The one chosen is still downloading: read with what is already here.
+            if CoreMLEnglishEngine.cohere.isInstalled { return .cohere }
+            return appleThere ? .apple : .parakeet
         }
     }
 
@@ -210,10 +216,13 @@ final class AppSettings {
     /// English is being read by Cohere Nano (chosen in Settings, Dictation, and only while its files are installed).
     var usesCohereEnglish: Bool { data.language == "en" && data.provider == .offline && resolvedEnglishEngine == .cohere }
 
+    /// English is being read by Parakeet (chosen in Settings, Dictation, and only while its files are installed).
+    var usesParakeetEnglish: Bool { data.language == "en" && data.provider == .offline && resolvedEnglishEngine == .parakeet && CoreMLEnglishEngine.parakeet.isInstalled }
+
     /// Whether a service is set up and ready to listen: a key for the online ones, a downloaded model for Offline.
     func isReady(_ p: Provider) -> Bool {
         if p.needsKey { return hasKey(p) }
-        if usesAppleEnglish || usesCohereEnglish { return true }
+        if usesAppleEnglish || usesCohereEnglish || usesParakeetEnglish { return true }
         guard let package = offlinePackage else { return false }
         return MainActor.assumeIsolated { OfflineModelStore.shared.isInstalled(package) }
     }

@@ -28,7 +28,7 @@ struct DictationModelRow: View {
         .confirmationDialog("Remove \(pack.title)?", isPresented: $confirmRemove, titleVisibility: .visible) {
             Button("Remove", role: .destructive) { BackgroundModels.shared.notePackRemoved(pack); store.remove(pack) }
         } message: {
-            Text(pack == .cohere
+            Text(pack.isEnglishSpeech
                  ? "This frees about \(pack.approximateMB) MB. Without it, English dictation uses Apple's speech model where your Mac has it, and Parakeet otherwise."
                  : "This frees about \(pack.approximateMB) MB. Without it, removing ums uses Apple Intelligence where your Mac has it.")
         }
@@ -40,6 +40,10 @@ struct DictationModelRow: View {
         case .downloading(let f): return "Downloading… \(Int(f * 100))%"
         case .failed(let message): return message
         case .idle:
+            if pack == .parakeet {
+                if pack.isInstalled { return store.updateAvailable(pack) ? "On this Mac. A newer version is available." : "On this Mac. Reads your English dictation, on the Neural Engine." }
+                return network.online ? "Downloads when you choose Parakeet and your Mac is on Wi-Fi." : "Not on this Mac yet. Connect to the internet to get it."
+            }
             if pack == .cohere {
                 if pack.isInstalled { return store.updateAvailable(pack) ? "On this Mac. A newer version is available." : "On this Mac. Reads your English dictation, on the Neural Engine." }
                 return network.online ? "Downloads by itself when your Mac is on Wi-Fi. Until then Apple's speech model reads your English where your Mac has it." : "Not on this Mac yet. Connect to the internet to get it."

@@ -128,10 +128,10 @@ struct SpeechAndMicrophonePage: View {
         @Bindable var settings = settings
         NvPage(title: "Speech and microphone") {
             if settings.data.language == "en" {
-                NvSection(title: "English speech", footer: "Cohere Nano is the default: Nativity downloads it by itself (\(FeaturePack.cohere.approximateMB) MB) and it runs on this Mac with no internet. Apple's model needs macOS 26, and Parakeet is another open model; neither is downloaded unless you choose it. The test below lets you hear them on your own voice.") {
+                NvSection(title: "English speech", footer: "Cohere Nano is the default: Nativity downloads it by itself (\(FeaturePack.cohere.approximateMB) MB) and it runs on this Mac with no internet. Apple's model needs macOS 26, and Parakeet (\(FeaturePack.parakeet.approximateMB) MB) is another open model; neither is downloaded unless you choose it. The test below lets you hear them on your own voice.") {
                     NvPickerRow(symbol: "waveform", title: "Model", selection: $settings.dictation.englishEngine, options: EnglishModelChoice.allCases.filter { $0 != .apple || DictationSettingsPage.hasAppleSpeech || settings.dictation.englishEngine == .apple }, label: { $0.name })
                     NvDivider()
-                    DictationModelRow(pack: .cohere)
+                    DictationModelRow(pack: settings.dictation.englishEngine == .parakeet ? .parakeet : .cohere)
                 }
                 if DictationSettingsPage.hasAppleSpeech { EnglishCompareCard() }
             }

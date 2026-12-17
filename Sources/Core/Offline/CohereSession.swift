@@ -1,28 +1,58 @@
 import Foundation
 
-/// Keeps the Cohere Nano model loaded between dictations, and loads it off the main thread. Like `EnglishEngine`, it lets the model go
-/// after ten idle minutes and when the system asks for memory back.
-final class CohereEngine: @unchecked Sendable {
-    static let shared = CohereEngine()
+/// A Core ML model that turns a recording (16 kHz mono) into English words. Not thread-safe: use it from one queue.
+protocol EnglishReader: AnyObject {
+    func transcribe(_ audio: [Float]) throws -> String
+}
 
-    /// The pack the app downloads (`FeaturePack.cohere`), or else the folder the install script fills (`scripts/install-cohere-nano.sh`).
-    static var directory: URL {
-        #if DEBUG
-        if let path = ProcessInfo.processInfo.environment["NV_COHERE_DIR"] { return URL(fileURLWithPath: path) }
-        #endif
-        if FeaturePack.cohere.isInstalled { return FeaturePack.cohere.directory }
-        return OfflineModelStore.directory(CohereNano.folderName)
+extension CohereTranscriber: EnglishReader {}
+extension ParakeetCoreML.Transcriber: EnglishReader {}
+
+/// Keeps one of the Core ML English speech models (Cohere Nano or Parakeet) loaded between dictations, and loads it off the main thread.
+/// It lets the model go after ten idle minutes and when the system asks for memory back.
+final class CoreMLEnglishEngine: @unchecked Sendable {
+    enum Kind { case cohere, parakeet }
+
+    static let cohere = CoreMLEnglishEngine(.cohere)
+    static let parakeet = CoreMLEnglishEngine(.parakeet)
+
+    let kind: Kind
+
+    /// Where the model is: the pack the app downloads, or for Cohere the folder the install script fills (`scripts/install-cohere-nano.sh`).
+    var directory: URL {
+        switch kind {
+        case .cohere:
+            #if DEBUG
+            if let path = ProcessInfo.processInfo.environment["NV_COHERE_DIR"] { return URL(fileURLWithPath: path) }
+            #endif
+            if FeaturePack.cohere.isInstalled { return FeaturePack.cohere.directory }
+            return OfflineModelStore.directory(CohereNano.folderName)
+        case .parakeet:
+            #if DEBUG
+            if let path = ProcessInfo.processInfo.environment["NV_PARAKEET_DIR"] { return URL(fileURLWithPath: path) }
+            #endif
+            return FeaturePack.parakeet.directory
+        }
     }
-    static var isInstalled: Bool { CohereNano.isInstalled(in: directory) }
+    var isInstalled: Bool {
+        switch kind {
+        case .cohere: CohereNano.isInstalled(in: directory)
+        case .parakeet: ParakeetCoreML.isInstalled(in: directory)
+        }
+    }
+    /// What the person is told when the model cannot start.
+    var name: String { kind == .cohere ? "Cohere" : "Parakeet" }
 
     /// All model work happens on this one queue, so dictations are read in order and the model is never used from two places at once.
-    let queue = DispatchQueue(label: "space.asit.nativity.cohere", qos: .userInitiated)
-    private var transcriber: CohereTranscriber?
+    let queue: DispatchQueue
+    private var reader: EnglishReader?
     private var idleUnload: DispatchWorkItem?
     private var pressure: DispatchSourceMemoryPressure?
     private static let idleSeconds: Double = 600
 
-    private init() {
+    private init(_ kind: Kind) {
+        self.kind = kind
+        queue = DispatchQueue(label: "space.asit.nativity.english.\(kind == .cohere ? "cohere" : "parakeet")", qos: .userInitiated)
         let source = DispatchSource.makeMemoryPressureSource(eventMask: [.warning, .critical], queue: .global())
         source.setEventHandler { [weak self] in self?.unload() }
         source.resume()
@@ -31,13 +61,16 @@ final class CohereEngine: @unchecked Sendable {
 
     /// Loads (or reuses) the model. Calls `done` on the engine queue. The very first load on a Mac takes about half a minute while Core
     /// ships the model to the Neural Engine; later loads take a couple of seconds.
-    func load(done: @escaping (Result<CohereTranscriber, Error>) -> Void) {
+    func load(done: @escaping (Result<EnglishReader, Error>) -> Void) {
         queue.async {
             self.idleUnload?.cancel()
-            if let transcriber = self.transcriber { done(.success(transcriber)); return }
+            if let reader = self.reader { done(.success(reader)); return }
             do {
-                let loaded = try CohereTranscriber(directory: Self.directory)
-                self.transcriber = loaded
+                let loaded: EnglishReader = switch self.kind {
+                case .cohere: try CohereTranscriber(directory: self.directory)
+                case .parakeet: try ParakeetCoreML.Transcriber(directory: self.directory)
+                }
+                self.reader = loaded
                 done(.success(loaded))
             } catch {
                 done(.failure(error))
@@ -49,21 +82,21 @@ final class CohereEngine: @unchecked Sendable {
 
     func scheduleUnload() {
         idleUnload?.cancel()
-        let work = DispatchWorkItem { [weak self] in self?.transcriber = nil }
+        let work = DispatchWorkItem { [weak self] in self?.reader = nil }
         idleUnload = work
         queue.asyncAfter(deadline: .now() + Self.idleSeconds, execute: work)
     }
 
-    func unload() { queue.async { self.idleUnload?.cancel(); self.transcriber = nil } }
+    func unload() { queue.async { self.idleUnload?.cancel(); self.reader = nil } }
 }
 
-/// English dictation read by Cohere Nano. Same shape as `EnglishSession`: the audio is kept while the key is held and read whole when
+/// English dictation read by a Core ML model (Cohere Nano or Parakeet): the audio is kept while the key is held and read whole when
 /// it is let go; with live words on, the newest ten seconds are read every second as a draft for the pill.
-final class CohereSession: SttSession {
+final class CoreMLEnglishSession: SttSession {
     private let handlers: SttHandlers
-    private let engine = CohereEngine.shared
+    private let engine: CoreMLEnglishEngine
     private var closed = false           // main queue only
-    private var transcriber: CohereTranscriber?   // engine queue only
+    private var transcriber: EnglishReader?   // engine queue only
     private var samples: [Float] = []    // engine queue only
 
     private let livePreview: Bool
@@ -86,7 +119,8 @@ final class CohereSession: SttSession {
     /// A long recording takes a while to read, and the first load of the day can be slow.
     var finishGrace: TimeInterval { 60 }
 
-    init(handlers: SttHandlers, livePreview: Bool = false) {
+    init(engine: CoreMLEnglishEngine, handlers: SttHandlers, livePreview: Bool = false) {
+        self.engine = engine
         self.handlers = handlers
         self.livePreview = livePreview
         engine.load { [weak self] result in
@@ -99,7 +133,7 @@ final class CohereSession: SttSession {
             case .failure(let error):
                 DispatchQueue.main.async {
                     guard !self.closed else { return }
-                    self.handlers.onError((error as? LocalizedError)?.errorDescription ?? "The Cohere model could not start.")
+                    self.handlers.onError((error as? LocalizedError)?.errorDescription ?? "The \(engine.name) model could not start.")
                     self.closeNow()
                 }
             }
@@ -140,7 +174,7 @@ final class CohereSession: SttSession {
                 let tail = hasTail ? try transcriber.transcribe(audio) : ""
                 text = committed.isEmpty ? tail : (tail.isEmpty ? committed : committed + " " + tail)
             } catch {
-                failure = (error as? LocalizedError)?.errorDescription ?? "The Cohere model could not read that."
+                failure = (error as? LocalizedError)?.errorDescription ?? "The \(engine.name) model could not read that."
             }
             self.transcriber = nil
             self.engine.scheduleUnload()

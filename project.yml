@@ -112,6 +112,7 @@ targets:
       - Sources/Core/AppSupport.swift
       - Sources/Core/PackManifest.swift
       - Sources/Core/Offline/CohereNano.swift
+      - Sources/Core/Offline/ParakeetCoreML.swift
       - Sources/Mac/MacSettings.swift
       - Sources/Core/Roman
       - Sources/Resources/Roman

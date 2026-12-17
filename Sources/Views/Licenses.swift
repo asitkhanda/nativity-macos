@@ -45,11 +45,11 @@ enum LicenseCatalog {
                          author: "Hugeicons.", kind: .mit, holder: "Hugeicons", link: "https://hugeicons.com"),
         ]),
         Group(title: "English dictation", entries: [
-            LicenseEntry(name: "Parakeet TDT 0.6B v2", role: "An optional English speech model. Credit: the model is NVIDIA's Parakeet TDT 0.6B v2, used under CC BY 4.0, in the GGUF form published by the Handy project.",
-                         author: "NVIDIA.", kind: .ccBy4, link: "https://huggingface.co/nvidia/parakeet-tdt-0.6b-v2"),
+            LicenseEntry(name: "Parakeet TDT 0.6B v2", role: "An optional English speech model. Credit: the model is NVIDIA's Parakeet TDT 0.6B v2, used under CC BY 4.0, in the Core ML form published by FluidInference.",
+                         author: "NVIDIA. Core ML conversion by FluidInference.", kind: .ccBy4, link: "https://huggingface.co/FluidInference/parakeet-tdt-0.6b-v2-coreml"),
             LicenseEntry(name: "Cohere Transcribe 2 Nano", role: "Reads English speech, and is the default English model. Credit: Cohere Labs' cohere-transcribe-2.0-nano, converted to Core ML by Whisper Notes, whose example code the Core ML reader is based on.",
                          author: "Cohere Labs. Core ML conversion by Whisper Notes.", kind: .apache2, link: "https://github.com/WhisperNotesHQ/cohere-transcribe-2-nano-coreml"),
-            LicenseEntry(name: "transcribe.cpp", role: "The open engine that runs the English model on the Mac's GPU. From the Handy project.",
+            LicenseEntry(name: "transcribe.cpp", role: "The open engine that finds where speech is in a recording (Silero voice detection). From the Handy project.",
                          author: "The transcribe.cpp authors.", kind: .mit, holder: "2026 The transcribe.cpp authors",
                          link: "https://github.com/handy-computer/transcribe.cpp"),
             LicenseEntry(name: "Muesli dictation clean-up", role: "Removes ums and false starts on a Mac without Apple Intelligence. A fine-tune of Qwen3.5-0.8B by Muesli, which is itself by the Qwen team at Alibaba Cloud.",
@@ -173,7 +173,7 @@ struct LicenseDetail: View {
 
             This work is used under the Creative Commons Attribution 4.0 International licence. You may share and adapt it for any purpose, even commercially, as long as you give appropriate credit, link to the licence, and say if changes were made.
 
-            Credit: NVIDIA Parakeet TDT 0.6B v2, in the GGUF form published by the Handy project. The conversion to that form is a change to the original.
+            Credit: NVIDIA Parakeet TDT 0.6B v2, in the Core ML form published by FluidInference. The conversion to that form is a change to the original.
 
             Full licence: https://creativecommons.org/licenses/by/4.0/legalcode
             """
