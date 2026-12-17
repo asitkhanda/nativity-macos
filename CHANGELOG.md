@@ -8,6 +8,8 @@ Write each change under **Unreleased** as you make it. `scripts/bump-version.sh`
 
 ## [Unreleased]
 
+## [1.9.1] - 2026-12-17
+
 ### Fixed
 - **The home card and Settings said "Parakeet" for English whichever English model was chosen.** They now name the model that is reading (Cohere Nano, Apple or Parakeet).
 - **The Model page now lists every model, whatever language is chosen.** On English, Shruti, IndicConformer, IndicConformer XL and SraVaani are shown dimmed as not reading English; on any other language, Cohere Nano and Parakeet are shown the same way, as reading English only.
@@ -170,7 +172,8 @@ Write each change under **Unreleased** as you make it. `scripts/bump-version.sh`
 
 First release: a notarized, Developer ID signed DMG, with a Homebrew cask.
 
-[Unreleased]: https://github.com/asitkhanda/nativity-macos/compare/v1.9.0...HEAD
+[Unreleased]: https://github.com/asitkhanda/nativity-macos/compare/v1.9.1...HEAD
+[1.9.1]: https://github.com/asitkhanda/nativity-macos/compare/v1.9.0...v1.9.1
 [1.9.0]: https://github.com/asitkhanda/nativity-macos/compare/v1.8.0...v1.9.0
 [1.8.0]: https://github.com/asitkhanda/nativity-macos/compare/v1.6.0...v1.8.0
 [1.6.0]: https://github.com/asitkhanda/nativity-macos/compare/v1.5.0...v1.6.0
