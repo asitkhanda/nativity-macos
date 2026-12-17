@@ -163,9 +163,15 @@ struct OfflineModelContent: View {
     }
     #endif
 
+    /// Whether a model reads the language here. English is read by the three English models (their own cards), never by these, even
+    /// though the catalog lists English among the languages the multilingual ones know.
+    private func reads(_ tier: OfflineTier, _ lang: Lang) -> Bool {
+        lang.id != "en" && catalog.supports(tier, language: lang.id)
+    }
+
     private func ordered(for lang: Lang) -> [OfflineTier] {
         let chosen = settings.offlineTier
-        func rank(_ t: OfflineTier) -> Int { t == chosen ? 0 : (catalog.supports(t, language: lang.id) ? 1 : 2) }
+        func rank(_ t: OfflineTier) -> Int { t == chosen ? 0 : (reads(t, lang) ? 1 : 2) }
         // Every model is listed. The ones that cannot read this language come last and are greyed out, so it is clear they exist.
         // English has no card of its own here: its models are the English cards (`englishCards`), whichever language is chosen.
         let all = OfflineTier.allCases.filter { $0 != .english }
@@ -175,10 +181,12 @@ struct OfflineModelContent: View {
     // MARK: Card
 
     private func tierCard(_ tier: OfflineTier, lang: Lang) -> some View {
-        let available = catalog.supports(tier, language: lang.id)
-        let many = OfflineTier.allCases.filter { catalog.supports($0, language: lang.id) }.count > 1
+        let available = reads(tier, lang)
+        let many = OfflineTier.allCases.filter { reads($0, lang) }.count > 1
         let selected = settings.offlineTier == tier
-        let package = catalog.package(tier, language: lang.id)
+        // Only for a language the model reads: for any other the catalog would hand back a different model's package (or none), and the
+        // card would show that one's size and state.
+        let package = available ? catalog.package(tier, language: lang.id) : nil
         let size = package?.totalBytes ?? 0
         let detail: String = {
             switch tier {
@@ -344,8 +352,7 @@ struct OfflineModelContent: View {
                     Label("Ready · works without internet", systemImage: "checkmark.circle.fill")
                         .font(.nv(size: 15, weight: .semibold)).foregroundStyle(ready)
                     Spacer()
-                    Button("Delete", role: .destructive) { store.delete(package); settings.offlineModelRemoved() }
-                        .font(.nv(size: 15, weight: .medium))
+                    DeleteButton(size: 15) { store.delete(package); settings.offlineModelRemoved() }
                 }
             case .failed(let message):
                 Text(message).font(.nv(size: 15)).foregroundStyle(Color.nvDangerText)
@@ -410,6 +417,18 @@ struct OfflineModelContent: View {
     }
 }
 
+/// "Delete" in the danger colour. The app's button styles tint every button with the accent colour, so this draws its own label.
+private struct DeleteButton: View {
+    let size: CGFloat
+    let action: () -> Void
+    var body: some View {
+        Button(action: action) {
+            Text("Delete").font(.nv(size: size, weight: .medium)).foregroundStyle(Color.nvDangerText)
+        }
+        .buttonStyle(.plain)
+    }
+}
+
 /// A line at the foot of a model's card: what is on this device, and a Delete button that asks first.
 private struct RemovalStrip: View {
     let summary: String
@@ -426,14 +445,14 @@ private struct RemovalStrip: View {
             if let blocked {
                 Text(blocked).font(.nv(size: 12)).foregroundStyle(Color.nvMuted).multilineTextAlignment(.trailing)
             } else {
-                Button("Delete", role: .destructive) { confirm = true }.font(.nv(size: 14, weight: .medium))
+                DeleteButton(size: 14) { confirm = true }
             }
         }
         .padding(.horizontal, Metrics.pad).padding(.vertical, 12)
         .confirmationDialog("Delete this model?", isPresented: $confirm, titleVisibility: .visible) {
             Button("Delete \(ByteFormat.megabytes(bytes))", role: .destructive, action: delete)
         } message: {
-            Text("This frees \(ByteFormat.megabytes(bytes)). You can download it again whenever you want it.")
+            Text("\(summary). Deleting frees \(ByteFormat.megabytes(bytes)). You can download it again whenever you want it.")
         }
     }
 }

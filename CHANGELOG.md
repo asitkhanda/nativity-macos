@@ -8,6 +8,10 @@ Write each change under **Unreleased** as you make it. `scripts/bump-version.sh`
 
 ## [Unreleased]
 
+### Fixed
+- **On the Model page, a model that does not read the chosen language showed "0 MB" and "Not downloaded" even when it was on your Mac.** IndicConformer XL and SraVaani did this on English. Every card now shows its own size and state, and these models are marked as not reading English.
+- **Delete is now red**, so it cannot be mistaken for a normal button, and deleting a model that holds several languages (Shruti, IndicConformer) says which it will remove and how much space it frees.
+
 ## [1.9.1] - 2026-12-17
 
 ### Fixed
