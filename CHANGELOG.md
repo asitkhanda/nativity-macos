@@ -8,6 +8,8 @@ Write each change under **Unreleased** as you make it. `scripts/bump-version.sh`
 
 ## [Unreleased]
 
+## [1.9.3] - 2026-12-18
+
 ### Fixed
 - **Check for Updates said "You're up to date" on older versions, so they never reached the newest one.** Nativity 1.6 to 1.8 numbered their builds higher than 1.9.0 to 1.9.2, so the update check took those newer versions for older ones. If you are on one of those versions, this update fixes it: it is the one you have to install (it is offered as 1.9.3), and every update after it arrives as normal.
 
@@ -185,7 +187,8 @@ Write each change under **Unreleased** as you make it. `scripts/bump-version.sh`
 
 First release: a notarized, Developer ID signed DMG, with a Homebrew cask.
 
-[Unreleased]: https://github.com/asitkhanda/nativity-macos/compare/v1.9.2...HEAD
+[Unreleased]: https://github.com/asitkhanda/nativity-macos/compare/v1.9.3...HEAD
+[1.9.3]: https://github.com/asitkhanda/nativity-macos/compare/v1.9.2...v1.9.3
 [1.9.2]: https://github.com/asitkhanda/nativity-macos/compare/v1.9.1...v1.9.2
 [1.9.1]: https://github.com/asitkhanda/nativity-macos/compare/v1.9.0...v1.9.1
 [1.9.0]: https://github.com/asitkhanda/nativity-macos/compare/v1.8.0...v1.9.0
