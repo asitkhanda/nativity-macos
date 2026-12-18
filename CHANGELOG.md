@@ -8,6 +8,9 @@ Write each change under **Unreleased** as you make it. `scripts/bump-version.sh`
 
 ## [Unreleased]
 
+### Fixed
+- **Check for Updates said "You're up to date" on older versions, so they never reached the newest one.** Nativity 1.6 to 1.8 numbered their builds higher than 1.9.0 to 1.9.2, so the update check took those newer versions for older ones. If you are on one of those versions, this update fixes it: it is the one you have to install (it is offered as 1.9.3), and every update after it arrives as normal.
+
 ## [1.9.2] - 2026-12-17
 
 ### Fixed
